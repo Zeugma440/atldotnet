@@ -515,14 +515,15 @@ namespace ATL.AudioData.IO
             // == Quicktime chapters management
 
             // No QT chapter track found -> Assign free track ID
+            int nextFreeTrackId = Math.Max(maxTrackId, currentTrakIndex) + 1;
             if (0 == qtChapterTextTrackId)
             {
-                qtChapterTextTrackId = currentTrakIndex++;
+                qtChapterTextTrackId = nextFreeTrackId++;
                 trackTimescales[qtChapterTextTrackId] = 1000; // Easier to encode base 10 timecodes
             }
             if (0 == qtChapterPictureTrackId)
             {
-                qtChapterPictureTrackId = currentTrakIndex;
+                qtChapterPictureTrackId = nextFreeTrackId;
                 trackTimescales[qtChapterPictureTrackId] = 1000; // Easier to encode base 10 timecodes
             }
 

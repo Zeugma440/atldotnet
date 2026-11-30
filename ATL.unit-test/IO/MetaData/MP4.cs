@@ -906,6 +906,20 @@ namespace ATL.test.IO.MetaData
             }
         }
 
+        private static List<int> readTrackIds(string path)
+        {
+            byte[] data = File.ReadAllBytes(path);
+            byte[] tkhd = Utils.Latin1Encoding.GetBytes("tkhd");
+            List<int> result = new List<int>();
+            for (int i = 0; i + 24 <= data.Length; i++)
+            {
+                if (!data.AsSpan(i, 4).SequenceEqual(tkhd)) continue;
+                int idOffset = i + 4 + (0 == data[i + 4] ? 12 : 20);
+                result.Add(BinaryPrimitives.ReadInt32BigEndian(data.AsSpan(idOffset, 4)));
+            }
+            return result;
+        }
+
         [TestMethod]
         public void TagIO_RW_MP4_Chapters_QT_Create()
         {
@@ -970,6 +984,9 @@ namespace ATL.test.IO.MetaData
                     }
                 }
                 Assert.AreEqual(2, found);
+
+                // The new chapter track must not reuse the audio track's ID
+                CollectionAssert.AllItemsAreUnique(readTrackIds(testFileLocation));
 
                 // Get rid of the working copy
                 if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
