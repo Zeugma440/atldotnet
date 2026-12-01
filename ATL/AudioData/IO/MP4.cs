@@ -334,6 +334,7 @@ namespace ATL.AudioData.IO
                 source.Seek(textSample.ChunkOffset + textSample.RelativeOffset, SeekOrigin.Begin);
                 if (source.Read(data) < 2) return;
                 ushort strDataSize = BinaryPrimitives.ReadUInt16BigEndian(data);
+                if (!Utils.CheckAlloc(strDataSize, source)) return;
 
                 byte[] strData = new byte[strDataSize];
                 if (source.Read(strData, 0, strDataSize) < strDataSize) return;
@@ -346,6 +347,7 @@ namespace ATL.AudioData.IO
                 {
                     source.Seek(pictureSample.ChunkOffset + pictureSample.RelativeOffset, SeekOrigin.Begin);
                     int localSize = (int)pictureSample.Size;
+                    if (!Utils.CheckAlloc(localSize, source)) return;
                     byte[] localData = new byte[localSize];
                     if (source.Read(localData, 0, localSize) < localSize) return;
                     chapter.Picture = PictureInfo.fromBinaryData(localData, PictureInfo.PIC_TYPE.Generic, getImplementedTagType());
@@ -1249,6 +1251,7 @@ namespace ATL.AudioData.IO
             {
                 source.Seek(-8, SeekOrigin.Current);
                 int dataSize = (int)edtsSize;
+                if (!Utils.CheckAlloc(dataSize, source)) return 0;
                 byte[] strData = new byte[dataSize];
                 if (source.Read(strData, 0, dataSize) < dataSize) return 0;
                 if (isText)
@@ -1489,6 +1492,7 @@ namespace ATL.AudioData.IO
                     }
                     source.Seek(4, SeekOrigin.Current); // 4-byte flags
                     int dataSize = (int)metadataSize - 8 - 4;
+                    if (!Utils.CheckAlloc(dataSize, source)) return;
                     byte[] localData = new byte[dataSize];
                     if (source.Read(localData, 0, dataSize) < dataSize) return;
                     string nmeSpace = Utils.Latin1Encoding.GetString(localData);
@@ -1506,6 +1510,7 @@ namespace ATL.AudioData.IO
                     }
                     source.Seek(4, SeekOrigin.Current); // 4-byte flags
                     dataSize = (int)metadataSize - 8 - 4;
+                    if (!Utils.CheckAlloc(dataSize, source)) return;
                     localData = new byte[dataSize];
                     if (source.Read(localData, 0, dataSize) < dataSize) return;
                     atomHeaderBuilder.Append(Utils.Latin1Encoding.GetString(localData));
@@ -1561,6 +1566,7 @@ namespace ATL.AudioData.IO
                         int dataSize = Math.Max(0, (int)strSize - 16);
                         if (dataSize > 0)
                         {
+                            if (!Utils.CheckAlloc(dataSize, source)) return;
                             byte[] localData = new byte[dataSize];
                             if (source.Read(localData, 0, dataSize) < dataSize) return;
                             strData = Encoding.UTF8.GetString(localData);
@@ -1762,6 +1768,7 @@ namespace ATL.AudioData.IO
                 long dataSize = result.size - 8 - 16;
                 if (dataSize > 0)
                 {
+                    if (!Utils.CheckAlloc(dataSize, source)) return result;
                     Span<byte> data = new byte[dataSize];
                     if (source.Read(data) < dataSize) return result;
                     result.value = Encoding.UTF8.GetString(data);
