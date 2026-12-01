@@ -1563,7 +1563,7 @@ namespace ATL.AudioData.IO
             IDictionary<string, Field> mapping = frameMapping_v24;
             if (3 == Settings.ID3v2_tagSubVersion) mapping = frameMapping_v23;
             // Keep these in memory to prevent setting them twice using AdditionalFields
-            var writtenFieldCodes = new HashSet<string>();
+            var writtenFieldCodes = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
 
             IDictionary<Field, string> stringMap = new Dictionary<Field, string>();
             foreach (var e in map) { stringMap[e.Key] = e.Value.Value; }
@@ -1578,7 +1578,7 @@ namespace ATL.AudioData.IO
 
                     string value = formatBeforeWriting(frameType, tag, stringMap);
                     writeTextFrame(w, s, value, tagEncoding, language: map[frameType].Language);
-                    writtenFieldCodes.Add(s.ToUpper());
+                    writtenFieldCodes.Add(s);
                     nbFrames++;
                     break;
                 }
@@ -1600,7 +1600,7 @@ namespace ATL.AudioData.IO
             // Other textual fields
             foreach (MetaFieldInfo fieldInfo in tag.AdditionalFields.Where(isMetaFieldWritable))
             {
-                if (!writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpper()))
+                if (!writtenFieldCodes.Contains(fieldInfo.NativeFieldCode))
                 {
                     var fieldCode = fieldInfo.NativeFieldCode;
                     if (fieldCode.Equals(VorbisTag.VENDOR_METADATA_ID)) continue; // Specific mandatory field exclusive to VorbisComment
@@ -1910,8 +1910,8 @@ namespace ATL.AudioData.IO
                 value = value[..tagHeader.TextFieldSizeRestriction];
             }
 
-            if (frameCode.Length < 5) frameCode = frameCode.ToUpper(); // Only capitalize standard ID3v2 fields -- TODO : Use TagData.Origin property !
             var actualFrameCode = frameCode; // Used for writing TXXX frames
+            if (frameCode.Length < 5) frameCode = frameCode.ToUpper(); // Only capitalize standard ID3v2 fields -- TODO : Use TagData.Origin property !
 
             // If frame is only supported through Comment field, it has to be added through COMM frame
             if (commentsFields.Contains(frameCode))

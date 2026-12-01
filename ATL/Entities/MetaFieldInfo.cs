@@ -11,7 +11,7 @@ namespace ATL
     /// <summary>
     /// Information describing a metadata field
     /// </summary>
-    public class MetaFieldInfo
+    public class MetaFieldInfo : IEquatable<MetaFieldInfo>
     {
         /// <summary>
         /// Origin of the field
@@ -151,7 +151,10 @@ namespace ATL
         /// <returns>String representation of the object that doesn't take its zone into account</returns>
         public string ToStringWithoutZone()
         {
-            return 100 + (int)TagType + NativeFieldCode + Utils.BuildStrictLengthString(StreamNumber.ToString(), 5, '0', false) + Language;
+            return 100 + (int)TagType 
+                + NativeFieldCode.ToUpperInvariant() 
+                + Utils.BuildStrictLengthString(StreamNumber.ToString(), 5, '0', false) 
+                + Language.ToUpperInvariant();
         }
 
         /// <summary>
@@ -160,7 +163,11 @@ namespace ATL
         /// <returns>String representation of the object</returns>
         public override string ToString()
         {
-            return 100 + (int)TagType + NativeFieldCode + Utils.BuildStrictLengthString(StreamNumber.ToString(), 5, '0', false) + Language + Zone;
+            return 100 + (int)TagType 
+                + NativeFieldCode.ToUpperInvariant() 
+                + Utils.BuildStrictLengthString(StreamNumber.ToString(), 5, '0', false) 
+                + Language.ToUpperInvariant() 
+                + Zone.ToUpperInvariant();
         }
 
         /// <summary>
@@ -199,9 +206,12 @@ namespace ATL
             if (ReferenceEquals(null, obj)) return false;
             if (ReferenceEquals(this, obj)) return true;
 
-            bool result = MetaDataIOFactory.TagType.ANY == obj.TagType && obj.NativeFieldCode.Equals(this.NativeFieldCode, StringComparison.InvariantCultureIgnoreCase);
-            if (obj.StreamNumber > 0) result = result && obj.StreamNumber == this.StreamNumber;
-            if (obj.Language.Length > 0) result = result && obj.Language.Equals(this.Language);
+            bool result = MetaDataIOFactory.TagType.ANY == obj.TagType 
+                && obj.NativeFieldCode.Equals(this.NativeFieldCode, StringComparison.InvariantCultureIgnoreCase);
+            if (obj.StreamNumber > 0) 
+                result = result && obj.StreamNumber == this.StreamNumber;
+            if (obj.Language.Length > 0) 
+                result = result && obj.Language.Equals(this.Language, StringComparison.InvariantCultureIgnoreCase);
 
             return result;
         }
@@ -213,14 +223,88 @@ namespace ATL
         /// <returns>Result of the comparison as per Equals convention</returns>
         public override bool Equals(object obj)
         {
+            if (obj is null) {
+                return false;
+            }
+        
+            if (ReferenceEquals(this, obj)) {
+                return true;
+            }
+        
+            if (obj.GetType() != GetType()) {
+                return false;
+            }
+        
+            return Equals((MetaFieldInfo)obj);
+        }
+
+        /// <summary>
+        /// Compare with the given object without taking zones into account
+        /// </summary>
+        /// <param name="obj">Object to compare with</param>
+        /// <returns>Result of the comparison as per Equals convention, without taking zones into account</returns>
+        public bool EqualsWithoutZone(MetaFieldInfo obj)
+        {
             if (ReferenceEquals(null, obj)) return false;
             if (ReferenceEquals(this, obj)) return true;
 
-            // Actually check the type, should not throw exception from Equals override
-            if (obj.GetType() != this.GetType()) return false;
+            return (this.TagType == obj.TagType) 
+                && (string.Compare(this.NativeFieldCode, obj.NativeFieldCode, StringComparison.OrdinalIgnoreCase) == 0)
+                && (this.StreamNumber == obj.StreamNumber)
+                && (string.Compare(this.Language, obj.Language, StringComparison.OrdinalIgnoreCase) == 0)
+                ;
+        }
+        
+        /// <summary>
+        /// Compare with the given object
+        /// </summary>
+        /// <param name="other">Object to compare with</param>
+        /// <returns>Result of the comparison as per Equals convention</returns>
+        public bool Equals(MetaFieldInfo other)
+        {
+            return Equals(this, other);
+        }
 
-            // Call the implementation from IEquatable
-            return this.ToString().Equals(obj.ToString());
+
+        /// <summary>
+        /// Compare with the two given object
+        /// </summary>
+        /// <param name="left">Object to compare with</param>
+        /// <param name="right">Object to compare to</param>
+        /// <returns></returns>
+        public static bool Equals(MetaFieldInfo left, MetaFieldInfo right)
+        {
+            if (left is null && right is null) return true;
+            if (left is null || right is null) return false;
+            if (ReferenceEquals(left, right)) return true;
+            
+            return (left.TagType == right.TagType) 
+                && (string.Compare(left.NativeFieldCode, right.NativeFieldCode, StringComparison.OrdinalIgnoreCase) == 0)
+                && (left.StreamNumber == right.StreamNumber)
+                && (string.Compare(left.Language, right.Language, StringComparison.OrdinalIgnoreCase) == 0)
+                && (string.Compare(left.Zone, right.Zone, StringComparison.OrdinalIgnoreCase) == 0);
+        }
+
+        /// <summary>
+        /// Check if the two objects are equal 
+        /// </summary>
+        /// <param name="left">Object to compare with</param>
+        /// <param name="right">Object to compare to</param>
+        /// <returns></returns>
+        public static bool operator ==(MetaFieldInfo left, MetaFieldInfo right)
+        {
+            return Equals(left, right);
+        }
+
+        /// <summary>
+        /// Check if the two objects are not equal 
+        /// </summary>
+        /// <param name="left">Object to compare with</param>
+        /// <param name="right">Object to compare to</param>
+        /// <returns></returns>
+        public static bool operator !=(MetaFieldInfo left, MetaFieldInfo right)
+        {
+            return !Equals(left, right);
         }
     }
 }
