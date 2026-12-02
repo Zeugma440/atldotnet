@@ -479,6 +479,8 @@ namespace ATL.AudioData.IO
                 // trackSize is stored in big endian -> needs inverting
                 if (source.Read(buffer, 0, 4) < 4) return IMetaDataIO.ReadStatus.KO;
                 var trackSize = BinaryPrimitives.ReadInt32BigEndian(buffer);
+                if (!Utils.CheckAlloc(trackSize, source)) return IMetaDataIO.ReadStatus.KO;
+
 
                 byte[] trackData = new byte[trackSize];
                 if (source.Read(trackData, 0, trackSize) < trackSize) return IMetaDataIO.ReadStatus.KO;

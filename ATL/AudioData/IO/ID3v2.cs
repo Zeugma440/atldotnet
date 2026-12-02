@@ -2403,7 +2403,9 @@ namespace ATL.AudioData.IO
             out int bytesRead)
         {
             const int BUFFER_SIZE = 8192;
+            bytesRead = 0;
 
+            if (!Utils.CheckAlloc(targetSize, from)) return Array.Empty<byte>();
             byte[] result = new byte[targetSize];
 
             bool foundFF = false;

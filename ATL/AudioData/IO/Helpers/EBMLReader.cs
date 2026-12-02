@@ -224,7 +224,7 @@ namespace ATL.AudioData
         public string readString()
         {
             var nbBytes = readVint();
-            if (0 == nbBytes) return "";
+            if (!Utils.CheckAlloc(nbBytes, BaseStream)) return "";
 
             byte[] strBuf = new byte[nbBytes];
             return BaseStream.Read(strBuf) < nbBytes ? "" : Utils.Latin1Encoding.GetString(strBuf);
@@ -234,7 +234,7 @@ namespace ATL.AudioData
         public string readUtf8String()
         {
             var nbBytes = readVint();
-            if (0 == nbBytes) return "";
+            if (!Utils.CheckAlloc(nbBytes, BaseStream)) return "";
 
             byte[] strBuf = new byte[nbBytes];
             return BaseStream.Read(strBuf) < nbBytes ? "" : Encoding.UTF8.GetString(strBuf);
@@ -244,7 +244,7 @@ namespace ATL.AudioData
         public byte[] readBinary()
         {
             var nbBytes = readVint();
-            if (0 == nbBytes) return Array.Empty<byte>();
+            if (!Utils.CheckAlloc(nbBytes, BaseStream)) return Array.Empty<byte>();
 
             byte[] result = new byte[nbBytes];
             return BaseStream.Read(result, 0, (int)nbBytes) < nbBytes ? Array.Empty<byte>() : result;
@@ -252,6 +252,8 @@ namespace ATL.AudioData
 
         public byte[] readBytes(int nb)
         {
+            if (!Utils.CheckAlloc(nb, BaseStream)) return Array.Empty<byte>();
+
             byte[] result = new byte[nb];
             return BaseStream.Read(result, 0, nb) < nb ? Array.Empty<byte>() : result;
         }

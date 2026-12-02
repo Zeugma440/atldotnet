@@ -228,7 +228,9 @@ namespace ATL.AudioData.IO
 
             source.Seek(lineStart, SeekOrigin.Begin);
 
-            byte[] data = new byte[lineEnd - lineStart];
+            long alloc = lineEnd - lineStart;
+            if (!Utils.CheckAlloc(alloc, source)) return "";
+            byte[] data = new byte[alloc];
             if (source.Read(data, 0, data.Length) < data.Length) return "";
 
             for (int i = 0; i < data.Length; i++) if (data[i] < SPACE) data[i] = SPACE; // According to spec : "All characters 0x01-0x20 are considered whitespace"
