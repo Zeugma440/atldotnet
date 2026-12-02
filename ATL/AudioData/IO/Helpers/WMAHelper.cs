@@ -1,7 +1,9 @@
 ﻿using ATL.AudioData.IO;
 using Commons;
+using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Text;
 using static ATL.TagData;
@@ -33,6 +35,7 @@ namespace ATL.AudioData
                 int fieldSize = BinaryPrimitives.ReadInt32BigEndian(buffer);
                 if (source.Read(buffer, 0, 4) < 4) return result;
                 int stringDataSize = BinaryPrimitives.ReadInt32BigEndian(buffer);
+                if (!Utils.CheckAlloc(stringDataSize, source)) return result;
                 byte[] data = new byte[stringDataSize];
                 if (source.Read(data, 0, stringDataSize) < stringDataSize) return result;
                 string fieldName = Utils.Latin1Encoding.GetString(data);
@@ -50,6 +53,7 @@ namespace ATL.AudioData
                 }
                 else
                 {
+                    if (!Utils.CheckAlloc(stringDataSize - 6, source)) return result;
                     data = new byte[stringDataSize - 6];
                     if (source.Read(data, 0, stringDataSize - 6) < stringDataSize - 6) return result;
                     fieldValue = Utils.StripEndingZeroChars(Encoding.Unicode.GetString(data, 0, stringDataSize - 6));

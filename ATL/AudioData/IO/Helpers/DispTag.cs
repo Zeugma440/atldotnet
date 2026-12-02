@@ -47,6 +47,8 @@ namespace ATL.AudioData.IO
         public static void FromStream(Stream source, MetaDataIO meta, ReadTagParams readTagParams, long chunkSize)
         {
             if (chunkSize < 8) return;
+
+            if (!Utils.CheckAlloc(chunkSize - 4, source)) return;
             byte[] data = new byte[chunkSize - 4];
 
             IList<string> keys = WavHelper.GetEligibleKeys("disp.entry", meta.AdditionalFields.Keys);

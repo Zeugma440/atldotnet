@@ -43,6 +43,7 @@ namespace ATL.AudioData.IO
 
         private static void readInfoPurpose(Stream source, MetaDataIO meta, ReadTagParams readTagParams, long chunkSize, long maxPos)
         {
+            if (!Utils.CheckAlloc(chunkSize, source)) return;
             byte[] data = new byte[chunkSize];
 
             while (source.Position < maxPos)
@@ -94,7 +95,10 @@ namespace ATL.AudioData.IO
 
         private static void readLabelSubChunk(Stream source, MetaDataIO meta, int position, int size, ReadTagParams readTagParams)
         {
-            byte[] data = new byte[Math.Max(4, size - 4)];
+            int alloc = Math.Max(4, size - 4);
+            if (!Utils.CheckAlloc(alloc, source)) return;
+
+            byte[] data = new byte[alloc];
             WavHelper.ReadInt32(source, meta, $"adtl.Labels[{position}].CuePointId", data, readTagParams.ReadAllMetaFrames);
 
             if (source.Read(data, 0, size - 4) < size - 4) return;
@@ -106,7 +110,10 @@ namespace ATL.AudioData.IO
 
         private static void readLabeledTextSubChunk(Stream source, MetaDataIO meta, int position, int size, ReadTagParams readTagParams)
         {
-            byte[] data = new byte[Math.Max(4, size - 4)];
+            int alloc = Math.Max(4, size - 4);
+            if (!Utils.CheckAlloc(alloc, source)) return;
+
+            byte[] data = new byte[alloc];
             WavHelper.ReadInt32(source, meta, $"adtl.Labels[{position}].CuePointId", data, readTagParams.ReadAllMetaFrames);
             WavHelper.ReadInt32(source, meta, $"adtl.Labels[{position}].SampleLength", data, readTagParams.ReadAllMetaFrames);
             WavHelper.ReadInt32(source, meta, $"adtl.Labels[{position}].PurposeId", data, readTagParams.ReadAllMetaFrames);

@@ -776,5 +776,21 @@ namespace Commons
 
             return (ulong)(Math.Abs(longRand % (max - min)) + min);
         }
+
+        /// <summary>
+        /// Check if the projected allocation size is within the given Stream's bounds
+        /// </summary>
+        public static bool CheckAlloc(int size, Stream s)
+        {
+            return size > 0 && size <= (s.Length - s.Position);
+        }
+
+        /// <summary>
+        /// Check if the projected allocation size is within the given Stream's bounds
+        /// </summary>
+        public static bool CheckAlloc(long size, Stream s)
+        {
+            return size > 0 && size <= (s.Length - s.Position);
+        }
     }
 }
