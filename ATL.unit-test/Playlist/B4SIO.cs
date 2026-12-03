@@ -52,7 +52,8 @@ namespace ATL.test.IO.Playlist
                                     index++;
                                     string src = source.GetAttribute("Playstring") ?? "";
                                     if (src.StartsWith("http")) Assert.AreEqual(pathsToWrite[index], src);
-                                    else Assert.AreEqual("file:///" + pathsToWrite[index].Replace('\\', '/'), src);
+                                    //else Assert.AreEqual("file:///" + pathsToWrite[index].Replace('\\', '/'), src);
+                                    else Assert.AreEqual(new Uri(pathsToWrite[index]), new Uri(src));
                                 }
                             }
                         }
@@ -144,17 +145,17 @@ namespace ATL.test.IO.Playlist
                         switch (nbEntries)
                         {
                             case 0:
-                                Assert.AreEqual("file:///" + remoteFilePath1.Replace('\\', '/'), writtenPath);
+                                Assert.AreEqual(new Uri(remoteFilePath1), new Uri(writtenPath));
                                 break;
                             case 1:
-                                Assert.AreEqual(writtenPath, "file:///" + localFilePath1.Replace('\\', '/'), writtenPath);
+                                Assert.AreEqual(new Uri(writtenPath), new Uri(localFilePath1), writtenPath);
                                 break;
                             case 2:
                                 // B4S doesn't support relative paths
-                                Assert.AreEqual("file:///" + localFilePath2.Replace('\\', '/'), writtenPath);
+                                Assert.AreEqual(new Uri(localFilePath2), new Uri(writtenPath));
                                 break;
                             case 3:
-                                Assert.AreEqual("file:///" + remoteFilePath2.Replace('\\', '/'), writtenPath);
+                                Assert.AreEqual(new Uri(remoteFilePath2), new Uri(writtenPath));
                                 break;
                         }
                     }

@@ -697,7 +697,7 @@ namespace ATL.AudioData
         {
             get
             {
-                IDictionary<string, string> result = new Dictionary<string, string>();
+                IDictionary<string, string> result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (var (readerAdditionalFields, s) in from IMetaDataIO reader in metaReaders
                                                             let readerAdditionalFields = reader.AdditionalFields
