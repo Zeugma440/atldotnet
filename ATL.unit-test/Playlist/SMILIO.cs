@@ -64,7 +64,7 @@ namespace ATL.test.IO.Playlist
                                     index++;
                                     string src = source.GetAttribute("src") ?? "";
                                     if (src.StartsWith("http")) Assert.AreEqual(pathsToWrite[index], src);
-                                    else Assert.AreEqual("file:///" + pathsToWrite[index].Replace('\\', '/'), src);
+                                    else Assert.AreEqual(new Uri(pathsToWrite[index]), new Uri(src));
                                 }
                             }
                         }
@@ -155,20 +155,21 @@ namespace ATL.test.IO.Playlist
                             switch (nbEntries)
                             {
                                 case 0:
-                                    expected = "file:///" + remoteFilePath1.Replace('\\', '/');
+                                    expected = new Uri(remoteFilePath1).AbsoluteUri;
                                     break;
                                 case 1:
-                                    expected = "file:///" + localFilePath1.Replace('\\', '/');
+                                    expected = new Uri(localFilePath1).AbsoluteUri;
                                     break;
                                 case 2:
                                     expected = TestUtils.MakePathRelative(testFileLocation, localFilePath2);
                                     break;
                                 case 3:
-                                    expected = "file:///" + remoteFilePath2.Replace('\\', '/');
+                                    expected = new Uri(remoteFilePath2).AbsoluteUri;
                                     break;
                             }
                             var actual = source.GetAttribute("src");
-                            Assert.AreEqual(expected, actual);
+                            if (nbEntries == 2) Assert.AreEqual(expected, actual);
+                            else Assert.AreEqual(expected, new Uri(actual).AbsoluteUri);
                         }
                     }
                 }
