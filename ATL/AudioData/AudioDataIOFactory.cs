@@ -3,6 +3,7 @@ using ATL.Logging;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 
 namespace ATL.AudioData
 {
@@ -39,7 +40,7 @@ namespace ATL.AudioData
         // The instance of this factory
         private static AudioDataIOFactory theFactory;
 
-        private static readonly object _lockable = new();
+        private static readonly Lock _lockable = new();
 
         // Codec IDs
 #pragma warning disable CS1591 // Missing XML comment
