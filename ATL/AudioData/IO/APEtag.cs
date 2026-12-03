@@ -48,7 +48,7 @@ namespace ATL.AudioData.IO
          *      - Disc number : "disc", "discnumber" frames
          *      - Album Artist : "albumartist", "album artist" frames
          */
-        private static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>
+        private static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>(StringComparer.InvariantCultureIgnoreCase)
         {
             { "TITLE", Field.TITLE },
             { "ARTIST", Field.ARTIST },
@@ -73,11 +73,11 @@ namespace ATL.AudioData.IO
             { "LANGUAGE", Field.LANGUAGE },
             { "ISRC", Field.ISRC },
             { "CATALOGNUMBER", Field.CATALOG_NUMBER },
-            { "LYRICIST", Field.LYRICIST }
+            { "LYRICIST", Field.LYRICIST },
         };
 
         // Mix of classic APE mapping and its variations
-        private static readonly IDictionary<string, PictureInfo.PIC_TYPE> picMapping = new Dictionary<string, PictureInfo.PIC_TYPE>
+        private static readonly IDictionary<string, PictureInfo.PIC_TYPE> picMapping = new Dictionary<string, PictureInfo.PIC_TYPE>(StringComparer.OrdinalIgnoreCase)
         {
             { "Cover Art (Icon)", PictureInfo.PIC_TYPE.Icon},
             { "Cover Art (Front)", PictureInfo.PIC_TYPE.Front},
@@ -189,7 +189,7 @@ namespace ATL.AudioData.IO
         protected override Field getFrameMapping(string zone, string ID, byte tagVersion)
         {
             Field supportedMetaId = Field.NO_FIELD;
-            ID = ID.Replace("\0", "").ToUpper();
+            ID = ID.Replace("\0", "");
 
             // Finds the ATL field identifier according to the APE version
             if (frameMapping.TryGetValue(ID, out var value)) supportedMetaId = value;
@@ -266,7 +266,7 @@ namespace ATL.AudioData.IO
                             Utils.StripEndingZeroChars(
                                 Settings.DefaultTextEncoding.GetString(source.ReadBytes(frameDataSize)));
                         strValue = strValue.Replace('\0', Settings.InternalValueSeparator).Trim();
-                        SetMetaField(frameName.Trim().ToUpper(), strValue, readTagParams.ReadAllMetaFrames);
+                        SetMetaField(frameName.Trim(), strValue, readTagParams.ReadAllMetaFrames);
                     }
                     else // Pictures
                     {
@@ -428,7 +428,7 @@ namespace ATL.AudioData.IO
         {
             int nbFrames = 0;
             // Keep these in memory to prevent setting them twice using AdditionalFields
-            var writtenFieldCodes = new HashSet<string>();
+            var writtenFieldCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             // Picture fields (first before textual fields, since APE tag is located on the footer)
             foreach (PictureInfo picInfo in tag.Pictures.Where(isPictureWritable))

@@ -415,7 +415,7 @@ namespace ATL.AudioData.IO
                 if (equalsIndex < 0) return IMetaDataIO.ReadStatus.KO;
 
                 reader.Seek(position + equalsIndex + 1, SeekOrigin.Begin);
-                string tagId = tagIdBuilder.ToString().ToUpper();
+                string tagId = tagIdBuilder.ToString();
 
                 if (tagId.Equals(PICTURE_METADATA_ID_NEW) || tagId.Equals(PICTURE_METADATA_ID_OLD))
                 {
@@ -536,7 +536,7 @@ namespace ATL.AudioData.IO
 
             IDictionary<Field, string> map = tag.ToStringMap();
             // Keep these in memory to prevent setting them twice using AdditionalFields
-            var writtenFieldCodes = new HashSet<string>();
+            var writtenFieldCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             // Supported textual fields
             foreach (Field frameType in map.Keys)
