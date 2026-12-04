@@ -1,4 +1,5 @@
-﻿using Commons;
+﻿using ATL.AudioData;
+using Commons;
 
 namespace ATL.benchmark
 {
@@ -104,8 +105,8 @@ namespace ATL.benchmark
                 new ATL.Logging.ConsoleLogger();
                 Console.WriteLine(">>> WRITE : BEGIN @ " + testFileLocation);
 
-                Writing w = new Writing();
-                w.performWrite(testFileLocation);
+                //Writing w = new Writing();
+                Writing.performWrite(testFileLocation);
                 Console.WriteLine(">>> WRITE : END");
 
                 Console.ReadLine();
