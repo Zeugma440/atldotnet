@@ -1,5 +1,4 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
-using ATL.AudioData;
+﻿using ATL.AudioData;
 
 namespace ATL.test.IO.MetaData
 {
@@ -22,7 +21,8 @@ namespace ATL.test.IO.MetaData
 
         private void readExistingTagsOnFile(AudioDataManager theFile, int nbPictures = 2)
         {
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);

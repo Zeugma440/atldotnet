@@ -280,7 +280,7 @@ namespace ATL.AudioData.IO
             return TOC_CONTENT_TAGS == sectionId || TOC_COVER_ART == sectionId;
         }
 
-        private void readTags(BufferedBinaryReader source, long offset, ReadTagParams readTagParams)
+        private void readTags(BufferedBinaryReader source, long offset, ReadTagParams readParams)
         {
             source.Seek(offset, SeekOrigin.Begin);
             int nbTags = BinaryPrimitives.ReadInt32BigEndian(source.ReadBytes(4));
@@ -291,7 +291,7 @@ namespace ATL.AudioData.IO
                 int valueLength = BinaryPrimitives.ReadInt32BigEndian(source.ReadBytes(4));
                 string key = Encoding.UTF8.GetString(source.ReadBytes(keyLength));
                 string value = Encoding.UTF8.GetString(source.ReadBytes(valueLength)).Trim();
-                SetMetaField(key, value, readTagParams.ReadAllMetaFrames);
+                SetMetaField(key, value, readParams.ReadAllMetaFrames);
                 if ("codec".Equals(key)) codec = value;
             }
         }
@@ -335,21 +335,21 @@ namespace ATL.AudioData.IO
         }
 
         // Read data from file
-        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readParams)
         {
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             BufferedBinaryReader reader = new BufferedBinaryReader(source);
             ResetData();
             if (!readHeader(reader)) return IMetaDataIO.ReadStatus.KO;
             if (toc.ContainsKey(TOC_CONTENT_TAGS))
             {
-                readTags(reader, toc[TOC_CONTENT_TAGS].Offset, readTagParams);
+                readTags(reader, toc[TOC_CONTENT_TAGS].Offset, readParams);
             }
-            if (toc.ContainsKey(TOC_COVER_ART) && readTagParams.ReadPictures)
+            if (toc.ContainsKey(TOC_COVER_ART) && readParams.ReadPictures)
             {
                 readCover(reader, toc[TOC_COVER_ART].Offset, PictureInfo.PIC_TYPE.Generic);
             }
@@ -358,7 +358,7 @@ namespace ATL.AudioData.IO
             return IMetaDataIO.ReadStatus.OK;
         }
 
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             int result = -1; // Default : leave as is
 
@@ -377,7 +377,7 @@ namespace ATL.AudioData.IO
                         {
                             if (frameType == frameMapping[str])
                             {
-                                string value = formatBeforeWriting(frameType, tag, map);
+                                string value = formatBeforeWriting(frameType, tag, map, writeParams.Params);
                                 writeTagField(s, str, value);
                                 result++;
                                 break;
@@ -389,7 +389,7 @@ namespace ATL.AudioData.IO
                 // Other textual fields
                 foreach (MetaFieldInfo fieldInfo in tag.AdditionalFields.Where(isMetaFieldWritable))
                 {
-                    writeTagField(s, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value));
+                    writeTagField(s, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, writeParams.Params.AutoFormatAdditionalDates));
                     result++;
                 }
 

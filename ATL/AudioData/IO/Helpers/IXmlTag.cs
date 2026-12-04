@@ -24,10 +24,10 @@ namespace ATL.AudioData.IO
             return result;
         }
 
-        public static void FromStream(Stream source, MetaDataIO meta, ReadTagParams readTagParams, long chunkSize)
+        public static void FromStream(Stream source, MetaDataIO meta, ReadTagParams readParams, long chunkSize)
         {
             XmlArray xmlArray = createXmlArray();
-            xmlArray.FromStream(source, meta, readTagParams, new Dictionary<string, string>(), chunkSize);
+            xmlArray.FromStream(source, meta, readParams, new Dictionary<string, string>(), chunkSize);
         }
 
         public static bool IsDataEligible(MetaDataHolder meta)

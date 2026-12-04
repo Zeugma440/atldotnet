@@ -1,7 +1,5 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
-using ATL.AudioData;
+﻿using ATL.AudioData;
 using ATL.AudioData.IO;
-using System;
 
 namespace ATL.test.IO.MetaData
 {

@@ -75,7 +75,7 @@ namespace ATL.AudioData.IO
             return data.StartsWith(TAK_ID);
         }
 
-        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams)
         {
             bool result = false;
             bool doLoop = true;

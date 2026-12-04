@@ -1,7 +1,4 @@
-﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
-using ATL.AudioData;
-using System;
-using System.IO;
+﻿using ATL.AudioData;
 using static ATL.PictureInfo;
 using ATL.AudioData.IO;
 

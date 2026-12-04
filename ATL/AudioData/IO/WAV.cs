@@ -221,7 +221,7 @@ namespace ATL.AudioData.IO
             return data.StartsWith(HEADER_RIFF) || data.StartsWith(HEADER_RIFX) || data.StartsWith(HEADER_RF64);
         }
 
-        private IMetaDataIO.ReadStatus readWAV(Stream source, ReadTagParams readTagParams)
+        private IMetaDataIO.ReadStatus readWAV(Stream source, ReadTagParams readParams)
         {
             bool isRf64 = false;
             object formattedRiffChunkSize = 0;
@@ -368,7 +368,7 @@ namespace ATL.AudioData.IO
                     structureHelper.AddSize(riffChunkSizePos, formattedRiffChunkSize, subChunkId);
                     foundSubChunks.Add(CHUNK_SAMPLE);
 
-                    SampleTag.FromStream(source, this, readTagParams);
+                    SampleTag.FromStream(source, this, readParams);
                 }
                 else if (subChunkId.Equals(CHUNK_CUE, StringComparison.OrdinalIgnoreCase))
                 {
@@ -376,13 +376,13 @@ namespace ATL.AudioData.IO
                     structureHelper.AddSize(riffChunkSizePos, formattedRiffChunkSize, subChunkId);
                     foundSubChunks.Add(CHUNK_CUE);
 
-                    CueTag.FromStream(source, this, readTagParams);
+                    CueTag.FromStream(source, this, readParams);
                 }
                 else if (subChunkId.Equals(CHUNK_LIST, StringComparison.OrdinalIgnoreCase))
                 {
                     long initialPosition = source.Position - 8;
 
-                    string purpose = List.FromStream(source, this, readTagParams, chunkSize);
+                    string purpose = List.FromStream(source, this, readParams, chunkSize);
                     foundSubChunks.Add(CHUNK_LIST + "." + purpose);
 
                     structureHelper.AddZone(initialPosition, (int)(chunkSize + 8), CHUNK_LIST + "." + purpose);
@@ -395,7 +395,7 @@ namespace ATL.AudioData.IO
                     dispIndex++;
                     foundSubChunks.Add(CHUNK_DISP);
 
-                    DispTag.FromStream(source, this, readTagParams, chunkSize);
+                    DispTag.FromStream(source, this, readParams, chunkSize);
                 }
                 else if (subChunkId.Equals(CHUNK_BEXT, StringComparison.OrdinalIgnoreCase))
                 {
@@ -403,7 +403,7 @@ namespace ATL.AudioData.IO
                     structureHelper.AddSize(riffChunkSizePos, formattedRiffChunkSize, subChunkId);
                     foundSubChunks.Add(CHUNK_BEXT);
 
-                    BextTag.FromStream(source, this, readTagParams, chunkSize);
+                    BextTag.FromStream(source, this, readParams, chunkSize);
                 }
                 else if (subChunkId.Equals(CHUNK_IXML, StringComparison.OrdinalIgnoreCase))
                 {
@@ -411,7 +411,7 @@ namespace ATL.AudioData.IO
                     structureHelper.AddSize(riffChunkSizePos, formattedRiffChunkSize, subChunkId);
                     foundSubChunks.Add(CHUNK_IXML);
 
-                    IXmlTag.FromStream(source, this, readTagParams, chunkSize);
+                    IXmlTag.FromStream(source, this, readParams, chunkSize);
                 }
                 else if (subChunkId.Equals(CHUNK_XMP, StringComparison.OrdinalIgnoreCase))
                 {
@@ -419,7 +419,7 @@ namespace ATL.AudioData.IO
                     structureHelper.AddSize(riffChunkSizePos, formattedRiffChunkSize, subChunkId);
                     foundSubChunks.Add(CHUNK_XMP);
 
-                    XmpTag.FromStream(source, this, readTagParams, customNamespaces, chunkSize);
+                    XmpTag.FromStream(source, this, readParams, customNamespaces, chunkSize);
                 }
                 else if (subChunkId.Equals(CHUNK_CART, StringComparison.OrdinalIgnoreCase))
                 {
@@ -427,7 +427,7 @@ namespace ATL.AudioData.IO
                     structureHelper.AddSize(riffChunkSizePos, formattedRiffChunkSize, subChunkId);
                     foundSubChunks.Add(CHUNK_CART);
 
-                    CartTag.FromStream(source, this, readTagParams, chunkSize);
+                    CartTag.FromStream(source, this, readParams, chunkSize);
                 }
                 else if (subChunkId.Equals(CHUNK_ID3, StringComparison.OrdinalIgnoreCase))
                 {
@@ -446,7 +446,7 @@ namespace ATL.AudioData.IO
             // Specific processing to remove metadata located after the "data" subchunk on RF64 files
             //   => Look for subchunk headers starting from EOF, as we can't know the size of the data subchunk
             // (implemented that way on ATL < 7.06 but not compliant to ITU-R BS.2088-1 recommendations)
-            if (readTagParams.PrepareForRemoving && isRf64)
+            if (readParams.PrepareForRemoving && isRf64)
             {
                 long searchOffset = Math.Min(5L * 1024 * 1024, (long)Math.Round(source.Length * 0.2));
 
@@ -489,7 +489,7 @@ namespace ATL.AudioData.IO
             // NB : As per ITU-R BS.2088-1 recommendations, any metadata subchunk should be located _before_ the data subchunk
             // to be compatible with very large files (>4GB; RF64)
             var newChunkOffset = AudioDataOffset - 8;
-            if (readTagParams.PrepareForWriting && !readTagParams.PrepareForRemoving)
+            if (readParams.PrepareForWriting && !readParams.PrepareForRemoving)
             {
                 if (!foundSubChunks.Contains(CHUNK_SAMPLE))
                 {
@@ -543,7 +543,7 @@ namespace ATL.AudioData.IO
             {
                 // Switch status to "tried to read, but nothing found"
                 id3v2Offset = 0;
-                if (readTagParams.PrepareForWriting)
+                if (readParams.PrepareForWriting)
                 {
                     // Add zone placeholder
                     id3v2StructureHelper.AddZone(newChunkOffset, 0, CHUNK_ID3);
@@ -598,26 +598,26 @@ namespace ATL.AudioData.IO
             return Math.Round(bitsPerSample / 1000.0 * sampleRate * ChannelsArrangement.NbChannels);
         }
 
-        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readParams)
         {
             this.sizeInfo = sizeNfo;
 
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             resetData();
-            return readWAV(source, readTagParams);
+            return readWAV(source, readParams);
         }
 
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             using BinaryWriter w = new BinaryWriter(s, Encoding.UTF8, true);
-            return write(w, new TagHolder(tag), zone);
+            return write(w, new TagHolder(tag), zone, writeParams.Params);
         }
 
-        private int write(BinaryWriter w, MetaDataHolder tag, string zone)
+        private int write(BinaryWriter w, MetaDataHolder tag, string zone, Params parameters)
         {
             int result = 0;
 
@@ -637,13 +637,13 @@ namespace ATL.AudioData.IO
                             string purpose = zoneParts.Length > 1 ? zoneParts[1] : "";
 
                             if (List.IsDataEligible(tag, purpose))
-                                result += List.ToStream(w, isLittleEndian, purpose, tag, this);
+                                result += List.ToStream(w, isLittleEndian, purpose, tag, this, parameters);
                         }
                         // Process the 1st position as a whole
                         else if (zone.Equals(CHUNK_DISP + ".0") && DispTag.IsDataEligible(tag)) result += DispTag.ToStream(w, isLittleEndian, tag);
                         else if (zone.Equals(CHUNK_BEXT) && BextTag.IsDataEligible(tag)) result += BextTag.ToStream(w, isLittleEndian, tag);
                         else if (zone.Equals(CHUNK_IXML) && IXmlTag.IsDataEligible(tag)) result += IXmlTag.ToStream(w.BaseStream, isLittleEndian, tag);
-                        else if (zone.Equals(CHUNK_XMP) && XmpTag.IsDataEligible(tag)) result += XmpTag.ToStream(w.BaseStream, tag, customNamespaces, isLittleEndian, true);
+                        else if (zone.Equals(CHUNK_XMP) && XmpTag.IsDataEligible(tag)) result += XmpTag.ToStream(w.BaseStream, tag, parameters, customNamespaces, isLittleEndian, true);
                         else if (zone.Equals(CHUNK_CART) && CartTag.IsDataEligible(tag)) result += CartTag.ToStream(w, isLittleEndian, tag);
 
                         break;

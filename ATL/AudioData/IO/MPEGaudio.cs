@@ -654,7 +654,7 @@ namespace ATL.AudioData.IO
             };
         }
 
-        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams)
         {
             resetData();
 
@@ -674,7 +674,7 @@ namespace ATL.AudioData.IO
 
             // Raw audio data size
             AudioDataSize = sizeNfo.FileSize - sizeNfo.APESize - sizeNfo.ID3v1Size - AudioDataOffset;
-            if (!Settings.MP3_parseExactDuration) return true;
+            if (!readParams.Params.MP3_parseExactDuration) return true;
 
             var parsingResult = parseExactAudioDataSize(reader, FirstFrame);
             IList<FrameParsingResult> results = new List<FrameParsingResult> { parsingResult };

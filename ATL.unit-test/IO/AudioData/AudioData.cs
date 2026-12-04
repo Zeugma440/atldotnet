@@ -29,21 +29,23 @@ namespace ATL.test.IO
             string formatName,
             long audioDataOffset,
             long audioDataSize,
+            Params? parameters = null,
             bool testStream = true,
             int alternate = 0)
         {
             new ConsoleLogger();
 
             string theResource = TestUtils.GetResourceLocationRoot() + resource;
+            Params parms = parameters ?? new Params();
 
             // Test detect format from file name
-            testReader(GetInstance().GetFromPath(theResource, alternate), null, containerId, dataId, duration, bitrate, bitDepth, samplerate, isVbr, codecFamily, channelsArrangement, formatName, audioDataOffset, audioDataSize);
+            testReader(GetInstance().GetFromPath(theResource, alternate), null, containerId, dataId, duration, bitrate, bitDepth, samplerate, isVbr, codecFamily, channelsArrangement, formatName, audioDataOffset, audioDataSize, parms);
 
             // Test detect format from stream
             if (!testStream) return;
 
             using FileStream fs = new FileStream(theResource, FileMode.Open, FileAccess.Read, FileShare.Read);
-            testReader(GetInstance().GetFromStream(fs), fs, containerId, dataId, duration, bitrate, bitDepth, samplerate, isVbr, codecFamily, channelsArrangement, formatName, audioDataOffset, audioDataSize);
+            testReader(GetInstance().GetFromStream(fs), fs, containerId, dataId, duration, bitrate, bitDepth, samplerate, isVbr, codecFamily, channelsArrangement, formatName, audioDataOffset, audioDataSize, parms);
         }
 
         private void testReader(
@@ -60,12 +62,13 @@ namespace ATL.test.IO
             ChannelsArrangement channelsArrangement,
             string formatName,
             long audioDataOffset,
-            long audioDataSize)
+            long audioDataSize,
+            Params parameters)
         {
             Assert.IsNotInstanceOfType(theReader, typeof(ATL.AudioData.IO.DummyReader));
 
             AudioDataManager manager = new AudioDataManager(theReader, stream);
-            manager.ReadFromFile();
+            manager.ReadFromFile(parameters);
 
             Assert.AreEqual(containerId, theReader.AudioFormat.ContainerId);
             Assert.AreEqual(dataId, theReader.AudioFormat.DataFormat.MainID);
@@ -86,61 +89,52 @@ namespace ATL.test.IO
         [TestMethod]
         public void Audio_Mpeg()
         {
-            var initialSetting = ATL.Settings.MP3_parseExactDuration;
-            try
-            {
-                ATL.Settings.MP3_parseExactDuration = false;
+            Params parameters = new Params() { MP3_parseExactDuration = false };
+            // MPEG1 Layer 1
+            testGenericAudio("MP3/mp1Layer1.mp1", CID_MPEG, CID_MPEG, 522, 384, -1, 44100, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer I)", 0, 25080, parameters);
+            // MPEG1 Layer 2
+            testGenericAudio("MP3/mp1Layer2.mp1", CID_MPEG, CID_MPEG, 758, 384, -1, 44100, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer II)", 0, 36362, parameters);
+            // MPEG2 Layer 1
+            testGenericAudio("MP3/mp2Layer1.mp2", CID_MPEG, CID_MPEG, 1411, 128, -1, 22050, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer I)", 0, 22572, parameters);
+            // MPEG2 Layer 2
+            testGenericAudio("MP3/mp2Layer2.mp2", CID_MPEG, CID_MPEG, 1296, 160, -1, 24000, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer II)", 0, 25920, parameters);
 
-                // MPEG1 Layer 1
-                testGenericAudio("MP3/mp1Layer1.mp1", CID_MPEG, CID_MPEG, 522, 384, -1, 44100, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer I)", 0, 25080);
-                // MPEG1 Layer 2
-                testGenericAudio("MP3/mp1Layer2.mp1", CID_MPEG, CID_MPEG, 758, 384, -1, 44100, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer II)", 0, 36362);
-                // MPEG2 Layer 1
-                testGenericAudio("MP3/mp2Layer1.mp2", CID_MPEG, CID_MPEG, 1411, 128, -1, 22050, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer I)", 0, 22572);
-                // MPEG2 Layer 2
-                testGenericAudio("MP3/mp2Layer2.mp2", CID_MPEG, CID_MPEG, 1296, 160, -1, 24000, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer II)", 0, 25920);
+            // VBR
+            testGenericAudio("MP3/01 - Title Screen.mp3", CID_MPEG, CID_MPEG, 3866, 129, -1, 44100, true, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 2048, 62342, parameters);
+            // Malpositioned header
+            testGenericAudio("MP3/headerPatternIsNotHeader.mp3", CID_MPEG, CID_MPEG, 139, 192, -1, 44100, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 1252, 3340, parameters);
+            // Malpositioned header 2
+            testGenericAudio("MP3/truncated_frame.mp3", CID_MPEG, CID_MPEG, 498, 320, -1, 48000, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer III)", 954, 19908, parameters);
+            // Fake header + garbage before actual header
+            testGenericAudio("MP3/garbage_before_header.mp3", CID_MPEG, CID_MPEG, 6142, 64, -1, 24000, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 141, 49139, parameters);
+            // Ghost data after the last frame
+            testGenericAudio("MP3/ghost_data_after_last_frame.mp3", CID_MPEG, CID_MPEG, 1258, 112, -1, 44100, false, CF_LOSSY, MONO, "MPEG-1 Audio (Layer III)", 0, 17607, parameters);
+            // Contradictory frames
+            testGenericAudio("MP3/different_bitrates_modes.mp3", CID_MPEG, CID_MPEG, 6439, 128, -1, 44100, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 45, 103025, parameters);
 
-                // VBR
-                testGenericAudio("MP3/01 - Title Screen.mp3", CID_MPEG, CID_MPEG, 3866, 129, -1, 44100, true, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 2048, 62342);
-                // Malpositioned header
-                testGenericAudio("MP3/headerPatternIsNotHeader.mp3", CID_MPEG, CID_MPEG, 139, 192, -1, 44100, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 1252, 3340);
-                // Malpositioned header 2
-                testGenericAudio("MP3/truncated_frame.mp3", CID_MPEG, CID_MPEG, 498, 320, -1, 48000, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer III)", 954, 19908);
-                // Fake header + garbage before actual header
-                testGenericAudio("MP3/garbage_before_header.mp3", CID_MPEG, CID_MPEG, 6142, 64, -1, 24000, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 141, 49139);
-                // Ghost data after the last frame
-                testGenericAudio("MP3/ghost_data_after_last_frame.mp3", CID_MPEG, CID_MPEG, 1258, 112, -1, 44100, false, CF_LOSSY, MONO, "MPEG-1 Audio (Layer III)", 0, 17607);
-                // Contradictory frames
-                testGenericAudio("MP3/different_bitrates_modes.mp3", CID_MPEG, CID_MPEG, 6439, 128, -1, 44100, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 45, 103025);
+            parameters.MP3_parseExactDuration = true;
 
-                ATL.Settings.MP3_parseExactDuration = true;
+            // MPEG1 Layer 1
+            testGenericAudio("MP3/mp1Layer1.mp1", CID_MPEG, CID_MPEG, 522, 384, -1, 44100, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer I)", 0, 25080, parameters);
+            // MPEG1 Layer 2
+            testGenericAudio("MP3/mp1Layer2.mp1", CID_MPEG, CID_MPEG, 758, 384, -1, 44100, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer II)", 0, 36362, parameters);
+            // MPEG2 Layer 1
+            testGenericAudio("MP3/mp2Layer1.mp2", CID_MPEG, CID_MPEG, 1411, 128, -1, 22050, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer I)", 0, 22572, parameters);
+            // MPEG2 Layer 2
+            testGenericAudio("MP3/mp2Layer2.mp2", CID_MPEG, CID_MPEG, 1296, 160, -1, 24000, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer II)", 0, 25920, parameters);
 
-                // MPEG1 Layer 1
-                testGenericAudio("MP3/mp1Layer1.mp1", CID_MPEG, CID_MPEG, 522, 384, -1, 44100, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer I)", 0, 25080);
-                // MPEG1 Layer 2
-                testGenericAudio("MP3/mp1Layer2.mp1", CID_MPEG, CID_MPEG, 758, 384, -1, 44100, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer II)", 0, 36362);
-                // MPEG2 Layer 1
-                testGenericAudio("MP3/mp2Layer1.mp2", CID_MPEG, CID_MPEG, 1411, 128, -1, 22050, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer I)", 0, 22572);
-                // MPEG2 Layer 2
-                testGenericAudio("MP3/mp2Layer2.mp2", CID_MPEG, CID_MPEG, 1296, 160, -1, 24000, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer II)", 0, 25920);
-
-                // VBR
-                testGenericAudio("MP3/01 - Title Screen.mp3", CID_MPEG, CID_MPEG, 3866, 129, -1, 44100, true, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 2048, 62342);
-                // Malpositioned header
-                testGenericAudio("MP3/headerPatternIsNotHeader.mp3", CID_MPEG, CID_MPEG, 156, 192, -1, 44100, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 1252, 3756);
-                // Malpositioned header 2
-                testGenericAudio("MP3/truncated_frame.mp3", CID_MPEG, CID_MPEG, 504, 320, -1, 48000, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer III)", 954, 20160);
-                // Fake header + garbage before actual header
-                testGenericAudio("MP3/garbage_before_header.mp3", CID_MPEG, CID_MPEG, 6144, 64, -1, 24000, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 141, 49152);
-                // Ghost data after the last frame
-                testGenericAudio("MP3/ghost_data_after_last_frame.mp3", CID_MPEG, CID_MPEG, 209, 112, -1, 44100, false, CF_LOSSY, MONO, "MPEG-1 Audio (Layer III)", 0, 2925);
-                // Contradictory frames
-                testGenericAudio("MP3/different_bitrates_modes.mp3", CID_MPEG, CID_MPEG, 6439, 128, -1, 44100, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 45, 103025);
-            }
-            finally
-            {
-                ATL.Settings.MP3_parseExactDuration = initialSetting;
-            }
+            // VBR
+            testGenericAudio("MP3/01 - Title Screen.mp3", CID_MPEG, CID_MPEG, 3866, 129, -1, 44100, true, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 2048, 62342, parameters);
+            // Malpositioned header
+            testGenericAudio("MP3/headerPatternIsNotHeader.mp3", CID_MPEG, CID_MPEG, 156, 192, -1, 44100, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 1252, 3756, parameters);
+            // Malpositioned header 2
+            testGenericAudio("MP3/truncated_frame.mp3", CID_MPEG, CID_MPEG, 504, 320, -1, 48000, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer III)", 954, 20160, parameters);
+            // Fake header + garbage before actual header
+            testGenericAudio("MP3/garbage_before_header.mp3", CID_MPEG, CID_MPEG, 6144, 64, -1, 24000, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 141, 49152, parameters);
+            // Ghost data after the last frame
+            testGenericAudio("MP3/ghost_data_after_last_frame.mp3", CID_MPEG, CID_MPEG, 209, 112, -1, 44100, false, CF_LOSSY, MONO, "MPEG-1 Audio (Layer III)", 0, 2925, parameters);
+            // Contradictory frames
+            testGenericAudio("MP3/different_bitrates_modes.mp3", CID_MPEG, CID_MPEG, 6439, 128, -1, 44100, false, CF_LOSSY, JOINT_STEREO, "MPEG-1 Audio (Layer III)", 45, 103025, parameters);
         }
 
         [TestMethod]
@@ -200,9 +194,9 @@ namespace ATL.test.IO
             // should be 7646 ms as well
             testGenericAudio("MPC/SV7.mpc", CID_MPC, CID_MPC, 7654, 131, -1, 44100, true, CF_LOSSY, JOINT_STEREO, "Musepack / MPEGplus", 0, 125432);
             // should be 7646 ms as well; <V7 won't be detected from stream
-            testGenericAudio("MPC/SV5.mp+", CID_MPC, CID_MPC, 7654, 112, -1, 44100, true, CF_LOSSY, JOINT_STEREO, "Musepack / MPEGplus", 0, 107160, false);
+            testGenericAudio("MPC/SV5.mp+", CID_MPC, CID_MPC, 7654, 112, -1, 44100, true, CF_LOSSY, JOINT_STEREO, "Musepack / MPEGplus", 0, 107160, testStream: false);
             // should be 7646 ms as well
-            testGenericAudio("MPC/SV4.mp+", CID_MPC, CID_MPC, 7654, 112, -1, 44100, true, CF_LOSSY, JOINT_STEREO, "Musepack / MPEGplus", 0, 107156, false);
+            testGenericAudio("MPC/SV4.mp+", CID_MPC, CID_MPC, 7654, 112, -1, 44100, true, CF_LOSSY, JOINT_STEREO, "Musepack / MPEGplus", 0, 107156, testStream: false);
         }
 
         [TestMethod]
@@ -252,9 +246,9 @@ namespace ATL.test.IO
         public void Audio_MOD()
         {
             // No distinctive header
-            testGenericAudio("MOD/empty.mod", CID_MOD, 0, 158976, 0, -1, 0, false, CF_SEQ_WAV, STEREO, "Tracker Module / ProTracker", 20, 42042, false);
+            testGenericAudio("MOD/empty.mod", CID_MOD, 0, 158976, 0, -1, 0, false, CF_SEQ_WAV, STEREO, "Tracker Module / ProTracker", 20, 42042, testStream: false);
             // No distinctive header
-            testGenericAudio("MOD/mod.mod", CID_MOD, 0, 330240, 0, -1, 0, false, CF_SEQ_WAV, STEREO, "Tracker Module / ProTracker", 20, 99986, false);
+            testGenericAudio("MOD/mod.mod", CID_MOD, 0, 330240, 0, -1, 0, false, CF_SEQ_WAV, STEREO, "Tracker Module / ProTracker", 20, 99986, testStream: false);
         }
 
         [TestMethod]
@@ -268,15 +262,15 @@ namespace ATL.test.IO
         public void Audio_S3M()
         {
             // No distinctive header
-            testGenericAudio("S3M/empty.s3m", CID_S3M, 0, 126720, 0, -1, 0, false, CF_SEQ_WAV, STEREO, "ScreamTracker Module / OpenMPT", 32, 13936, false);
+            testGenericAudio("S3M/empty.s3m", CID_S3M, 0, 126720, 0, -1, 0, false, CF_SEQ_WAV, STEREO, "ScreamTracker Module / OpenMPT", 32, 13936, testStream: false);
             // No distinctive header
-            testGenericAudio("S3M/s3m.s3m", CID_S3M, 0, 404846, 2, -1, 0, false, CF_SEQ_WAV, STEREO, "ScreamTracker Module / ScreamTracker", 32, 626624, false);
+            testGenericAudio("S3M/s3m.s3m", CID_S3M, 0, 404846, 2, -1, 0, false, CF_SEQ_WAV, STEREO, "ScreamTracker Module / ScreamTracker", 32, 626624, testStream: false);
             // This one contains extra instructions
             // No distinctive header
-            testGenericAudio("S3M/s3m2.s3m", CID_S3M, 0, 9796, 2, -1, 0, false, CF_SEQ_WAV, STEREO, "ScreamTracker Module / ScreamTracker", 32, 17870, false);
+            testGenericAudio("S3M/s3m2.s3m", CID_S3M, 0, 9796, 2, -1, 0, false, CF_SEQ_WAV, STEREO, "ScreamTracker Module / ScreamTracker", 32, 17870, testStream: false);
             // This one contains yet other extra instructions
             // No distinctive header
-            testGenericAudio("S3M/s3m3.s3m", CID_S3M, 0, 475070, 1, -1, 0, false, CF_SEQ_WAV, STEREO, "ScreamTracker Module / ScreamTracker", 32, 375488, false);
+            testGenericAudio("S3M/s3m3.s3m", CID_S3M, 0, 475070, 1, -1, 0, false, CF_SEQ_WAV, STEREO, "ScreamTracker Module / ScreamTracker", 32, 375488, testStream: false);
         }
 
         [TestMethod]
@@ -291,7 +285,7 @@ namespace ATL.test.IO
         {
             testGenericAudio("PSF/psf.psf", CID_PSF, 1, 159000, 10, -1, 44100, false, CF_SEQ_WAV, STEREO, "Portable Sound Format / Playstation", 0, 204788);
             testGenericAudio("PSF/nolength.PSF", CID_PSF, 1, 180000, 13, -1, 44100, false, CF_SEQ_WAV, STEREO, "Portable Sound Format / Playstation", 0, 287437);
-            testGenericAudio("DSF/adgpp_PLAY_01_05.dsf", CID_PSF, 18, 26200, 0, -1, 44100, false, CF_SEQ_WAV, STEREO, "Portable Sound Format / Dreamcast", 0, 30, true, 1);
+            testGenericAudio("DSF/adgpp_PLAY_01_05.dsf", CID_PSF, 18, 26200, 0, -1, 44100, false, CF_SEQ_WAV, STEREO, "Portable Sound Format / Dreamcast", 0, 30, testStream: true, alternate: 1);
         }
 
         [TestMethod]
@@ -324,8 +318,8 @@ namespace ATL.test.IO
         public void Audio_WV()
         {
             // V3 won't be auto-detected from data stream
-            testGenericAudio("WV/losslessv3.WV", CID_WAVPACK, CID_WAVPACK, 7646, 659, -1, 44100, false, CF_LOSSLESS, STEREO, "WAVPack", 44, 629811, false);
-            testGenericAudio("WV/lossyv3.WV", CID_WAVPACK, CID_WAVPACK, 7646, 342, 4, 44100, false, CF_LOSSY, STEREO, "WAVPack", 44, 326945, false);
+            testGenericAudio("WV/losslessv3.WV", CID_WAVPACK, CID_WAVPACK, 7646, 659, -1, 44100, false, CF_LOSSLESS, STEREO, "WAVPack", 44, 629811, testStream: false);
+            testGenericAudio("WV/lossyv3.WV", CID_WAVPACK, CID_WAVPACK, 7646, 342, 4, 44100, false, CF_LOSSY, STEREO, "WAVPack", 44, 326945, testStream: false);
             testGenericAudio("WV/lossyv440.wv", CID_WAVPACK, CID_WAVPACK, 7646, 206, 16, 44100, false, CF_LOSSY, STEREO, "WAVPack", 132, 196658);
             testGenericAudio("WV/losslessv4.wv", CID_WAVPACK, CID_WAVPACK, 6082, 645, 16, 44100, false, CF_LOSSLESS, STEREO, "WAVPack", 154, 490420);
         }
@@ -359,7 +353,7 @@ namespace ATL.test.IO
         {
             testGenericAudio("VGM/vgm.vgm", CID_VGM, CID_VGM, 86840, 1, -1, 44100, false, CF_SEQ_WAV, STEREO, "Video Game Music", 4, 7708);
             // Can't autodetect that
-            testGenericAudio("VGM/vgz.vgz", CID_VGM, CID_VGM, 232584, 3, -1, 44100, false, CF_SEQ_WAV, STEREO, "Video Game Music", 4, 589589, false);
+            testGenericAudio("VGM/vgz.vgz", CID_VGM, CID_VGM, 232584, 3, -1, 44100, false, CF_SEQ_WAV, STEREO, "Video Game Music", 4, 589589, testStream: false);
         }
 
         [TestMethod]

@@ -1,6 +1,8 @@
 ﻿using ATL.Playlist.IO;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Text;
+using System.Threading;
 
 namespace ATL.Playlist
 {
@@ -46,7 +48,7 @@ namespace ATL.Playlist
         // The instance of this factory
         private static PlaylistIOFactory theFactory;
 
-        private static readonly object _lockable = new object();
+        private static readonly Lock _lockable = new Lock();
 
         /// <summary>
         /// Get an instance of the factory
@@ -128,6 +130,7 @@ namespace ATL.Playlist
         /// <param name="path">Path of the playlist file to open</param>
         /// <param name="locationFormatting">Formatting of paths within the playlist</param>
         /// <param name="fileEncoding">Encoding of the file</param>
+        /// <param name="fallbackEncoding">Fallback encoding to use if auto-detect fails (Default : UTF-8)</param>
         /// <param name="alternate">Internal use; should be zero when called from outside</param>
         /// <returns></returns>
         [SuppressMessage("ReSharper", "UnusedMember.Global")]
@@ -135,9 +138,11 @@ namespace ATL.Playlist
             string path,
             PlaylistFormat.LocationFormatting locationFormatting = PlaylistFormat.LocationFormatting.Undefined,
             PlaylistFormat.FileEncoding fileEncoding = PlaylistFormat.FileEncoding.Undefined,
+            Encoding? fallbackEncoding = null,
             int alternate = 0)
         {
             IList<Format> formats = (List<Format>)getFormatsFromPath(path);
+            Encoding actualFbEncoding = fallbackEncoding ?? Encoding.UTF8;
             Format format;
 
             if (formats != null && formats.Count > alternate)
@@ -148,7 +153,7 @@ namespace ATL.Playlist
             {
                 format = Format.UNKNOWN_FORMAT;
             }
-            var result = GetPlaylistIO(format.MainID, path);
+            var result = GetPlaylistIO(format.MainID, path, actualFbEncoding);
 
             // Default settings inherited from format
             if (!format.Equals(Format.UNKNOWN_FORMAT))
@@ -165,19 +170,20 @@ namespace ATL.Playlist
         /// </summary>
         /// <param name="formatId">Playlist format code of the object to create</param>
         /// <param name="path">Path of the playlist file to use</param>
+        /// <param name="fallbackEncoding">Fallback encoding to use if auto-detect fails (Default : UTF-8)</param>
         /// <returns>New playlist management object correspondingf to the given code</returns>
-        public static IPlaylistIO GetPlaylistIO(int formatId, string path)
+        public static IPlaylistIO GetPlaylistIO(int formatId, string path, Encoding fallbackEncoding)
         {
             IPlaylistIO theReader = formatId switch
             {
-                PL_M3U => new M3UIO(path),
-                PL_PLS => new PLSIO(path),
-                PL_FPL => new FPLIO(path),
-                PL_XSPF => new XSPFIO(path),
-                PL_SMIL => new SMILIO(path),
-                PL_ASX => new ASXIO(path),
-                PL_B4S => new B4SIO(path),
-                PL_DPL => new DPLIO(path),
+                PL_M3U => new M3UIO(path, fallbackEncoding),
+                PL_PLS => new PLSIO(path, fallbackEncoding),
+                PL_FPL => new FPLIO(path, fallbackEncoding),
+                PL_XSPF => new XSPFIO(path, fallbackEncoding),
+                PL_SMIL => new SMILIO(path, fallbackEncoding),
+                PL_ASX => new ASXIO(path, fallbackEncoding),
+                PL_B4S => new B4SIO(path, fallbackEncoding),
+                PL_DPL => new DPLIO(path, fallbackEncoding),
                 _ => null
             };
 

@@ -42,9 +42,9 @@ namespace ATL.AudioData.IO
         /// </summary>
         /// <param name="source">Stream to read data from</param>
         /// <param name="meta">Metadata I/O to copy metadata to</param>
-        /// <param name="readTagParams">Read parameters to use</param>
+        /// <param name="readParams">Read parameters to use</param>
         /// <param name="chunkSize">Size of the chunk to read</param>
-        public static void FromStream(Stream source, MetaDataIO meta, ReadTagParams readTagParams, long chunkSize)
+        public static void FromStream(Stream source, MetaDataIO meta, ReadTagParams readParams, long chunkSize)
         {
             if (chunkSize < 8) return;
 
@@ -57,12 +57,12 @@ namespace ATL.AudioData.IO
             // Type
             if (source.Read(data, 0, 4) < 4) return;
             int type = BinaryPrimitives.ReadInt32LittleEndian(data);
-            meta.SetMetaField("disp.entry[" + index + "].type", getCfLabel(type), readTagParams.ReadAllMetaFrames);
+            meta.SetMetaField("disp.entry[" + index + "].type", getCfLabel(type), readParams.ReadAllMetaFrames);
 
             // Data
             if (source.Read(data, 0, (int)chunkSize - 4) < chunkSize - 4) return;
             var dataStr = Utils.Latin1Encoding.GetString(CF_TEXT == type ? data : Utils.EncodeTo64(data));
-            meta.SetMetaField("disp.entry[" + index + "].value", dataStr, readTagParams.ReadAllMetaFrames);
+            meta.SetMetaField("disp.entry[" + index + "].value", dataStr, readParams.ReadAllMetaFrames);
         }
 
         private static string getCfLabel(int code)

@@ -395,17 +395,15 @@ namespace ATL.AudioData.IO
             return data.StartsWith(IT_SIGNATURE);
         }
 
-        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readParams)
         {
             this.sizeInfo = sizeNfo;
 
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
-            bool result = true;
-
             ushort nbOrders = 0;
             ushort nbPatterns = 0;
             ushort nbSamples = 0;
@@ -437,7 +435,7 @@ namespace ATL.AudioData.IO
 
             // Title = max first 26 chars after file signature; null-terminated
             string title = StreamUtils.ReadNullTerminatedStringFixed(bSource, Utils.Latin1Encoding, 26);
-            if (readTagParams.PrepareForWriting)
+            if (readParams.PrepareForWriting)
             {
                 structureHelper.AddZone(4, 26, new byte[26] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ZONE_TITLE);
             }
@@ -551,7 +549,7 @@ namespace ATL.AudioData.IO
             return IMetaDataIO.ReadStatus.OK;
         }
 
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             int result = 0;
 

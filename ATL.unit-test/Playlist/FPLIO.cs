@@ -1,6 +1,4 @@
-﻿using ATL.Playlist;
-
-namespace ATL.test.IO.Playlist
+﻿namespace ATL.test.IO.Playlist
 {
     [TestClass]
     public class FPLIO : PlaylistIOTest

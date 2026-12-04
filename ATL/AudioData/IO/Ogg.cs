@@ -556,7 +556,7 @@ namespace ATL.AudioData.IO
             return source.ReadUInt64();
         }
 
-        private bool getInfo(BufferedBinaryReader source, FileInfo info, ReadTagParams readTagParams)
+        private bool getInfo(BufferedBinaryReader source, FileInfo info, ReadTagParams readParams)
         {
             IList<long> pageOffsets = new List<long>();
             IDictionary<int, MemoryStream> bitstreams = new Dictionary<int, MemoryStream>();
@@ -664,7 +664,7 @@ namespace ATL.AudioData.IO
                 AudioDataOffset = info.SetupHeaderEnd; // Not exactly true as audio is useless without the setup header
                 AudioDataSize = sizeInfo.FileSize - AudioDataOffset;
 
-                if (readTagParams.PrepareForWriting) // Metrics to prepare writing
+                if (readParams.PrepareForWriting) // Metrics to prepare writing
                 {
                     switch (contents)
                     {
@@ -732,7 +732,7 @@ namespace ATL.AudioData.IO
                 foreach (var stream in bitstreams.Values)
                 {
                     stream.Position = 0;
-                    readCommentPacket(stream, contents, vorbisTag, readTagParams);
+                    readCommentPacket(stream, contents, vorbisTag, readParams);
                 }
             }
             finally
@@ -793,7 +793,7 @@ namespace ATL.AudioData.IO
             return isSupportedHeader;
         }
 
-        private static void readCommentPacket(Stream source, Contents contentType, VorbisTag tag, ReadTagParams readTagParams)
+        private static void readCommentPacket(Stream source, Contents contentType, VorbisTag tag, ReadTagParams readParams)
         {
             byte[] buffer = new byte[8];
             bool isValidTagHeader = false;
@@ -822,7 +822,7 @@ namespace ATL.AudioData.IO
             if (!isValidTagHeader) return;
 
             tag.Clear();
-            tag.Read(source, readTagParams);
+            tag.Read(source, readParams);
         }
 
         // Calculate duration time
@@ -899,19 +899,19 @@ namespace ATL.AudioData.IO
 
         // ---------------------------------------------------------------------------
 
-        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readParams)
         {
             this.sizeInfo = sizeNfo;
 
-            return IMetaDataIO.ReadStatus.OK == Read(source, readTagParams);
+            return IMetaDataIO.ReadStatus.OK == Read(source, readParams);
         }
 
-        public IMetaDataIO.ReadStatus Read(Stream source, ReadTagParams readTagParams)
+        public IMetaDataIO.ReadStatus Read(Stream source, ReadTagParams readParams)
         {
             BufferedBinaryReader reader = new BufferedBinaryReader(source);
             info.Reset();
 
-            if (!getInfo(reader, info, readTagParams)) return IMetaDataIO.ReadStatus.KO;
+            if (!getInfo(reader, info, readParams)) return IMetaDataIO.ReadStatus.KO;
 
             switch (contents)
             {
@@ -957,9 +957,9 @@ namespace ATL.AudioData.IO
             long nextPageOffset;
 
             // Read all the fields in the existing tag (including unsupported fields)
-            var readTagParams = new ReadTagParams(true, true);
-            readTagParams.PrepareForWriting = true;
-            Read(s, readTagParams);
+            var readParams = new ReadTagParams(args.Params, true, true);
+            readParams.PrepareForWriting = true;
+            Read(s, readParams);
 
             // Create the "unpaged" in-memory stream to be written, containing the vorbis tag (=comment header)
             using (var memStream = new MemoryStream((int)(info.SetupHeaderEnd - info.CommentHeaderStart)))
@@ -984,7 +984,7 @@ namespace ATL.AudioData.IO
                 else if (Contents.FLAC == contents)
                 {
                     vorbisTag.switchFlacBehaviour();
-                    FLAC.writeVorbisCommentBlock(memStream, tag, vorbisTag, true);
+                    FLAC.writeVorbisCommentBlock(memStream, tag, vorbisTag, args.Params, true);
                 }
 
                 long newTagSize = memStream.Position;

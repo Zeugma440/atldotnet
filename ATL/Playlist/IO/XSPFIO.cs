@@ -1,9 +1,10 @@
 ﻿#nullable enable
-using System.IO;
-using System.Collections.Generic;
-using System;
-using System.Xml;
 using Commons;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Xml;
 
 namespace ATL.Playlist.IO
 {
@@ -18,7 +19,8 @@ namespace ATL.Playlist.IO
         /// Constructor
         /// </summary>
         /// <param name="filePath">Path of playlist file to load</param>
-        public XSPFIO(string filePath) : base(filePath)
+        /// <param name="fallbackEncoding">Encoding to use when auto-detection fails</param>
+        public XSPFIO(string filePath, Encoding fallbackEncoding) : base(filePath, fallbackEncoding)
         {
         }
 
@@ -69,7 +71,7 @@ namespace ATL.Playlist.IO
         }
 
         /// <inheritdoc/>
-        protected override void save(FileStream fs, IList<Track> tracks)
+        protected override void save(FileStream fs, IList<Track> tracks, Params? parameters = null)
         {
             XmlWriter writer = XmlWriter.Create(fs, generateWriterSettings());
             writer.WriteStartElement("playlist", "http://xspf.org/ns/0/");
@@ -86,7 +88,7 @@ namespace ATL.Playlist.IO
                 writer.WriteStartElement("track");
 
                 writer.WriteStartElement("location");
-                writer.WriteString(encodeLocation(t.Path));
+                writer.WriteString(encodeLocation(t.Path, parameters?.PlaylistWriteAbsolutePath ?? false));
                 writer.WriteEndElement();
 
                 if (!string.IsNullOrEmpty(t.Title))

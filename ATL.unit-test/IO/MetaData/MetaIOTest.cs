@@ -1,8 +1,6 @@
 ﻿using ATL.AudioData;
 using ATL.AudioData.IO;
 using Commons;
-using System.Drawing;
-using ATL.Logging;
 using static ATL.Logging.Log;
 using static ATL.PictureInfo;
 
@@ -117,7 +115,8 @@ namespace ATL.test.IO.MetaData
                 new AudioDataManager(ATL.AudioData.AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check that it is indeed tag-free
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             IMetaDataIO meta1 = theFile.getMeta(tagType1);
             IMetaDataIO meta2 = theFile.getMeta(tagType2);
@@ -140,11 +139,11 @@ namespace ATL.test.IO.MetaData
             theTag2.Album = "Album2";
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag1.tagData, tagType1).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag2.tagData, tagType2).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag1.tagData, tagType1, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag2.tagData, tagType2, parameters).GetAwaiter().GetResult());
 
             // This also tests if physical data can still be read (e.g. native tag has not been scrambled by the apparition of a non-native tag)
-            Assert.IsTrue(theFile.ReadFromFile());
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             meta1 = theFile.getMeta(tagType1);
             meta2 = theFile.getMeta(tagType2);
@@ -161,8 +160,8 @@ namespace ATL.test.IO.MetaData
             Assert.AreEqual("Test2", meta2.Title);
             Assert.AreEqual("Album2", meta2.Album);
 
-            Assert.IsTrue(theFile.RemoveTagFromFileAsync(tagType1).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.ReadFromFile());
+            Assert.IsTrue(theFile.RemoveTagFromFileAsync(tagType1, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             meta1 = theFile.getMeta(tagType1);
             meta2 = theFile.getMeta(tagType2);
@@ -176,8 +175,8 @@ namespace ATL.test.IO.MetaData
             Assert.AreEqual("Test2", meta2.Title);
             Assert.AreEqual("Album2", meta2.Album);
 
-            Assert.IsTrue(theFile.RemoveTagFromFileAsync(tagType2).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.ReadFromFile());
+            Assert.IsTrue(theFile.RemoveTagFromFileAsync(tagType2, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             meta1 = theFile.getMeta(tagType1);
             meta2 = theFile.getMeta(tagType2);
@@ -191,7 +190,7 @@ namespace ATL.test.IO.MetaData
             // Restore initial padding
             TagData theTagFinal = new TagData();
             theTagFinal.PaddingSize = initialPaddingSize1;
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTagFinal, tagType1).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTagFinal, tagType1, parameters).GetAwaiter().GetResult());
 
             // Check that the resulting file (working copy that has been tagged, then untagged) remains identical to the original file (i.e. no byte lost nor added)
             FileInfo originalFileInfo = new FileInfo(location);
@@ -220,7 +219,8 @@ namespace ATL.test.IO.MetaData
                 new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Add a new supported field and a new supported picture
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             TagHolder theTag = new TagHolder();
 
@@ -254,7 +254,7 @@ namespace ATL.test.IO.MetaData
 
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType, parameters).GetAwaiter().GetResult());
 
             readExistingTagsOnFile(theFile, initialNbPictures + (supportsExtraEmbeddedPictures ? 1 : 0));
             Assert.IsNotNull(theFile.getMeta(tagType));
@@ -309,7 +309,7 @@ namespace ATL.test.IO.MetaData
                 tagToWrite.IntegrateValue(TagData.Field.RECORDING_YEAR, theTag.Date.Year.ToString());
             }
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(tagToWrite, tagType).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(tagToWrite, tagType, parameters).GetAwaiter().GetResult());
 
             readExistingTagsOnFile(theFile, initialNbPictures);
 
@@ -351,9 +351,10 @@ namespace ATL.test.IO.MetaData
                 new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Add a new supported field and a new supported picture
-            Assert.IsTrue(theFile.RemoveTagFromFileAsync(tagType).GetAwaiter().GetResult());
+            Params parameters = new Params() { ReadAllMetaFrames = true };
+            Assert.IsTrue(theFile.RemoveTagFromFileAsync(tagType, parameters).GetAwaiter().GetResult());
 
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             IMetaDataIO meta = theFile.getMeta(tagType);
             Assert.AreEqual("", meta.Title);
             Assert.IsTrue(0 == meta.EmbeddedPictures.Count);
@@ -362,55 +363,46 @@ namespace ATL.test.IO.MetaData
             if (deleteTempFile && Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
-        protected void test_RW_UpdateTrackDiscZeroes(string fileName, bool useLeadingZeroes,
-            bool overrideExistingLeadingZeroesFormat, StreamDelegate checkDelegate, bool deleteTempFile = true)
+        protected void test_RW_UpdateTrackDiscZeroes(
+            string fileName,
+            StreamDelegate checkDelegate,
+            Params parameters,
+            bool deleteTempFile = true)
         {
             new ConsoleLogger();
 
-            bool settingsInit1 = ATL.Settings.UseLeadingZeroes;
-            ATL.Settings.UseLeadingZeroes = useLeadingZeroes;
-            bool settingsInit2 = ATL.Settings.OverrideExistingLeadingZeroesFormat;
-            ATL.Settings.OverrideExistingLeadingZeroesFormat = overrideExistingLeadingZeroesFormat;
+            // Source : totally metadata-free file
+            string location = TestUtils.GetResourceLocationRoot() + fileName;
+            string testFileLocation = TestUtils.CopyAsTempTestFile(fileName);
 
-            try
+            Track theTrack = new Track(testFileLocation, parameters);
+
+            // Update Track count
+            theTrack.TrackNumber = 6;
+            theTrack.TrackTotal = 6;
+
+            theTrack.SaveAsync().GetAwaiter().GetResult();
+
+            // Check if values are as expected
+            theTrack = new Track(testFileLocation, parameters);
+            Assert.AreEqual(6, theTrack.TrackNumber);
+            Assert.AreEqual(6, theTrack.TrackTotal);
+            Assert.AreEqual(3, theTrack.DiscNumber);
+            Assert.AreEqual(4, theTrack.DiscTotal);
+
+            // Check if formatting of track and disc are correctly formatted
+            using (FileStream fs = new FileStream(testFileLocation, FileMode.Open, FileAccess.Read))
+                checkDelegate(fs);
+
+            if (!parameters.OverrideExistingLeadingZeroesFormat)
             {
-                // Source : totally metadata-free file
-                string location = TestUtils.GetResourceLocationRoot() + fileName;
-                string testFileLocation = TestUtils.CopyAsTempTestFile(fileName);
-                Track theTrack = new Track(testFileLocation);
-
-                // Update Track count
-                theTrack.TrackNumber = 6;
-                theTrack.TrackTotal = 6;
-
-                theTrack.SaveAsync().GetAwaiter().GetResult();
-
-                // Check if values are as expected
-                theTrack = new Track(testFileLocation);
-                Assert.AreEqual(6, theTrack.TrackNumber);
-                Assert.AreEqual(6, theTrack.TrackTotal);
-                Assert.AreEqual(3, theTrack.DiscNumber);
-                Assert.AreEqual(4, theTrack.DiscTotal);
-
-                // Check if formatting of track and disc are correctly formatted
-                using (FileStream fs = new FileStream(testFileLocation, FileMode.Open, FileAccess.Read))
-                    checkDelegate(fs);
-
-                if (!overrideExistingLeadingZeroesFormat)
-                {
-                    FileInfo originalFileInfo = new FileInfo(location);
-                    FileInfo testFileInfo = new FileInfo(testFileLocation);
-                    Assert.AreEqual(originalFileInfo.Length, testFileInfo.Length);
-                }
-
-                // Get rid of the working copy
-                if (deleteTempFile && Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+                FileInfo originalFileInfo = new FileInfo(location);
+                FileInfo testFileInfo = new FileInfo(testFileLocation);
+                Assert.AreEqual(originalFileInfo.Length, testFileInfo.Length);
             }
-            finally
-            {
-                ATL.Settings.UseLeadingZeroes = settingsInit1;
-                ATL.Settings.OverrideExistingLeadingZeroesFormat = settingsInit2;
-            }
+
+            // Get rid of the working copy
+            if (deleteTempFile && Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
         public void test_RW_Empty(
@@ -430,7 +422,8 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed metadata-free
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
             if (canMetaNotExist) Assert.IsFalse(theFile.getMeta(tagType).Exists);
@@ -480,9 +473,9 @@ namespace ATL.test.IO.MetaData
             if (testData.AudioSourceUrl != "") theTag.AudioSourceUrl = "https://somewhere.out.the.re";
             if (testData.Lyricist != "") theTag.Lyricist = "Benjamin Zippy";
             if (testData.InvolvedPeople != "")
-                theTag.InvolvedPeople = "Producer" + ATL.Settings.DisplayValueSeparator + "Paul Black" +
-                                        ATL.Settings.DisplayValueSeparator + "Recording engineer" +
-                                        ATL.Settings.DisplayValueSeparator + "Zack Parrish";
+                theTag.InvolvedPeople = "Producer" + ATL.Params.DefaultDisplayValueSeparator + "Paul Black" +
+                                        ATL.Params.DefaultDisplayValueSeparator + "Recording engineer" +
+                                        ATL.Params.DefaultDisplayValueSeparator + "Zack Parrish";
 
             if (testData.AdditionalFields != null && testData.AdditionalFields.Count > 0)
             {
@@ -496,14 +489,13 @@ namespace ATL.test.IO.MetaData
             }
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType).GetAwaiter().GetResult());
-
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            parameters.ReadAllMetaFrames = true;
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             IMetaDataIO meta = theFile.getMeta(tagType);
             Assert.IsNotNull(meta);
             Assert.IsTrue(meta.Exists);
-
             if (testData.Title != "") Assert.AreEqual("Test !!", meta.Title);
             if (testData.Album != "") Assert.AreEqual("Album", meta.Album);
             if (testData.Artist != "") Assert.AreEqual("Artist", meta.Artist);
@@ -592,9 +584,9 @@ namespace ATL.test.IO.MetaData
             {
                 theTag.tagData.AdditionalFields[0].MarkedForDeletion = true;
 
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType).GetAwaiter().GetResult());
+                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType, parameters).GetAwaiter().GetResult());
 
-                Assert.IsTrue(theFile.ReadFromFile(false, true));
+                Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
                 meta = theFile.getMeta(tagType);
                 Assert.IsNotNull(meta);
@@ -608,9 +600,9 @@ namespace ATL.test.IO.MetaData
             {
                 theTag.Title = "THE TITLE";
 
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType).GetAwaiter().GetResult());
+                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType, parameters).GetAwaiter().GetResult());
 
-                Assert.IsTrue(theFile.ReadFromFile(false, true));
+                Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
                 meta = theFile.getMeta(tagType);
                 Assert.IsNotNull(meta);
@@ -620,9 +612,9 @@ namespace ATL.test.IO.MetaData
 
                 theTag.AdditionalFields = new Dictionary<string, string> { { titleFieldCode, "THAT TITLE" } };
 
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType).GetAwaiter().GetResult());
+                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType, parameters).GetAwaiter().GetResult());
 
-                Assert.IsTrue(theFile.ReadFromFile(false, true));
+                Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
                 meta = theFile.getMeta(tagType);
                 Assert.IsNotNull(meta);
@@ -633,16 +625,17 @@ namespace ATL.test.IO.MetaData
 
 
             // Remove the tag and check that it has been indeed removed
-            Assert.IsTrue(theFile.RemoveTagFromFileAsync(tagType).GetAwaiter().GetResult());
+            parameters.ReadAllMetaFrames = false;
+            Assert.IsTrue(theFile.RemoveTagFromFileAsync(tagType, parameters).GetAwaiter().GetResult());
 
             if (initialPaddingSize > 0)
             {
                 TagData paddingRestore = new TagData();
                 paddingRestore.PaddingSize = initialPaddingSize;
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(paddingRestore, tagType).GetAwaiter().GetResult());
+                Assert.IsTrue(theFile.UpdateTagInFileAsync(paddingRestore, tagType, parameters).GetAwaiter().GetResult());
             }
 
-            Assert.IsTrue(theFile.ReadFromFile());
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
             if (canMetaNotExist) Assert.IsFalse(theFile.getMeta(tagType).Exists);
@@ -681,7 +674,8 @@ namespace ATL.test.IO.MetaData
                 new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check that it is indeed tag-free
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
             IMetaDataIO meta = theFile.getMeta(tagType);
@@ -732,9 +726,9 @@ namespace ATL.test.IO.MetaData
                 theTag.Pictures = pics;
             }
 
-            theFile.UpdateTagInFileAsync(theTag, tagType).GetAwaiter().GetResult();
+            theFile.UpdateTagInFileAsync(theTag, tagType, parameters).GetAwaiter().GetResult();
 
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
             meta = theFile.getMeta(tagType);
@@ -810,9 +804,9 @@ namespace ATL.test.IO.MetaData
                 }
 
                 // Add the new tag and check that it has been indeed added with all the correct information
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(newTag, tagType).GetAwaiter().GetResult());
+                Assert.IsTrue(theFile.UpdateTagInFileAsync(newTag, tagType, parameters).GetAwaiter().GetResult());
 
-                Assert.IsTrue(theFile.ReadFromFile(true, true));
+                Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
                 Assert.IsNotNull(theFile.getMeta(tagType));
                 meta = theFile.getMeta(tagType);
@@ -859,7 +853,8 @@ namespace ATL.test.IO.MetaData
 
         protected void readExistingTagsOnFile(AudioDataManager theFile, int nbPictures = 2)
         {
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             IMetaDataIO meta = theFile.getMeta(tagType);
             Assert.IsNotNull(meta);
@@ -968,7 +963,7 @@ namespace ATL.test.IO.MetaData
             string location = TestUtils.GetResourceLocationRoot() + file;
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
-            Assert.IsTrue(theFile.ReadFromFile());
+            Assert.IsTrue(theFile.ReadFromFile(new Params()));
 
             IMetaDataIO meta = theFile.getMeta(tagType);
 
@@ -991,15 +986,16 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile =
                 new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Assert.IsTrue(theFile.ReadFromFile(readAllMetaFrames: true));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             TagData theTag = new TagData();
             theTag.AdditionalFields.Add(new MetaFieldInfo(tagType, tagId, "This is a test"));
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, tagType).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, tagType, parameters).GetAwaiter().GetResult());
 
-            Assert.IsTrue(theFile.ReadFromFile(readAllMetaFrames:true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             var meta = theFile.getMeta(tagType);
             Assert.IsTrue(meta.Exists);
@@ -1010,15 +1006,15 @@ namespace ATL.test.IO.MetaData
             theTag.AdditionalFields.Add(new MetaFieldInfo(tagType, tagId.ToLower(), "This is another test"));
 
             ArrayLogger log = new ArrayLogger();
-            
+
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, tagType).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, tagType, parameters).GetAwaiter().GetResult());
 
             IList<LogItem> logItems = log.GetAllItems(LV_WARNING);
             Assert.IsTrue(logItems.Count > 0);
             Assert.IsTrue(logItems.Any(i => i.Message.StartsWith("Adding an AdditionalField with the same field code and a different case")));
 
-            Assert.IsTrue(theFile.ReadFromFile(readAllMetaFrames: true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             meta = theFile.getMeta(tagType);
             Assert.IsTrue(meta.Exists);

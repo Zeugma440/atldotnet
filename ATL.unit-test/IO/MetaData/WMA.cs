@@ -1,7 +1,6 @@
 ﻿using ATL.AudioData;
 using ATL.AudioData.IO;
 using Commons;
-using System.Drawing;
 using static ATL.PictureInfo;
 
 namespace ATL.test.IO.MetaData
@@ -93,7 +92,8 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed metadata-free
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsFalse(theFile.NativeTag.Exists);
@@ -117,9 +117,9 @@ namespace ATL.test.IO.MetaData
             theTag.AudioSourceUrl = "https://anywhe.re";
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
-            Assert.IsTrue(theFile.ReadFromFile());
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -143,9 +143,9 @@ namespace ATL.test.IO.MetaData
             // Setting a standard field using additional fields shouldn't be possible
             theTag.Title = "THE TITLE";
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType, parameters).GetAwaiter().GetResult());
 
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             var meta = theFile.getMeta(tagType);
             Assert.IsNotNull(meta);
@@ -155,9 +155,9 @@ namespace ATL.test.IO.MetaData
 
             theTag.AdditionalFields = new Dictionary<string, string> { { titleFieldCode, "THAT TITLE" } };
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType, parameters).GetAwaiter().GetResult());
 
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             meta = theFile.getMeta(tagType);
             Assert.IsNotNull(meta);
@@ -167,9 +167,9 @@ namespace ATL.test.IO.MetaData
 
 
             // Remove the tag and check that it has been indeed removed
-            Assert.IsTrue(theFile.RemoveTagFromFile(MetaDataIOFactory.TagType.NATIVE));
+            Assert.IsTrue(theFile.RemoveTagFromFile(MetaDataIOFactory.TagType.NATIVE, parameters));
 
-            Assert.IsTrue(theFile.ReadFromFile());
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsFalse(theFile.NativeTag.Exists);
@@ -201,7 +201,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check that it is indeed tag-free
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
 
@@ -223,9 +224,9 @@ namespace ATL.test.IO.MetaData
             theTag.AudioSourceUrl = "https://anywhe.re";
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
-            Assert.IsTrue(theFile.ReadFromFile());
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -246,17 +247,10 @@ namespace ATL.test.IO.MetaData
 
 
             // Remove the tag and check that it has been indeed removed
-            ATL.Settings.ASF_keepNonWMFieldsWhenRemovingTag = true;
-            try
-            {
-                Assert.IsTrue(theFile.RemoveTagFromFile(MetaDataIOFactory.TagType.NATIVE));
-            }
-            finally
-            {
-                ATL.Settings.ASF_keepNonWMFieldsWhenRemovingTag = false;
-            }
+            parameters.ASF_keepNonWMFieldsWhenRemovingTag = true;
+            Assert.IsTrue(theFile.RemoveTagFromFile(MetaDataIOFactory.TagType.NATIVE, parameters));
 
-            Assert.IsTrue(theFile.ReadFromFile());
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
 
@@ -286,7 +280,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Add a new supported field and a new supported picture
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             TagHolder theTag = new TagHolder();
             theTag.Conductor = "John Jackman";
@@ -298,7 +293,7 @@ namespace ATL.test.IO.MetaData
 
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
             readExistingTagsOnFile(theFile, 3);
 
@@ -331,7 +326,7 @@ namespace ATL.test.IO.MetaData
             theTag.EmbeddedPictures = testPics;
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
             readExistingTagsOnFile(theFile);
 
@@ -363,7 +358,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check that it is indeed tag-free
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsFalse(theFile.NativeTag.Exists);
@@ -381,9 +377,10 @@ namespace ATL.test.IO.MetaData
             theTag.Pictures.Add(picInfo);
 
 
-            theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult();
+            theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult();
 
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            parameters.ReadAllMetaFrames = true;
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -434,9 +431,9 @@ namespace ATL.test.IO.MetaData
             theTag.Pictures.Add(picInfo);
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -479,7 +476,8 @@ namespace ATL.test.IO.MetaData
             string mediaClassPrimaryIdValue64 = "vH1g0SPj4kuGoUikKihEHg==";
             string leakyValue64 = "AADAXQAAEY8kADB1AAB3mhwAyK8AAP/+EQCQ4gAAtz0NAADCAQBpEgUAgKkDAEbIAAAwVwUAzAAAACChBwCPAAAAkCMLAGIAAABAQg8ARwAAAMBcFQAzAAAAIAsgACIAAABAS0wADgAAAICWmAAHAAAA";
 
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -490,9 +488,9 @@ namespace ATL.test.IO.MetaData
             theTag.Conductor = "John Jackman";
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-            
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 

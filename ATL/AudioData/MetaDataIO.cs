@@ -65,6 +65,11 @@ namespace ATL.AudioData.IO
         public class ReadTagParams
         {
             /// <summary>
+            /// Parameters that govern various behaviours of the library
+            /// </summary>
+            public Params Params { get; set; }
+
+            /// <summary>
             /// True : read metadata; False : do not read metadata (only "physical" audio data)
             /// </summary>
             public bool ReadTag { get; set; }
@@ -102,12 +107,14 @@ namespace ATL.AudioData.IO
             /// <summary>
             /// Create a new ReadTagParams
             /// </summary>
+            /// <param name="parameters">Parameters governing read/write behaviour</param>
             /// <param name="readPictures">true if pictures have to be read</param>
-            /// <param name="readAllMetaFrames">true if all meta frames have t be read</param>
-            public ReadTagParams(bool readPictures = false, bool readAllMetaFrames = false)
+            /// <param name="forceReadAllMetaFrames">true if all meta frames have to be read regardless of the value of parameters.ReadAllMetaFrames</param>
+            public ReadTagParams(Params parameters, bool readPictures = false, bool? forceReadAllMetaFrames = null)
             {
+                Params = parameters;
+                ReadAllMetaFrames = forceReadAllMetaFrames ?? parameters.ReadAllMetaFrames;
                 ReadPictures = readPictures;
-                ReadAllMetaFrames = readAllMetaFrames;
                 ReadTag = true;
                 PrepareForWriting = false;
                 ExtraID3v2PaddingDetection = true;
@@ -121,6 +128,11 @@ namespace ATL.AudioData.IO
         public class WriteTagParams
         {
             /// <summary>
+            /// Parameters that govern various behaviours of the library
+            /// </summary>
+            public Params Params { get; set; }
+
+            /// <summary>
             /// True : read extra padding bytes at the end of ID3v2 block
             /// </summary>
             public bool ExtraID3v2PaddingDetection { get; set; }
@@ -128,8 +140,9 @@ namespace ATL.AudioData.IO
             /// <summary>
             /// Create a new ReadTagParams
             /// </summary>
-            public WriteTagParams()
+            public WriteTagParams(Params parameters)
             {
+                Params = parameters;
                 ExtraID3v2PaddingDetection = true;
             }
         }
@@ -290,9 +303,9 @@ namespace ATL.AudioData.IO
         /// Read metadata from the given source, using the given parameters
         /// </summary>
         /// <param name="source">Source to read metadata from</param>
-        /// <param name="readTagParams">Read parameters</param>
+        /// <param name="readParams">Read parameters</param>
         /// <returns>True if read has been successful, false if it failed</returns>
-        protected abstract IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams);
+        protected abstract IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams);
 
         /// <summary>
         /// Write the given zone's metadata using the given writer
@@ -300,8 +313,9 @@ namespace ATL.AudioData.IO
         /// <param name="tag">Metadata to write</param>
         /// <param name="s">Writer to use</param>
         /// <param name="zone">Code of the zone to write</param>
+        /// <param name="writeParams">Write parameters</param>
         /// <returns>Number of written fields; 0 if no field has been added not edited</returns>
-        protected abstract int write(TagData tag, Stream s, string zone);
+        protected abstract int write(TagData tag, Stream s, string zone, WriteTagParams writeParams);
 
         /// <summary>
         /// Return the default offset of the metadata block
@@ -447,7 +461,7 @@ namespace ATL.AudioData.IO
         /// <param name="tag">TagData carrying formatting parameters</param>
         /// <param name="map">Metadata values</param>
         /// <returns></returns>
-        protected string formatBeforeWriting(Field frameType, TagData tag, IDictionary<Field, string> map)
+        protected string formatBeforeWriting(Field frameType, TagData tag, IDictionary<Field, string> map, Params parameters)
         {
             string total;
             DateTime dateTime;
@@ -466,18 +480,18 @@ namespace ATL.AudioData.IO
                     return value;
                 case Field.TRACK_NUMBER:
                     map.TryGetValue(Field.TRACK_TOTAL, out total);
-                    return TrackUtils.FormatWithLeadingZeroes(value, Settings.OverrideExistingLeadingZeroesFormat, tag.TrackDigitsForLeadingZeroes, Settings.UseLeadingZeroes, total);
+                    return TrackUtils.FormatWithLeadingZeroes(value, parameters.OverrideExistingLeadingZeroesFormat, tag.TrackDigitsForLeadingZeroes, parameters.UseLeadingZeroes, total);
                 case Field.DISC_NUMBER:
                     map.TryGetValue(Field.DISC_TOTAL, out total);
-                    return TrackUtils.FormatWithLeadingZeroes(value, Settings.OverrideExistingLeadingZeroesFormat, tag.DiscDigitsForLeadingZeroes, Settings.UseLeadingZeroes, total);
+                    return TrackUtils.FormatWithLeadingZeroes(value, parameters.OverrideExistingLeadingZeroesFormat, tag.DiscDigitsForLeadingZeroes, parameters.UseLeadingZeroes, total);
                 case Field.TRACK_NUMBER_TOTAL:
                 case Field.TRACK_TOTAL:
                     total = value;
-                    return TrackUtils.FormatWithLeadingZeroes(value, Settings.OverrideExistingLeadingZeroesFormat, tag.TrackDigitsForLeadingZeroes, Settings.UseLeadingZeroes, total);
+                    return TrackUtils.FormatWithLeadingZeroes(value, parameters.OverrideExistingLeadingZeroesFormat, tag.TrackDigitsForLeadingZeroes, parameters.UseLeadingZeroes, total);
                 case Field.DISC_NUMBER_TOTAL:
                 case Field.DISC_TOTAL:
                     total = value;
-                    return TrackUtils.FormatWithLeadingZeroes(value, Settings.OverrideExistingLeadingZeroesFormat, tag.DiscDigitsForLeadingZeroes, Settings.UseLeadingZeroes, total);
+                    return TrackUtils.FormatWithLeadingZeroes(value, parameters.OverrideExistingLeadingZeroesFormat, tag.DiscDigitsForLeadingZeroes, parameters.UseLeadingZeroes, total);
                 case Field.NO_FIELD:
                 case Field.GENERAL_DESCRIPTION:
                 case Field.TITLE:
@@ -521,9 +535,9 @@ namespace ATL.AudioData.IO
             }
         }
 
-        internal string FormatBeforeWriting(string value)
+        internal string FormatBeforeWriting(string value, bool autoFormatAdditionalDates)
         {
-            if (Settings.AutoFormatAdditionalDates && value.StartsWith(DATETIME_PREFIX, StringComparison.OrdinalIgnoreCase))
+            if (autoFormatAdditionalDates && value.StartsWith(DATETIME_PREFIX, StringComparison.OrdinalIgnoreCase))
             {
                 return EncodeDate(DateTime.FromFileTime(long.Parse(value.AsSpan()[DATETIME_PREFIX.Length..])));
             }
@@ -537,16 +551,16 @@ namespace ATL.AudioData.IO
         }
 
         /// <inheritdoc/>
-        public IMetaDataIO.ReadStatus Read(Stream source, ReadTagParams readTagParams)
+        public IMetaDataIO.ReadStatus Read(Stream source, ReadTagParams readParams)
         {
-            if (readTagParams.PrepareForWriting) structureHelper.Clear();
+            if (readParams.PrepareForWriting) structureHelper.Clear();
 
-            return read(source, readTagParams);
+            return read(source, readParams);
         }
 
-        private FileSurgeon.WriteResult writeAdapter(Stream w, TagData tag, Zone zone)
+        private FileSurgeon.WriteResult writeAdapter(Stream w, TagData tag, Zone zone, Params parameters)
         {
-            int result = write(tag, w, zone.Name);
+            int result = write(tag, w, zone.Name, new WriteTagParams(parameters));
             FileSurgeon.WriteMode writeMode = result > -1 ? FileSurgeon.WriteMode.REPLACE : FileSurgeon.WriteMode.OVERWRITE;
             return new FileSurgeon.WriteResult(writeMode, result);
         }
@@ -558,7 +572,7 @@ namespace ATL.AudioData.IO
             TagData dataToWrite = prepareWrite(s, args, tag);
 
             FileSurgeon surgeon = new FileSurgeon(structureHelper, m_embedder, getImplementedTagType(), getDefaultTagOffset(), writeProgress);
-            bool result = await surgeon.RewriteZonesAsync(s, writeAdapter, Zones, dataToWrite, Exists);
+            bool result = await surgeon.RewriteZonesAsync(s, writeAdapter, Zones, dataToWrite, args.Params, Exists);
 
             // Update tag information without calling Read
             if (result) tagData.IntegrateValues(dataToWrite, supportsPictures, supportsAdditionalFields);
@@ -593,7 +607,7 @@ namespace ATL.AudioData.IO
             }
 
             // Read all the fields in the existing tag (including unsupported fields)
-            ReadTagParams readTagParams = new ReadTagParams(true, true)
+            ReadTagParams readParams = new ReadTagParams(args.Params, true, true)
             {
                 PrepareForWriting = true,
                 ExtraID3v2PaddingDetection = args.ExtraID3v2PaddingDetection
@@ -601,10 +615,10 @@ namespace ATL.AudioData.IO
 
             if (m_embedder is { HasEmbeddedID3v2: > 0 })
             {
-                readTagParams.Offset = m_embedder.HasEmbeddedID3v2;
+                readParams.Offset = m_embedder.HasEmbeddedID3v2;
             }
 
-            read(r, readTagParams);
+            read(r, readParams);
 
             // ID3v2 embedder
             if (m_embedder is { Id3v2Zone: not null } && getImplementedTagType() == MetaDataIOFactory.TagType.ID3V2)

@@ -1,5 +1,4 @@
 ﻿using ATL.AudioData;
-using System.Drawing;
 using static ATL.PictureInfo;
 using ATL.AudioData.IO;
 using static ATL.Logging.Log;
@@ -146,7 +145,8 @@ namespace ATL.test.IO.MetaData
             insertCustomFieldWithoutDataBeforeCover(testFileLocation);
 
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -163,8 +163,9 @@ namespace ATL.test.IO.MetaData
 
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP4/ilst_before_hdlr.mp4");
 
+            Params parameters = new Params();
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -195,7 +196,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Add a new supported field and a new supported picture
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             TagHolder theTag = new TagHolder();
             theTag.Publisher = "John Jackman";
@@ -209,34 +211,28 @@ namespace ATL.test.IO.MetaData
             theTag.Chapters = testChaps;
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
 
-            try
-            {
-                // Read Quicktime chapters specifically
-                ATL.Settings.MP4_readChaptersFormat = 1;
-                Assert.IsTrue(theFile.ReadFromFile(true, true));
-                Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
-                Assert.AreEqual((uint)0, theFile.NativeTag.Chapters[0].StartTime); // 1st Quicktime chapter can't start at position > 0
-                Assert.AreEqual("aa父bb", theFile.NativeTag.Chapters[0].Title);
-                Assert.AreEqual((uint)2945, theFile.NativeTag.Chapters[1].StartTime); // Approximate due to the way timecodes are formatted in the MP4 format
-                Assert.AreEqual("Chapter 2", theFile.NativeTag.Chapters[1].Title);
+            // Read Quicktime chapters specifically
+            parameters.MP4_readChaptersFormat = 1;
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
+            Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
+            Assert.AreEqual((uint)0, theFile.NativeTag.Chapters[0].StartTime); // 1st Quicktime chapter can't start at position > 0
+            Assert.AreEqual("aa父bb", theFile.NativeTag.Chapters[0].Title);
+            Assert.AreEqual((uint)2945, theFile.NativeTag.Chapters[1].StartTime); // Approximate due to the way timecodes are formatted in the MP4 format
+            Assert.AreEqual("Chapter 2", theFile.NativeTag.Chapters[1].Title);
 
-                // Read Nero chapters specifically
-                ATL.Settings.MP4_readChaptersFormat = 3;
-                Assert.IsTrue(theFile.ReadFromFile(true, true));
-                Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
-                Assert.AreEqual((uint)55, theFile.NativeTag.Chapters[0].StartTime);
-                Assert.AreEqual("aa父bb", theFile.NativeTag.Chapters[0].Title);
-                Assert.AreEqual((uint)3000, theFile.NativeTag.Chapters[1].StartTime);
-                Assert.AreEqual("Chapter 2", theFile.NativeTag.Chapters[1].Title);
-            }
-            finally
-            {
-                ATL.Settings.MP4_readChaptersFormat = 0;
-            }
+            // Read Nero chapters specifically
+            parameters.MP4_readChaptersFormat = 3;
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
+            Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
+            Assert.AreEqual((uint)55, theFile.NativeTag.Chapters[0].StartTime);
+            Assert.AreEqual("aa父bb", theFile.NativeTag.Chapters[0].Title);
+            Assert.AreEqual((uint)3000, theFile.NativeTag.Chapters[1].StartTime);
+            Assert.AreEqual("Chapter 2", theFile.NativeTag.Chapters[1].Title);
 
+            parameters.MP4_readChaptersFormat = 0;
 
             // Read the rest of supported fields
             readExistingTagsOnFile(theFile, 2);
@@ -270,7 +266,7 @@ namespace ATL.test.IO.MetaData
             theTag.EmbeddedPictures.Add(picInfo);
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
             readExistingTagsOnFile(theFile);
 
@@ -310,7 +306,8 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed tag-free
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsFalse(theFile.NativeTag.Exists);
@@ -336,9 +333,9 @@ namespace ATL.test.IO.MetaData
             theTag.Pictures.Add(picInfo);
 
 
-            theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult();
+            theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult();
 
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -389,9 +386,9 @@ namespace ATL.test.IO.MetaData
             theTag.Pictures.Add(picInfo);
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -434,7 +431,8 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile(emptyFile);
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             // Add a field outside Microsoft standards
             TagData theTag = new TagData();
@@ -442,9 +440,9 @@ namespace ATL.test.IO.MetaData
             MetaFieldInfo infoOK = new MetaFieldInfo(MetaDataIOFactory.TagType.NATIVE, "WM/ParentalRating", "M for Mature");
             theTag.AdditionalFields.Add(infoOK);
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -467,114 +465,107 @@ namespace ATL.test.IO.MetaData
         {
             new ConsoleLogger();
 
-            ATL.Settings.MP4_createQuicktimeChapters = false;
-            try
+            // Source : file with existing tag incl. chapters
+            String testFileLocation = TestUtils.CopyAsTempTestFile("MP4/chapters_NERO.mp4");
+            AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
+
+            // Check if the two fields are indeed accessible
+            Params parameters = new Params() { ReadAllMetaFrames = false, MP4_createQuicktimeChapters = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
+            Assert.IsNotNull(theFile.NativeTag);
+            Assert.IsTrue(theFile.NativeTag.Exists);
+
+            Assert.AreEqual(4, theFile.NativeTag.Chapters.Count);
+
+            Dictionary<uint, ChapterInfo> expectedChaps = new Dictionary<uint, ChapterInfo>();
+
+            ChapterInfo ch = new ChapterInfo();
+            ch.StartTime = 0;
+            ch.Title = "Chapter One";
+            expectedChaps.Add(ch.StartTime, ch);
+
+            ch = new ChapterInfo();
+            ch.StartTime = 1139;
+            ch.Title = "Chapter 2";
+            expectedChaps.Add(ch.StartTime, ch);
+
+            ch = new ChapterInfo();
+            ch.StartTime = 2728;
+            ch.Title = "Chapter 003";
+            expectedChaps.Add(ch.StartTime, ch);
+
+            ch = new ChapterInfo();
+            ch.StartTime = 3269;
+            ch.Title = "Chapter 四";
+            expectedChaps.Add(ch.StartTime, ch);
+
+            int found = 0;
+            foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
             {
-                // Source : file with existing tag incl. chapters
-                String testFileLocation = TestUtils.CopyAsTempTestFile("MP4/chapters_NERO.mp4");
-                AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-
-                // Check if the two fields are indeed accessible
-                Assert.IsTrue(theFile.ReadFromFile(false, true));
-                Assert.IsNotNull(theFile.NativeTag);
-                Assert.IsTrue(theFile.NativeTag.Exists);
-
-                Assert.AreEqual(4, theFile.NativeTag.Chapters.Count);
-
-                Dictionary<uint, ChapterInfo> expectedChaps = new Dictionary<uint, ChapterInfo>();
-
-                ChapterInfo ch = new ChapterInfo();
-                ch.StartTime = 0;
-                ch.Title = "Chapter One";
-                expectedChaps.Add(ch.StartTime, ch);
-
-                ch = new ChapterInfo();
-                ch.StartTime = 1139;
-                ch.Title = "Chapter 2";
-                expectedChaps.Add(ch.StartTime, ch);
-
-                ch = new ChapterInfo();
-                ch.StartTime = 2728;
-                ch.Title = "Chapter 003";
-                expectedChaps.Add(ch.StartTime, ch);
-
-                ch = new ChapterInfo();
-                ch.StartTime = 3269;
-                ch.Title = "Chapter 四";
-                expectedChaps.Add(ch.StartTime, ch);
-
-                int found = 0;
-                foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
+                if (expectedChaps.ContainsKey(chap.StartTime))
                 {
-                    if (expectedChaps.ContainsKey(chap.StartTime))
-                    {
-                        found++;
-                        Assert.AreEqual(ChapterInfo.FORMAT.Nero, chap.Format);
-                        Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
-                        Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
-                    }
-                    else
-                    {
-                        System.Console.WriteLine(chap.StartTime);
-                    }
+                    found++;
+                    Assert.AreEqual(ChapterInfo.FORMAT.Nero, chap.Format);
+                    Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
+                    Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
                 }
-                Assert.AreEqual(4, found);
-
-
-                // Modify elements
-                TagData theTag = new TagData();
-
-                theTag.Chapters = new List<ChapterInfo>();
-                expectedChaps.Clear();
-
-                ch = new ChapterInfo();
-                ch.StartTime = 123;
-                ch.Title = "aaa";
-
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                ch = new ChapterInfo();
-                ch.StartTime = 1230;
-                ch.Title = "aaa0";
-
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                // Check if they are persisted properly
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-
-                Assert.IsTrue(theFile.ReadFromFile(false, true));
-                Assert.IsNotNull(theFile.NativeTag);
-                Assert.IsTrue(theFile.NativeTag.Exists);
-
-                Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
-
-                // Check if values are the same
-                found = 0;
-                foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
+                else
                 {
-                    if (expectedChaps.ContainsKey(chap.StartTime))
-                    {
-                        found++;
-                        Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
-                        Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
-                    }
-                    else
-                    {
-                        System.Console.WriteLine(chap.StartTime);
-                    }
+                    System.Console.WriteLine(chap.StartTime);
                 }
-                Assert.AreEqual(2, found);
-
-
-                // Get rid of the working copy
-                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
             }
-            finally
+            Assert.AreEqual(4, found);
+
+
+            // Modify elements
+            TagData theTag = new TagData();
+
+            theTag.Chapters = new List<ChapterInfo>();
+            expectedChaps.Clear();
+
+            ch = new ChapterInfo();
+            ch.StartTime = 123;
+            ch.Title = "aaa";
+
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            ch = new ChapterInfo();
+            ch.StartTime = 1230;
+            ch.Title = "aaa0";
+
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            // Check if they are persisted properly
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
+            Assert.IsNotNull(theFile.NativeTag);
+            Assert.IsTrue(theFile.NativeTag.Exists);
+
+            Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
+
+            // Check if values are the same
+            found = 0;
+            foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
             {
-                ATL.Settings.MP4_createQuicktimeChapters = true;
+                if (expectedChaps.ContainsKey(chap.StartTime))
+                {
+                    found++;
+                    Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
+                    Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
+                }
+                else
+                {
+                    System.Console.WriteLine(chap.StartTime);
+                }
             }
+            Assert.AreEqual(2, found);
+
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
         [TestMethod]
@@ -582,73 +573,67 @@ namespace ATL.test.IO.MetaData
         {
             new ConsoleLogger();
 
-            ATL.Settings.MP4_createQuicktimeChapters = false;
-            try
+            // Source : file without 'chpl' atom
+            String testFileLocation = TestUtils.CopyAsTempTestFile("MP4/empty.m4a");
+            AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
+
+            Params parameters = new Params() { MP4_createQuicktimeChapters = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
+
+            Assert.IsNotNull(theFile.getMeta(tagType));
+            Assert.IsFalse(theFile.getMeta(tagType).Exists);
+
+            // Modify elements
+            TagData theTag = new TagData();
+
+            Dictionary<uint, ChapterInfo> expectedChaps = new Dictionary<uint, ChapterInfo>();
+
+            theTag.Chapters = new List<ChapterInfo>();
+
+            ChapterInfo ch = new ChapterInfo();
+            ch.StartTime = 123;
+            ch.Title = "aaa";
+
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            ch = new ChapterInfo();
+            ch.StartTime = 1230;
+            ch.Title = "aaa0";
+
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            // Check if they are persisted properly
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+
+            parameters.ReadAllMetaFrames = false;
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
+            Assert.IsNotNull(theFile.NativeTag);
+            Assert.IsTrue(theFile.NativeTag.Exists);
+
+            Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
+
+            // Check if values are the same
+            int found = 0;
+            foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
             {
-                // Source : file without 'chpl' atom
-                String testFileLocation = TestUtils.CopyAsTempTestFile("MP4/empty.m4a");
-                AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-
-                Assert.IsTrue(theFile.ReadFromFile());
-
-                Assert.IsNotNull(theFile.getMeta(tagType));
-                Assert.IsFalse(theFile.getMeta(tagType).Exists);
-
-                // Modify elements
-                TagData theTag = new TagData();
-
-                Dictionary<uint, ChapterInfo> expectedChaps = new Dictionary<uint, ChapterInfo>();
-
-                theTag.Chapters = new List<ChapterInfo>();
-
-                ChapterInfo ch = new ChapterInfo();
-                ch.StartTime = 123;
-                ch.Title = "aaa";
-
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                ch = new ChapterInfo();
-                ch.StartTime = 1230;
-                ch.Title = "aaa0";
-
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                // Check if they are persisted properly
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-
-                Assert.IsTrue(theFile.ReadFromFile(false, true));
-                Assert.IsNotNull(theFile.NativeTag);
-                Assert.IsTrue(theFile.NativeTag.Exists);
-
-                Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
-
-                // Check if values are the same
-                int found = 0;
-                foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
+                if (expectedChaps.ContainsKey(chap.StartTime))
                 {
-                    if (expectedChaps.ContainsKey(chap.StartTime))
-                    {
-                        found++;
-                        Assert.AreEqual(ChapterInfo.FORMAT.Nero, chap.Format);
-                        Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
-                        Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
-                    }
-                    else
-                    {
-                        System.Console.WriteLine(chap.StartTime);
-                    }
+                    found++;
+                    Assert.AreEqual(ChapterInfo.FORMAT.Nero, chap.Format);
+                    Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
+                    Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
                 }
-                Assert.AreEqual(2, found);
+                else
+                {
+                    System.Console.WriteLine(chap.StartTime);
+                }
+            }
+            Assert.AreEqual(2, found);
 
-                // Get rid of the working copy
-                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
-            }
-            finally
-            {
-                ATL.Settings.MP4_createQuicktimeChapters = true;
-            }
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
         [TestMethod]
@@ -661,7 +646,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check if the two fields are indeed accessible
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -671,9 +657,9 @@ namespace ATL.test.IO.MetaData
             theTag.Title = "test_meta_atom";
 
             // Check if they are persisted properly
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -695,7 +681,8 @@ namespace ATL.test.IO.MetaData
                 convertChapterOffsetsToCo64(testFileLocation);
 
                 AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-                Assert.IsTrue(theFile.ReadFromFile(false, true));
+                Params parameters = new Params() { ReadAllMetaFrames = false };
+                Assert.IsTrue(theFile.ReadFromFile(parameters, true));
                 var actual = new Track(testFileLocation);
                 Assert.AreEqual(original.Title, actual.Title);
                 Assert.AreEqual(original.Artist, actual.Artist);
@@ -719,191 +706,184 @@ namespace ATL.test.IO.MetaData
         {
             new ConsoleLogger();
 
-            ATL.Settings.MP4_createNeroChapters = false;
-            try
+            // Source : file with existing tag incl. chapters
+            String testFileLocation = TestUtils.CopyAsTempTestFile("MP4/chapters_QT.m4v");
+            AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
+
+            // 1- Read / Check if both fields are indeed accessible
+            Params parameters = new Params() { ReadAllMetaFrames = false, MP4_createNeroChapters = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
+            Assert.IsNotNull(theFile.NativeTag);
+            Assert.IsTrue(theFile.NativeTag.Exists);
+
+            Assert.AreEqual(4, theFile.NativeTag.Chapters.Count);
+
+            Dictionary<uint, ChapterInfo> expectedChaps = new Dictionary<uint, ChapterInfo>();
+
+            ChapterInfo ch = new ChapterInfo(0, "Chapter One");
+            expectedChaps.Add(ch.StartTime, ch);
+
+            ch = new ChapterInfo(1139, "Chapter 2");
+            expectedChaps.Add(ch.StartTime, ch);
+
+            ch = new ChapterInfo(2728, "Chapter 003");
+            expectedChaps.Add(ch.StartTime, ch);
+
+            ch = new ChapterInfo(3269, "Chapter 四");
+            expectedChaps.Add(ch.StartTime, ch);
+
+            int found = 0;
+            foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
             {
-                // Source : file with existing tag incl. chapters
-                String testFileLocation = TestUtils.CopyAsTempTestFile("MP4/chapters_QT.m4v");
-                AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-
-                // 1- Read / Check if both fields are indeed accessible
-                Assert.IsTrue(theFile.ReadFromFile(false, true));
-                Assert.IsNotNull(theFile.NativeTag);
-                Assert.IsTrue(theFile.NativeTag.Exists);
-
-                Assert.AreEqual(4, theFile.NativeTag.Chapters.Count);
-
-                Dictionary<uint, ChapterInfo> expectedChaps = new Dictionary<uint, ChapterInfo>();
-
-                ChapterInfo ch = new ChapterInfo(0, "Chapter One");
-                expectedChaps.Add(ch.StartTime, ch);
-
-                ch = new ChapterInfo(1139, "Chapter 2");
-                expectedChaps.Add(ch.StartTime, ch);
-
-                ch = new ChapterInfo(2728, "Chapter 003");
-                expectedChaps.Add(ch.StartTime, ch);
-
-                ch = new ChapterInfo(3269, "Chapter 四");
-                expectedChaps.Add(ch.StartTime, ch);
-
-                int found = 0;
-                foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
+                if (expectedChaps.ContainsKey(chap.StartTime))
                 {
-                    if (expectedChaps.ContainsKey(chap.StartTime))
-                    {
-                        found++;
-                        Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
-                        Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
-                    }
-                    else
-                    {
-                        Console.WriteLine(chap.StartTime);
-                    }
+                    found++;
+                    Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
+                    Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
                 }
-                Assert.AreEqual(4, found);
-
-                // 2- Modify timecode and title
-                TagData theTag = new TagData();
-
-                theTag.Chapters = new List<ChapterInfo>();
-                expectedChaps.Clear();
-
-                ch = new ChapterInfo(0, "aaa");
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                ch = new ChapterInfo(1230, "aaa0四");
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                // Check if they are persisted properly
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-
-                Assert.IsTrue(theFile.ReadFromFile(false, true));
-                Assert.IsNotNull(theFile.NativeTag);
-                Assert.IsTrue(theFile.NativeTag.Exists);
-
-                Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
-
-                // Check if values are the same
-                found = 0;
-                foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
+                else
                 {
-                    if (expectedChaps.ContainsKey(chap.StartTime))
-                    {
-                        found++;
-                        Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
-                        Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
-                    }
-                    else
-                    {
-                        Console.WriteLine(chap.StartTime);
-                    }
+                    Console.WriteLine(chap.StartTime);
                 }
-                Assert.AreEqual(2, found);
-
-                // 3- Add pictures over existing timecode + title chapters
-                theTag = new TagData();
-
-                theTag.Chapters = new List<ChapterInfo>();
-                expectedChaps.Clear();
-
-                ch = new ChapterInfo(0, "aaa");
-                ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"));
-                ch.Picture.ComputePicHash();
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                ch = new ChapterInfo(1230, "aaa0四");
-                ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpeg"));
-                ch.Picture.ComputePicHash();
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                // Check if they are persisted properly
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-
-                Assert.IsTrue(theFile.ReadFromFile(false, true));
-                Assert.IsNotNull(theFile.NativeTag);
-                Assert.IsTrue(theFile.NativeTag.Exists);
-
-                Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
-
-                // Check if values are the same
-                found = 0;
-                foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
-                {
-                    if (expectedChaps.ContainsKey(chap.StartTime))
-                    {
-                        found++;
-                        Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
-                        Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
-                        Assert.IsNotNull(chap.Picture);
-                        chap.Picture.ComputePicHash();
-                        Assert.AreEqual(chap.Picture.PictureHash, expectedChaps[chap.StartTime].Picture.PictureHash);
-                    }
-                    else
-                    {
-                        Console.WriteLine(chap.StartTime);
-                    }
-                }
-                Assert.AreEqual(2, found);
-
-                // 4- Modify existing picture
-                theTag = new TagData();
-
-                theTag.Chapters = new List<ChapterInfo>();
-                expectedChaps.Clear();
-
-                ch = new ChapterInfo(0, "aaa");
-                ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"));
-                ch.Picture.ComputePicHash();
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                ch = new ChapterInfo(1230, "aaa0四");
-                ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpg")); // <-- modified compared to 3-
-                ch.Picture.ComputePicHash();
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                // Check if they are persisted properly
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-
-                Assert.IsTrue(theFile.ReadFromFile(false, true));
-                Assert.IsNotNull(theFile.NativeTag);
-                Assert.IsTrue(theFile.NativeTag.Exists);
-
-                Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
-
-                // Check if values are the same
-                found = 0;
-                foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
-                {
-                    if (expectedChaps.ContainsKey(chap.StartTime))
-                    {
-                        found++;
-                        Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
-                        Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
-                        Assert.IsNotNull(chap.Picture);
-                        chap.Picture.ComputePicHash();
-                        Assert.AreEqual(chap.Picture.PictureHash, expectedChaps[chap.StartTime].Picture.PictureHash);
-                    }
-                    else
-                    {
-                        Console.WriteLine(chap.StartTime);
-                    }
-                }
-                Assert.AreEqual(2, found);
-
-                // Get rid of the working copy
-                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
             }
-            finally
+            Assert.AreEqual(4, found);
+
+            // 2- Modify timecode and title
+            TagData theTag = new TagData();
+
+            theTag.Chapters = new List<ChapterInfo>();
+            expectedChaps.Clear();
+
+            ch = new ChapterInfo(0, "aaa");
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            ch = new ChapterInfo(1230, "aaa0四");
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            // Check if they are persisted properly
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
+            Assert.IsNotNull(theFile.NativeTag);
+            Assert.IsTrue(theFile.NativeTag.Exists);
+
+            Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
+
+            // Check if values are the same
+            found = 0;
+            foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
             {
-                ATL.Settings.MP4_createNeroChapters = true;
+                if (expectedChaps.ContainsKey(chap.StartTime))
+                {
+                    found++;
+                    Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
+                    Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
+                }
+                else
+                {
+                    Console.WriteLine(chap.StartTime);
+                }
             }
+            Assert.AreEqual(2, found);
+
+            // 3- Add pictures over existing timecode + title chapters
+            theTag = new TagData();
+
+            theTag.Chapters = new List<ChapterInfo>();
+            expectedChaps.Clear();
+
+            ch = new ChapterInfo(0, "aaa");
+            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"));
+            ch.Picture.ComputePicHash();
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            ch = new ChapterInfo(1230, "aaa0四");
+            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpeg"));
+            ch.Picture.ComputePicHash();
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            // Check if they are persisted properly
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
+            Assert.IsNotNull(theFile.NativeTag);
+            Assert.IsTrue(theFile.NativeTag.Exists);
+
+            Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
+
+            // Check if values are the same
+            found = 0;
+            foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
+            {
+                if (expectedChaps.ContainsKey(chap.StartTime))
+                {
+                    found++;
+                    Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
+                    Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
+                    Assert.IsNotNull(chap.Picture);
+                    chap.Picture.ComputePicHash();
+                    Assert.AreEqual(chap.Picture.PictureHash, expectedChaps[chap.StartTime].Picture.PictureHash);
+                }
+                else
+                {
+                    Console.WriteLine(chap.StartTime);
+                }
+            }
+            Assert.AreEqual(2, found);
+
+            // 4- Modify existing picture
+            theTag = new TagData();
+
+            theTag.Chapters = new List<ChapterInfo>();
+            expectedChaps.Clear();
+
+            ch = new ChapterInfo(0, "aaa");
+            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"));
+            ch.Picture.ComputePicHash();
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            ch = new ChapterInfo(1230, "aaa0四");
+            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpg")); // <-- modified compared to 3-
+            ch.Picture.ComputePicHash();
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            // Check if they are persisted properly
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
+            Assert.IsNotNull(theFile.NativeTag);
+            Assert.IsTrue(theFile.NativeTag.Exists);
+
+            Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
+
+            // Check if values are the same
+            found = 0;
+            foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
+            {
+                if (expectedChaps.ContainsKey(chap.StartTime))
+                {
+                    found++;
+                    Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
+                    Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
+                    Assert.IsNotNull(chap.Picture);
+                    chap.Picture.ComputePicHash();
+                    Assert.AreEqual(chap.Picture.PictureHash, expectedChaps[chap.StartTime].Picture.PictureHash);
+                }
+                else
+                {
+                    Console.WriteLine(chap.StartTime);
+                }
+            }
+            Assert.AreEqual(2, found);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
         private static List<int> readTrackIds(string path)
@@ -925,76 +905,70 @@ namespace ATL.test.IO.MetaData
         {
             new ConsoleLogger();
 
-            ATL.Settings.MP4_createNeroChapters = false;
-            try
+            // Source : file without 'chpl' atom
+            String testFileLocation = TestUtils.CopyAsTempTestFile("MP4/empty.m4a");
+            AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
+
+            Params parameters = new Params() { MP4_createNeroChapters = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
+
+            Assert.IsNotNull(theFile.getMeta(tagType));
+            Assert.IsFalse(theFile.getMeta(tagType).Exists);
+
+            // Modify elements
+            TagData theTag = new TagData();
+
+            Dictionary<uint, ChapterInfo> expectedChaps = new Dictionary<uint, ChapterInfo>();
+
+            theTag.Chapters = new List<ChapterInfo>();
+
+            ChapterInfo ch = new ChapterInfo();
+            ch.StartTime = 0;
+            ch.Title = "aaa";
+
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            ch = new ChapterInfo();
+            ch.StartTime = 1230;
+            ch.Title = "aaa0";
+
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            // Check if they are persisted properly
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+
+            parameters.ReadAllMetaFrames = false;
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
+            Assert.IsNotNull(theFile.NativeTag);
+            Assert.IsTrue(theFile.NativeTag.Exists);
+
+            Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
+
+            // Check if values are the same
+            int found = 0;
+            foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
             {
-                // Source : file without 'chpl' atom
-                String testFileLocation = TestUtils.CopyAsTempTestFile("MP4/empty.m4a");
-                AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-
-                Assert.IsTrue(theFile.ReadFromFile());
-
-                Assert.IsNotNull(theFile.getMeta(tagType));
-                Assert.IsFalse(theFile.getMeta(tagType).Exists);
-
-                // Modify elements
-                TagData theTag = new TagData();
-
-                Dictionary<uint, ChapterInfo> expectedChaps = new Dictionary<uint, ChapterInfo>();
-
-                theTag.Chapters = new List<ChapterInfo>();
-
-                ChapterInfo ch = new ChapterInfo();
-                ch.StartTime = 0;
-                ch.Title = "aaa";
-
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                ch = new ChapterInfo();
-                ch.StartTime = 1230;
-                ch.Title = "aaa0";
-
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                // Check if they are persisted properly
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-
-                Assert.IsTrue(theFile.ReadFromFile(false, true));
-                Assert.IsNotNull(theFile.NativeTag);
-                Assert.IsTrue(theFile.NativeTag.Exists);
-
-                Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
-
-                // Check if values are the same
-                int found = 0;
-                foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
+                if (expectedChaps.ContainsKey(chap.StartTime))
                 {
-                    if (expectedChaps.ContainsKey(chap.StartTime))
-                    {
-                        found++;
-                        Assert.AreEqual(ChapterInfo.FORMAT.QT, chap.Format);
-                        Assert.AreEqual(expectedChaps[chap.StartTime].StartTime, chap.StartTime);
-                        Assert.AreEqual(expectedChaps[chap.StartTime].Title, chap.Title);
-                    }
-                    else
-                    {
-                        System.Console.WriteLine(chap.StartTime);
-                    }
+                    found++;
+                    Assert.AreEqual(ChapterInfo.FORMAT.QT, chap.Format);
+                    Assert.AreEqual(expectedChaps[chap.StartTime].StartTime, chap.StartTime);
+                    Assert.AreEqual(expectedChaps[chap.StartTime].Title, chap.Title);
                 }
-                Assert.AreEqual(2, found);
-
-                // The new chapter track must not reuse the audio track's ID
-                CollectionAssert.AllItemsAreUnique(readTrackIds(testFileLocation));
-
-                // Get rid of the working copy
-                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+                else
+                {
+                    System.Console.WriteLine(chap.StartTime);
+                }
             }
-            finally
-            {
-                ATL.Settings.MP4_createNeroChapters = true;
-            }
+            Assert.AreEqual(2, found);
+
+            // The new chapter track must not reuse the audio track's ID
+            CollectionAssert.AllItemsAreUnique(readTrackIds(testFileLocation));
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
         [TestMethod]
@@ -1002,81 +976,74 @@ namespace ATL.test.IO.MetaData
         {
             new ConsoleLogger();
 
-            ATL.Settings.MP4_createNeroChapters = false;
-            try
+            // Source : file without 'chpl' atom
+            String testFileLocation = TestUtils.CopyAsTempTestFile("MP4/empty.m4a");
+            AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
+
+            Params parameters = new Params() { MP4_createNeroChapters = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
+
+            Assert.IsNotNull(theFile.getMeta(tagType));
+            Assert.IsFalse(theFile.getMeta(tagType).Exists);
+
+            // Modify elements
+            TagData theTag = new TagData();
+
+            Dictionary<uint, ChapterInfo> expectedChaps = new Dictionary<uint, ChapterInfo>();
+
+            theTag.Chapters = new List<ChapterInfo>();
+
+            ChapterInfo ch = new ChapterInfo();
+            ch.StartTime = 0;
+            ch.Title = "aaa";
+            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"));
+            ch.Picture.ComputePicHash();
+
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            ch = new ChapterInfo();
+            ch.StartTime = 10000;
+            ch.Title = "aaa0";
+            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpg"));
+            ch.Picture.ComputePicHash();
+
+            theTag.Chapters.Add(ch);
+            expectedChaps.Add(ch.StartTime, ch);
+
+            // Check if they are persisted properly
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
+            Assert.IsNotNull(theFile.NativeTag);
+            Assert.IsTrue(theFile.NativeTag.Exists);
+
+            Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
+
+            // Check if values are the same
+            int found = 0;
+            foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
             {
-                // Source : file without 'chpl' atom
-                String testFileLocation = TestUtils.CopyAsTempTestFile("MP4/empty.m4a");
-                AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-
-                Assert.IsTrue(theFile.ReadFromFile());
-
-                Assert.IsNotNull(theFile.getMeta(tagType));
-                Assert.IsFalse(theFile.getMeta(tagType).Exists);
-
-                // Modify elements
-                TagData theTag = new TagData();
-
-                Dictionary<uint, ChapterInfo> expectedChaps = new Dictionary<uint, ChapterInfo>();
-
-                theTag.Chapters = new List<ChapterInfo>();
-
-                ChapterInfo ch = new ChapterInfo();
-                ch.StartTime = 0;
-                ch.Title = "aaa";
-                ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"));
-                ch.Picture.ComputePicHash();
-
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                ch = new ChapterInfo();
-                ch.StartTime = 10000;
-                ch.Title = "aaa0";
-                ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpg"));
-                ch.Picture.ComputePicHash();
-
-                theTag.Chapters.Add(ch);
-                expectedChaps.Add(ch.StartTime, ch);
-
-                // Check if they are persisted properly
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-
-                Assert.IsTrue(theFile.ReadFromFile(true, true));
-                Assert.IsNotNull(theFile.NativeTag);
-                Assert.IsTrue(theFile.NativeTag.Exists);
-
-                Assert.AreEqual(2, theFile.NativeTag.Chapters.Count);
-
-                // Check if values are the same
-                int found = 0;
-                foreach (ChapterInfo chap in theFile.NativeTag.Chapters)
+                if (expectedChaps.ContainsKey(chap.StartTime))
                 {
-                    if (expectedChaps.ContainsKey(chap.StartTime))
-                    {
-                        found++;
-                        Assert.AreEqual(ChapterInfo.FORMAT.QT, chap.Format);
-                        Assert.AreEqual(expectedChaps[chap.StartTime].StartTime, chap.StartTime);
-                        Assert.AreEqual(expectedChaps[chap.StartTime].Title, chap.Title);
-                        Assert.IsNotNull(chap.Picture);
-                        Assert.AreEqual(expectedChaps[chap.StartTime].Picture.PicType, chap.Picture.PicType);
-                        Assert.AreEqual(expectedChaps[chap.StartTime].Picture.MimeType, chap.Picture.MimeType);
-                        Assert.AreEqual(expectedChaps[chap.StartTime].Picture.PictureData.Length, chap.Picture.PictureData.Length);
-                    }
-                    else
-                    {
-                        Console.WriteLine(chap.StartTime);
-                    }
+                    found++;
+                    Assert.AreEqual(ChapterInfo.FORMAT.QT, chap.Format);
+                    Assert.AreEqual(expectedChaps[chap.StartTime].StartTime, chap.StartTime);
+                    Assert.AreEqual(expectedChaps[chap.StartTime].Title, chap.Title);
+                    Assert.IsNotNull(chap.Picture);
+                    Assert.AreEqual(expectedChaps[chap.StartTime].Picture.PicType, chap.Picture.PicType);
+                    Assert.AreEqual(expectedChaps[chap.StartTime].Picture.MimeType, chap.Picture.MimeType);
+                    Assert.AreEqual(expectedChaps[chap.StartTime].Picture.PictureData.Length, chap.Picture.PictureData.Length);
                 }
-                Assert.AreEqual(2, found);
+                else
+                {
+                    Console.WriteLine(chap.StartTime);
+                }
+            }
+            Assert.AreEqual(2, found);
 
-                // Get rid of the working copy
-                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
-            }
-            finally
-            {
-                ATL.Settings.MP4_createNeroChapters = true;
-            }
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
         [TestMethod]
@@ -1089,7 +1056,8 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP4/empty.m4a");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
             Assert.IsFalse(theFile.getMeta(tagType).Exists);
@@ -1118,7 +1086,7 @@ namespace ATL.test.IO.MetaData
             expectedChaps.Add(ch.StartTime, ch);
 
             // Check if proper warnings have been issued
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
             IList<LogItem> logItems = log.GetAllItems(LV_WARNING);
             Assert.IsTrue(logItems.Count > 0);
@@ -1149,14 +1117,15 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP4/empty.m4a");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
             Assert.IsFalse(theFile.getMeta(tagType).Exists);
 
             // Case A
             TagData theTag = new TagData();
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
             using (FileStream s = new FileStream(testFileLocation, FileMode.Open, FileAccess.Read))
             {
                 Assert.IsFalse(StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("Chapter titles")));
@@ -1173,7 +1142,7 @@ namespace ATL.test.IO.MetaData
 
             theTag.Chapters.Add(ch);
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
             using (FileStream s = new FileStream(testFileLocation, FileMode.Open, FileAccess.Read))
             {
                 Assert.IsTrue(StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("Chapter titles")));
@@ -1205,7 +1174,7 @@ namespace ATL.test.IO.MetaData
             theTag.Chapters.Add(ch);
 
             // Two chapters with pictures => Shouldn't create a dynamic pic
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
             using (FileStream s = new FileStream(testFileLocation, FileMode.Open, FileAccess.Read))
             {
                 Assert.IsTrue(StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("Chapter titles")));
@@ -1221,7 +1190,7 @@ namespace ATL.test.IO.MetaData
             theTag.Chapters.Add(ch);
 
             // Three chapters; the first two with pictures => Shouldn't create a dynamic pic
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
             using (FileStream s = new FileStream(testFileLocation, FileMode.Open, FileAccess.Read))
             {
                 Assert.IsTrue(StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("Chapter titles")));
@@ -1251,7 +1220,7 @@ namespace ATL.test.IO.MetaData
             theTag.Chapters.Add(ch);
 
             // Two chapters; the first without picture, the 2nd with a picture => Should create a dynamic pic
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
             using (FileStream s = new FileStream(testFileLocation, FileMode.Open, FileAccess.Read))
             {
                 Assert.IsTrue(StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("Chapter titles")));
@@ -1289,7 +1258,7 @@ namespace ATL.test.IO.MetaData
             theTag.Chapters.Add(ch);
 
             // Three chapters; 1 and 3 with a picture, 2 without => Should create a dynamic pic
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
             using (FileStream s = new FileStream(testFileLocation, FileMode.Open, FileAccess.Read))
             {
                 Assert.IsTrue(StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("Chapter titles")));
@@ -1312,51 +1281,43 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP4/chapters_260qt255nero.m4a");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            bool initialCap = ATL.Settings.MP4_capNeroChapters;
-            int initialChapRead = ATL.Settings.MP4_readChaptersFormat;
-            ATL.Settings.MP4_capNeroChapters = true;
-            ATL.Settings.MP4_readChaptersFormat = 0;
-            ATL.Settings.MP4_disableNeroChecks= true;
-            try
+            Params parameters = new Params()
             {
-                Assert.IsTrue(theFile.ReadFromFile());
-                Assert.IsNotNull(theFile.getMeta(tagType));
-                IMetaDataIO meta = theFile.getMeta(tagType);
-                Assert.IsTrue(meta.Exists);
+                MP4_capNeroChapters = true,
+                MP4_readChaptersFormat = 0,
+                MP4_disableNeroChecks = true
+            };
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
+            Assert.IsNotNull(theFile.getMeta(tagType));
+            IMetaDataIO meta = theFile.getMeta(tagType);
+            Assert.IsTrue(meta.Exists);
 
-                // Check if the chapters presented by ATL are the ones from the format that has most (QT here)
-                Assert.AreEqual(260, meta.Chapters.Count);
+            // Check if the chapters presented by ATL are the ones from the format that has most (QT here)
+            Assert.AreEqual(260, meta.Chapters.Count);
 
-                // Check if Nero chapters are correctly capped to 255 when the option is on
-                TagData tagData = new TagData();
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            // Check if Nero chapters are correctly capped to 255 when the option is on
+            TagData tagData = new TagData();
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
-                ATL.Settings.MP4_readChaptersFormat = 3; // Check Nero chapters only
-                Assert.IsTrue(theFile.ReadFromFile());
-                Assert.IsNotNull(theFile.getMeta(tagType));
-                meta = theFile.getMeta(tagType);
-                Assert.IsTrue(meta.Exists);
+            parameters.MP4_readChaptersFormat = 3; // Check Nero chapters only
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
+            Assert.IsNotNull(theFile.getMeta(tagType));
+            meta = theFile.getMeta(tagType);
+            Assert.IsTrue(meta.Exists);
 
-                Assert.AreEqual(255, meta.Chapters.Count);
+            Assert.AreEqual(255, meta.Chapters.Count);
 
-                ATL.Settings.MP4_capNeroChapters = false;
-                ATL.Settings.MP4_readChaptersFormat = 0; // Read them all again for the update to work properly
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            parameters.MP4_capNeroChapters = false;
+            parameters.MP4_readChaptersFormat = 0; // Read them all again for the update to work properly
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
-                ATL.Settings.MP4_readChaptersFormat = 3; // Check Nero chapters only
-                Assert.IsTrue(theFile.ReadFromFile());
-                Assert.IsNotNull(theFile.getMeta(tagType));
-                meta = theFile.getMeta(tagType);
-                Assert.IsTrue(meta.Exists);
+            parameters.MP4_readChaptersFormat = 3; // Check Nero chapters only
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
+            Assert.IsNotNull(theFile.getMeta(tagType));
+            meta = theFile.getMeta(tagType);
+            Assert.IsTrue(meta.Exists);
 
-                Assert.AreEqual(260, meta.Chapters.Count);
-            }
-            finally
-            {
-                ATL.Settings.MP4_capNeroChapters = initialCap;
-                ATL.Settings.MP4_readChaptersFormat = initialChapRead;
-                ATL.Settings.MP4_disableNeroChecks = false;
-            }
+            Assert.AreEqual(260, meta.Chapters.Count);
 
             // Get rid of the working copy
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
@@ -1371,7 +1332,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -1382,8 +1344,8 @@ namespace ATL.test.IO.MetaData
             theTag.Lyrics = new List<LyricsInfo>() { new LyricsInfo() };
             theTag.Lyrics[0].UnsynchronizedLyrics = "Государственный гимн\r\nРоссийской Федерации";
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.AreEqual(1, theFile.NativeTag.Lyrics.Count);
             Assert.AreEqual(theTag.Lyrics[0].UnsynchronizedLyrics, theFile.NativeTag.Lyrics[0].UnsynchronizedLyrics);
@@ -1421,7 +1383,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -1431,8 +1394,8 @@ namespace ATL.test.IO.MetaData
             TagHolder theTag = new TagHolder();
             theTag.Title = "blah";
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             checkUnsynchLyrics(theFile);
 
@@ -1450,7 +1413,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -1460,8 +1424,8 @@ namespace ATL.test.IO.MetaData
             TagHolder theTag = new TagHolder();
             theTag.Title = "blah";
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             // Check if separated values are still intact after rewriting
             Assert.AreEqual("ArtistA" + ATL.Settings.InternalValueSeparator + "ArtistB" + ATL.Settings.InternalValueSeparator + "Demo", theFile.NativeTag.Artist);
@@ -1474,7 +1438,7 @@ namespace ATL.test.IO.MetaData
             theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -1484,8 +1448,8 @@ namespace ATL.test.IO.MetaData
             theTag = new TagHolder();
             theTag.Title = "blah";
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             // Check if separated values are still intact after rewriting
             Assert.AreEqual("ArtistA" + ATL.Settings.InternalValueSeparator + "ArtistB" + ATL.Settings.InternalValueSeparator + "Demo2", theFile.NativeTag.Artist);
@@ -1531,7 +1495,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -1547,8 +1512,8 @@ namespace ATL.test.IO.MetaData
             TagHolder theTag = new TagHolder();
             theTag.Popularity = 3.0f / 5;
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.AreEqual(5, theFile.NativeTag.AdditionalFields.Count);
             Assert.IsTrue(theFile.NativeTag.AdditionalFields.ContainsKey("WM/SharedUserRating"));
@@ -1570,7 +1535,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -1584,8 +1550,8 @@ namespace ATL.test.IO.MetaData
             TagHolder theTag = new TagHolder();
             theTag.Popularity = 3.0f / 5;
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsTrue(theFile.NativeTag.AdditionalFields.ContainsKey("uuid.BEAACFCB97A942E89C71999491E3AFAC"));
             data = theFile.NativeTag.AdditionalFields["uuid.BEAACFCB97A942E89C71999491E3AFAC"];
@@ -1606,7 +1572,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsFalse(theFile.NativeTag.Exists);
 
@@ -1616,8 +1583,8 @@ namespace ATL.test.IO.MetaData
                 {"uuid.BEAACFCB97A942E89C71999491E3AFAC", "that's a very long story I'm about to tell you~"}
             };
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -1627,8 +1594,8 @@ namespace ATL.test.IO.MetaData
             Assert.AreEqual("that's a very long story I'm about to tell you~", value);
 
             theTag.tagData.AdditionalFields[0].MarkedForDeletion = true;
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.AreEqual(0, theFile.NativeTag.AdditionalFields.Count);
 
@@ -1645,7 +1612,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -1659,8 +1627,8 @@ namespace ATL.test.IO.MetaData
             TagHolder theTag = new TagHolder();
             theTag.Popularity = 3.0f / 5;
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -1689,7 +1657,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -1703,8 +1672,8 @@ namespace ATL.test.IO.MetaData
             TagHolder theTag = new TagHolder();
             theTag.Popularity = 3.0f / 5;
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -1732,7 +1701,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read nothing
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsFalse(theFile.NativeTag.Exists);
 
@@ -1745,8 +1715,8 @@ namespace ATL.test.IO.MetaData
             };
             theTag.AdditionalFields = originalFields;
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -1775,7 +1745,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -1785,7 +1756,7 @@ namespace ATL.test.IO.MetaData
             data["©mvc"] = "a";
             theTag.AdditionalFields = data;
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
             IList<LogItem> logItems = log.GetAllItems(Log.LV_WARNING);
             Assert.IsTrue(logItems.Count > 0);
@@ -1802,7 +1773,7 @@ namespace ATL.test.IO.MetaData
             data["tvsn"] = "-2";
             theTag.AdditionalFields = data;
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
             logItems = log.GetAllItems(Log.LV_WARNING);
             Assert.IsTrue(logItems.Count > 0);

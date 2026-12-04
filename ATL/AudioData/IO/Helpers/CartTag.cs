@@ -27,9 +27,9 @@ namespace ATL.AudioData.IO
         /// </summary>
         /// <param name="source">Stream to read data from</param>
         /// <param name="meta">Metadata I/O to copy metadata to</param>
-        /// <param name="readTagParams">Read parameters to use</param>
+        /// <param name="readParams">Read parameters to use</param>
         /// <param name="chunkSize">Size of the current chunk</param>
-        public static void FromStream(Stream source, MetaDataIO meta, ReadTagParams readTagParams, long chunkSize)
+        public static void FromStream(Stream source, MetaDataIO meta, ReadTagParams readParams, long chunkSize)
         {
             byte[] data = new byte[1024];
             long initialPosition = source.Position;
@@ -39,54 +39,54 @@ namespace ATL.AudioData.IO
             var majorVersion = Utils.Latin1Encoding.GetString(data, 0, 2);
             if (majorVersion.StartsWith('0')) majorVersion = majorVersion[1..];
             var minorVersion = Utils.Latin1Encoding.GetString(data, 2, 2);
-            meta.SetMetaField("cart.version", majorVersion + "." + minorVersion, readTagParams.ReadAllMetaFrames);
+            meta.SetMetaField("cart.version", majorVersion + "." + minorVersion, readParams.ReadAllMetaFrames);
 
             // Title
-            WavHelper.Latin1FromStream(source, 64, meta, "cart.title", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 64, meta, "cart.title", data, readParams.ReadAllMetaFrames);
 
             // Artist
-            WavHelper.Latin1FromStream(source, 64, meta, "cart.artist", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 64, meta, "cart.artist", data, readParams.ReadAllMetaFrames);
 
             // Cut number
-            WavHelper.Latin1FromStream(source, 64, meta, "cart.cutNumber", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 64, meta, "cart.cutNumber", data, readParams.ReadAllMetaFrames);
 
             // Client ID
-            WavHelper.Latin1FromStream(source, 64, meta, "cart.clientId", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 64, meta, "cart.clientId", data, readParams.ReadAllMetaFrames);
 
             // Category
-            WavHelper.Latin1FromStream(source, 64, meta, "cart.category", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 64, meta, "cart.category", data, readParams.ReadAllMetaFrames);
 
             // Classification
-            WavHelper.Latin1FromStream(source, 64, meta, "cart.classification", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 64, meta, "cart.classification", data, readParams.ReadAllMetaFrames);
 
             // Out cue text
-            WavHelper.Latin1FromStream(source, 64, meta, "cart.outCue", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 64, meta, "cart.outCue", data, readParams.ReadAllMetaFrames);
 
             // Start date (YYYY-MM-DD)
-            WavHelper.Latin1FromStream(source, 10, meta, "cart.startDate", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 10, meta, "cart.startDate", data, readParams.ReadAllMetaFrames);
 
             // Start time (hh:mm:ss)
-            WavHelper.Latin1FromStream(source, 8, meta, "cart.startTime", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 8, meta, "cart.startTime", data, readParams.ReadAllMetaFrames);
 
             // End date (YYYY-MM-DD)
-            WavHelper.Latin1FromStream(source, 10, meta, "cart.endDate", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 10, meta, "cart.endDate", data, readParams.ReadAllMetaFrames);
 
             // End time (hh:mm:ss)
-            WavHelper.Latin1FromStream(source, 8, meta, "cart.endTime", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 8, meta, "cart.endTime", data, readParams.ReadAllMetaFrames);
 
             // Producer app ID
-            WavHelper.Latin1FromStream(source, 64, meta, "cart.producerAppId", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 64, meta, "cart.producerAppId", data, readParams.ReadAllMetaFrames);
 
             // Producer app version
-            WavHelper.Latin1FromStream(source, 64, meta, "cart.producerAppVersion", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 64, meta, "cart.producerAppVersion", data, readParams.ReadAllMetaFrames);
 
             // User-defined
-            WavHelper.Latin1FromStream(source, 64, meta, "cart.userDef", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 64, meta, "cart.userDef", data, readParams.ReadAllMetaFrames);
 
             // Sample value for 0 dB reference
             if (source.Read(data, 0, 4) < 4) return;
             var value = BinaryPrimitives.ReadInt32LittleEndian(data);
-            meta.SetMetaField("cart.dwLevelReference", value.ToString(), readTagParams.ReadAllMetaFrames);
+            meta.SetMetaField("cart.dwLevelReference", value.ToString(), readParams.ReadAllMetaFrames);
 
             // Timer usage ID
             string str;
@@ -94,19 +94,19 @@ namespace ATL.AudioData.IO
             {
                 if (source.Read(data, 0, 4) < 4) return;
                 str = Utils.StripEndingZeroChars(Utils.Latin1Encoding.GetString(data, 0, 4).Trim());
-                meta.SetMetaField("cart.postTimerUsageId[" + (i + 1) + "]", str, readTagParams.ReadAllMetaFrames);
+                meta.SetMetaField("cart.postTimerUsageId[" + (i + 1) + "]", str, readParams.ReadAllMetaFrames);
 
                 // Timer value in samples from head
                 if (source.Read(data, 0, 4) < 4) return;
                 var uValue = BinaryPrimitives.ReadUInt32LittleEndian(data);
-                meta.SetMetaField("cart.postTimerValue[" + (i + 1) + "]", uValue.ToString(), readTagParams.ReadAllMetaFrames);
+                meta.SetMetaField("cart.postTimerValue[" + (i + 1) + "]", uValue.ToString(), readParams.ReadAllMetaFrames);
             }
 
             // Reserved
             source.Seek(276, SeekOrigin.Current);
 
             // URL
-            WavHelper.Latin1FromStream(source, 1024, meta, "cart.url", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Latin1FromStream(source, 1024, meta, "cart.url", data, readParams.ReadAllMetaFrames);
 
             // Free form text for scripts or tags
             int leftBytes = (int)Math.Min(int.MaxValue, chunkSize - (source.Position - initialPosition));
@@ -117,7 +117,7 @@ namespace ATL.AudioData.IO
             str = Utils.StripEndingZeroChars(Utils.Latin1Encoding.GetString(data).Trim());
             // Strip ending CR LF
             foreach (var c in Utils.CR_LF.Reverse()) if (str.EndsWith((char)c)) str = str[..^2];
-            meta.SetMetaField("cart.tagText", str, readTagParams.ReadAllMetaFrames);
+            meta.SetMetaField("cart.tagText", str, readParams.ReadAllMetaFrames);
         }
 
         /// <summary>

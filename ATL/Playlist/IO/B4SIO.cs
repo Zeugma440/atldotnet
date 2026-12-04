@@ -1,7 +1,8 @@
 ﻿#nullable enable
-using System.IO;
-using System.Collections.Generic;
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
 using System.Xml;
 
 namespace ATL.Playlist.IO
@@ -15,7 +16,8 @@ namespace ATL.Playlist.IO
         /// Constructor
         /// </summary>
         /// <param name="filePath">Path of playlist file to load</param>
-        public B4SIO(string filePath) : base(filePath, false)
+        /// <param name="fallbackEncoding">Encoding to use when auto-detection fails</param>
+        public B4SIO(string filePath, Encoding fallbackEncoding) : base(filePath, fallbackEncoding, false)
         {
         }
 
@@ -47,7 +49,7 @@ namespace ATL.Playlist.IO
         }
 
         /// <inheritdoc/>
-        protected override void save(FileStream fs, IList<Track> tracks)
+        protected override void save(FileStream fs, IList<Track> tracks, Params? parameters = null)
         {
             XmlWriterSettings settings = generateWriterSettings();
             settings.OmitXmlDeclaration = false;
@@ -66,7 +68,7 @@ namespace ATL.Playlist.IO
             {
                 writer.WriteStartElement("entry");
                 // Although the unofficial standard is "file:" followed by the filepath, URI seems to work best with Winamp and VLC
-                writer.WriteAttributeString("Playstring", encodeLocation(t.Path));
+                writer.WriteAttributeString("Playstring", encodeLocation(t.Path, parameters?.PlaylistWriteAbsolutePath ?? false));
 
                 string label = "";
                 if (!string.IsNullOrEmpty(t.Title)) label = t.Title;

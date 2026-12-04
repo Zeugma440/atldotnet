@@ -110,8 +110,8 @@ namespace ATL.AudioData
         /// </summary>
         /// <param name="source">Stream to read</param>
         /// <param name="sizeNfo">Description of the size of the undelying stream and associated metadata</param>
-        /// <param name="readTagParams">Reading parameters and options</param>
+        /// <param name="readParams">Reading parameters and options</param>
         /// <returns>True if the stream has been successfuly read; false if not</returns>
-        bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, MetaDataIO.ReadTagParams readTagParams);
+        bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams);
     }
 }

@@ -338,7 +338,7 @@ namespace ATL.AudioData.IO
             }
         }
 
-        private bool readEbmlHeader(EBMLReader reader, ReadTagParams readTagParams)
+        private bool readEbmlHeader(EBMLReader reader, ReadTagParams readParams)
         {
             if (!reader.enterContainer(EBML_MAGIC_NUMBER))
             {
@@ -350,7 +350,7 @@ namespace ATL.AudioData.IO
             long dataOffset = reader.Position;
             reader.seek(rootOffset);
 
-            if (readTagParams.PrepareForWriting)
+            if (readParams.PrepareForWriting)
                 structureHelper.AddZone(0, dataOffset + headerSize, ZONE_EBML_HEADER, false);
 
             if (reader.seekElement(EBML_DOCTYPE))
@@ -479,7 +479,7 @@ namespace ATL.AudioData.IO
 
                         IAudioDataIO audioData = AudioDataIOFactory.GetInstance().GetFromStream(memStream);
                         if (audioData.AudioFormat.MainID != Format.UNKNOWN_FORMAT.MainID && audioData.Read(memStream,
-                                new AudioDataManager.SizeInfo(), new ReadTagParams()))
+                                new AudioDataManager.SizeInfo(), new ReadTagParams(new Params())))
                         {
                             LogDelegator.GetLogDelegate()(Log.LV_INFO, "Reading physical attributes from audio data");
                             CodecFamily = audioData.CodecFamily;
@@ -633,12 +633,12 @@ namespace ATL.AudioData.IO
             return new Tuple<long, ulong>(id, position);
         }
 
-        private bool attachZone(EBMLReader reader, ReadTagParams readTagParams, uint id, string zoneName)
+        private bool attachZone(EBMLReader reader, ReadTagParams readParams, uint id, string zoneName)
         {
             if (!reader.seekElement(id))
             {
                 // Create empty region to add the given element to an empty file
-                if (readTagParams.PrepareForWriting)
+                if (readParams.PrepareForWriting)
                 {
                     structureHelper.AddZone(reader.BaseStream.Length, 0, zoneName);
                 }
@@ -646,7 +646,7 @@ namespace ATL.AudioData.IO
                 return false;
             }
 
-            if (!readTagParams.PrepareForWriting) return true;
+            if (!readParams.PrepareForWriting) return true;
 
             var eltOffset = reader.Position - 4;
             var size = reader.readVint(); // Size of the Element minus ID and size descriptor
@@ -657,9 +657,9 @@ namespace ATL.AudioData.IO
             return true;
         }
 
-        private void readTags(EBMLReader reader, ReadTagParams readTagParams)
+        private void readTags(EBMLReader reader, ReadTagParams readParams)
         {
-            if (!attachZone(reader, readTagParams, ID_TAGS, ZONE_TAGS)) return;
+            if (!attachZone(reader, readParams, ID_TAGS, ZONE_TAGS)) return;
 
             foreach (long offset in reader.seekElements(ID_TAG))
             {
@@ -699,9 +699,9 @@ namespace ATL.AudioData.IO
             SetMetaField(prefix + "." + name.ToLower(), value, true);
         }
 
-        private void readAttachments(EBMLReader reader, ReadTagParams readTagParams)
+        private void readAttachments(EBMLReader reader, ReadTagParams readParams)
         {
-            if (!attachZone(reader, readTagParams, ID_ATTACHMENTS, ZONE_ATTACHMENTS)) return;
+            if (!attachZone(reader, readParams, ID_ATTACHMENTS, ZONE_ATTACHMENTS)) return;
 
             foreach (long offset in reader.seekElements(ID_ATTACHEDFILE))
             {
@@ -747,9 +747,9 @@ namespace ATL.AudioData.IO
             tagData.Pictures.Add(pic);
         }
 
-        private void readChapters(EBMLReader reader, ReadTagParams readTagParams)
+        private void readChapters(EBMLReader reader, ReadTagParams readParams)
         {
-            if (!attachZone(reader, readTagParams, ID_CHAPTERS, ZONE_CHAPTERS)) return;
+            if (!attachZone(reader, readParams, ID_CHAPTERS, ZONE_CHAPTERS)) return;
 
             // Find proper EditionEntry
             var crits = new HashSet<Tuple<long, int>>
@@ -820,14 +820,14 @@ namespace ATL.AudioData.IO
         }
 
         /// <inheritdoc/>
-        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readParams)
         {
             sizeInfo = sizeNfo;
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
         /// <inheritdoc/>
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             ResetData();
 
@@ -836,7 +836,7 @@ namespace ATL.AudioData.IO
 
             EBMLReader reader = new EBMLReader(source);
 
-            if (!readEbmlHeader(reader, readTagParams)) return IMetaDataIO.ReadStatus.KO;
+            if (!readEbmlHeader(reader, readParams)) return IMetaDataIO.ReadStatus.KO;
 
             if (!reader.enterContainer(ID_SEGMENT))
             {
@@ -845,7 +845,7 @@ namespace ATL.AudioData.IO
             }
 
             segmentOffset = reader.Position;
-            if (readTagParams.PrepareForWriting)
+            if (readParams.PrepareForWriting)
             {
                 reader.readVint();
 
@@ -863,21 +863,21 @@ namespace ATL.AudioData.IO
 
             // SeekHead
             reader.seek(segmentOffset);
-            if (readTagParams.PrepareForWriting) readSeekHeads(reader);
+            if (readParams.PrepareForWriting) readSeekHeads(reader);
 
             // TODO fast find using SeekHead
 
             // Tags
             reader.seek(segmentOffset);
-            readTags(reader, readTagParams);
+            readTags(reader, readParams);
 
             // Chapters
             reader.seek(segmentOffset);
-            readChapters(reader, readTagParams);
+            readChapters(reader, readParams);
 
             // Embedded pictures
             reader.seek(segmentOffset);
-            readAttachments(reader, readTagParams);
+            readAttachments(reader, readParams);
 
             return IMetaDataIO.ReadStatus.OK;
         }
@@ -890,7 +890,7 @@ namespace ATL.AudioData.IO
         }
 
         /// <inheritdoc/>
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             int result = 0;
 
@@ -916,7 +916,7 @@ namespace ATL.AudioData.IO
             }
             else if (zone.StartsWith(ZONE_TAGS))
             {
-                result = writeTags(s, tag);
+                result = writeTags(s, tag, writeParams.Params);
             }
             else if (zone.StartsWith(ZONE_ATTACHMENTS))
             {
@@ -1050,7 +1050,7 @@ namespace ATL.AudioData.IO
             EBMLHelper.WriteElt(w, ID_SEEK, memStream);
         }
 
-        private int writeTags(Stream w, TagData data)
+        private int writeTags(Stream w, TagData data, Params parameters)
         {
             int result = 0;
 
@@ -1071,7 +1071,7 @@ namespace ATL.AudioData.IO
                     {
                         if (map[frameType].Length > 0) // No frame with empty value
                         {
-                            string value = formatBeforeWriting(frameType, data, map);
+                            string value = formatBeforeWriting(frameType, data, map, parameters);
                             var field = new Tuple<string, string>(parts[1].ToUpper(), value);
 
                             var metaType = targetTypeInverted[parts[0]];
@@ -1108,7 +1108,7 @@ namespace ATL.AudioData.IO
                     tagFields.Add(metaType, new HashSet<Tuple<string, string>>());
 
                 var metaSet = tagFields[metaType];
-                metaSet.Add(new Tuple<string, string>(fieldCode, FormatBeforeWriting(fieldInfo.Value)));
+                metaSet.Add(new Tuple<string, string>(fieldCode, FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates)));
 
                 result++;
             }

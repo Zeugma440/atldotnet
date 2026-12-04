@@ -212,7 +212,7 @@ namespace ATL.AudioData.IO
                 "DSIZ".Equals(Chunk.ID);
         }
 
-        private void readTag(BufferedBinaryReader source, HeaderInfo Header, ReadTagParams readTagParams)
+        private void readTag(BufferedBinaryReader source, HeaderInfo Header, ReadTagParams readParams)
         {
             ChunkHeader chunk = new ChunkHeader();
             bool first = true;
@@ -236,11 +236,11 @@ namespace ATL.AudioData.IO
                 //                tagExists = true; // If something else than mandatory info is stored, we can consider metadata is present
                 var data = Encoding.UTF8.GetString(source.ReadBytes((int)chunk.Size)).Trim();
 
-                SetMetaField(chunk.ID, data, readTagParams.ReadAllMetaFrames);
+                SetMetaField(chunk.ID, data, readParams.ReadAllMetaFrames);
             }
             while (source.Position < source.Length);
 
-            if (readTagParams.PrepareForWriting)
+            if (readParams.PrepareForWriting)
             {
                 // Metadata zone goes from the first field after COMM to the last field before DSIZ
                 if (-1 == tagStart) structureHelper.AddZone(source.Position - 8, 0);
@@ -259,11 +259,11 @@ namespace ATL.AudioData.IO
                 Duration < 0.1 || Duration > 10000);
         }
 
-        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readParams)
         {
             this.sizeInfo = sizeNfo;
 
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
         public static bool IsValidHeader(ReadOnlySpan<byte> data)
@@ -271,7 +271,7 @@ namespace ATL.AudioData.IO
             return data.StartsWith(TWIN_ID);
         }
 
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             HeaderInfo Header = new HeaderInfo();
 
@@ -290,7 +290,7 @@ namespace ATL.AudioData.IO
                 SampleRate = GetSampleRate(Header);
                 Duration = getDuration(Header);
                 // Get tag information and fill properties
-                readTag(reader, Header, readTagParams);
+                readTag(reader, Header, readParams);
 
                 AudioDataOffset = reader.Position;
                 AudioDataSize = sizeInfo.FileSize - sizeInfo.APESize - sizeInfo.ID3v1Size - AudioDataOffset;
@@ -298,7 +298,7 @@ namespace ATL.AudioData.IO
             return IMetaDataIO.ReadStatus.OK;
         }
 
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             int result = 0;
             // Keep these in memory to prevent setting them twice using AdditionalFields
@@ -331,7 +331,7 @@ namespace ATL.AudioData.IO
                     {
                         if (map[frameType].Length > 0) // No frame with empty value
                         {
-                            string value = formatBeforeWriting(frameType, tag, map);
+                            string value = formatBeforeWriting(frameType, tag, map, writeParams.Params);
                             writeTextFrame(s, str, value);
                             writtenFieldCodes.Add(str.ToUpper());
                             result++;
@@ -348,7 +348,7 @@ namespace ATL.AudioData.IO
                     && !writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpper())
                     )
                 {
-                    writeTextFrame(s, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value));
+                    writeTextFrame(s, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, writeParams.Params.AutoFormatAdditionalDates));
                     result++;
                 }
             }

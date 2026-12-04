@@ -58,7 +58,7 @@ namespace ATL.AudioData.IO
         public bool IsNativeMetadataRich => false;
 
         /// <inheritdoc/>
-        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, MetaDataIO.ReadTagParams readTagParams)
+        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams)
         {
             return true;
         }

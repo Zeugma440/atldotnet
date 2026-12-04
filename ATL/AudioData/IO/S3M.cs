@@ -358,14 +358,14 @@ namespace ATL.AudioData.IO
 
         // === PUBLIC METHODS ===
 
-        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readParams)
         {
             this.sizeInfo = sizeNfo;
 
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             StringBuilder comment = new StringBuilder("");
 
@@ -377,7 +377,7 @@ namespace ATL.AudioData.IO
 
             // Title = first 28 chars
             string title = StreamUtils.ReadNullTerminatedStringFixed(bSource, Encoding.ASCII, 28);
-            if (readTagParams.PrepareForWriting)
+            if (readParams.PrepareForWriting)
             {
                 structureHelper.AddZone(0, 28, new byte[28] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ZONE_TITLE);
             }
@@ -449,7 +449,7 @@ namespace ATL.AudioData.IO
             return IMetaDataIO.ReadStatus.OK;
         }
 
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             int result = 0;
 

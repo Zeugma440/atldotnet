@@ -338,7 +338,7 @@ namespace ATL.AudioData.IO
         }
 
         /// <inheritdoc/>
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             BufferedBinaryReader reader = new BufferedBinaryReader(source);
 
@@ -355,7 +355,7 @@ namespace ATL.AudioData.IO
         }
 
         /// <inheritdoc/>
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             // ID3v1 tags are C-String(null-terminated)-based tags
             // they are not unicode-encoded, hence the use of ReadOneByteChars

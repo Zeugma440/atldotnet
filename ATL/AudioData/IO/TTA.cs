@@ -83,7 +83,7 @@ namespace ATL.AudioData.IO
             return data.StartsWith(TTA_SIGNATURE);
         }
 
-        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams)
         {
             resetData();
             source.Seek(sizeNfo.ID3v2Size, SeekOrigin.Begin);

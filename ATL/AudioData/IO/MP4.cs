@@ -311,9 +311,9 @@ namespace ATL.AudioData.IO
             return IsValidHeader(data);
         }
 
-        private void readQTChapters(Stream source, IList<MP4Sample> chapterTextTrackSamples, IList<MP4Sample> chapterPictureTrackSamples)
+        private void readQTChapters(Stream source, IList<MP4Sample> chapterTextTrackSamples, IList<MP4Sample> chapterPictureTrackSamples, Params parameters)
         {
-            if (3 == Settings.MP4_readChaptersFormat) return;
+            if (3 == parameters.MP4_readChaptersFormat) return;
 
             if (null == tagData.Chapters) tagData.Chapters = new List<ChapterInfo>(); else tagData.Chapters.Clear();
             double cumulatedDuration = 0;
@@ -367,8 +367,8 @@ namespace ATL.AudioData.IO
         /// - Binary physical data are located in the mdat atoms
         /// </summary>
         /// <param name="source">Source to read from</param>
-        /// <param name="readTagParams">Reading parameters</param>
-        private IMetaDataIO.ReadStatus readMP4(Stream source, ReadTagParams readTagParams)
+        /// <param name="readParams">Reading parameters</param>
+        private IMetaDataIO.ReadStatus readMP4(Stream source, ReadTagParams readParams)
         {
             Span<byte> data = stackalloc byte[8];
             var data32 = data[..4];
@@ -397,7 +397,7 @@ namespace ATL.AudioData.IO
             }
 
             var moovPosition = source.Position;
-            if (readTagParams.PrepareForWriting)
+            if (readParams.PrepareForWriting)
             {
                 structureHelper.AddSize(moovPosition - 8, moovSize, ZONE_MP4_NOUDTA);
                 structureHelper.AddSize(moovPosition - 8, moovSize, ZONE_MP4_NOMETA);
@@ -454,7 +454,7 @@ namespace ATL.AudioData.IO
 
                 long trakPosition = source.Position - 8;
 
-                readTrack(source, trakPosition, trakSize, readTagParams, ++currentTrakIndex, chapterTextTrackSamples, chapterPictureTrackSamples, chapterTrackIndexes, audioTrackOffsets, moovPosition, moovSize);
+                readTrack(source, trakPosition, trakSize, readParams, ++currentTrakIndex, chapterTextTrackSamples, chapterPictureTrackSamples, chapterTrackIndexes, audioTrackOffsets, moovPosition, moovSize);
 
                 source.Seek(trakPosition + trakSize, SeekOrigin.Begin);
             }
@@ -474,14 +474,14 @@ namespace ATL.AudioData.IO
                     if (XmpTag.UUID_XMP == uuid.key)
                     {
                         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(uuid.value));
-                        XmpTag.FromStream(stream, this, readTagParams, customNamespaces, stream.Length);
+                        XmpTag.FromStream(stream, this, readParams, customNamespaces, stream.Length);
                     }
                     else
                     {
-                        SetMetaField(UUID_PREFIX + uuid.key, uuid.value, readTagParams.ReadAllMetaFrames);
+                        SetMetaField(UUID_PREFIX + uuid.key, uuid.value, readParams.ReadAllMetaFrames);
                     }
 
-                    if (readTagParams.PrepareForWriting)
+                    if (readParams.PrepareForWriting)
                     {
                         structureHelper.AddZone(uuid.position, uuid.size, UUID_PREFIX + uuid.key);
                     }
@@ -511,7 +511,7 @@ namespace ATL.AudioData.IO
             if (Utils.ApproxEquals(bitrate, 0)) bitrate = (int)Math.Round(mdatSize * 8 / calculatedDurationMs * 1000.0, 0);
 
             // Set zone for new UUIDs to write at the end of the file
-            if (readTagParams.PrepareForWriting) structureHelper.AddZone(AudioDataOffset + AudioDataSize, 0, ZONE_MP4_ADDITIONAL_UUIDS);
+            if (readParams.PrepareForWriting) structureHelper.AddZone(AudioDataOffset + AudioDataSize, 0, ZONE_MP4_ADDITIONAL_UUIDS);
 
 
             // == Quicktime chapters management
@@ -530,10 +530,10 @@ namespace ATL.AudioData.IO
             }
 
             // QT chapters have been detected while browsing tracks
-            if (chapterTextTrackSamples.Count > 0) readQTChapters(source, chapterTextTrackSamples, chapterPictureTrackSamples);
+            if (chapterTextTrackSamples.Count > 0) readQTChapters(source, chapterTextTrackSamples, chapterPictureTrackSamples, readParams.Params);
 
             // If QT chapters data is missing, reserve zones to write QT chapters
-            if (readTagParams.PrepareForWriting)
+            if (readParams.PrepareForWriting)
             {
                 // Candidates for chapters MDAT zone
                 // NB : limit zone size to the actual size of the chapters
@@ -541,7 +541,7 @@ namespace ATL.AudioData.IO
                 long chapMdatDataSize = -1; // Size of chapters data inside the MDAT atom
                 uint chapMdatChapSize = 0; // Size of the entire MDAT atom (to properly rewrite the zone size header)
 
-                if (Settings.MP4_createQuicktimeChapters && (0 == chapterTextTrackSamples.Count || 0 == chapterPictureTrackSamples.Count))
+                if (readParams.Params.MP4_createQuicktimeChapters && (0 == chapterTextTrackSamples.Count || 0 == chapterPictureTrackSamples.Count))
                 {
                     source.Seek(moovPosition, SeekOrigin.Begin); // TRAK before UDTA
                     atomSize = navigateToAtom(source, "udta");
@@ -558,7 +558,7 @@ namespace ATL.AudioData.IO
                 }
 
                 // If QT chapters are present, record the current zone for chapters data
-                if (chapterTextTrackSamples.Count > 0 && (Settings.MP4_keepExistingChapters || Settings.MP4_createQuicktimeChapters))
+                if (chapterTextTrackSamples.Count > 0 && (readParams.Params.MP4_keepExistingChapters || readParams.Params.MP4_createQuicktimeChapters))
                 {
                     long minChapterOffset = chapterTextTrackSamples.Min(sample => sample.ChunkOffset);
 
@@ -617,7 +617,7 @@ namespace ATL.AudioData.IO
 
 
             // Read user data which contains metadata and Nero chapters
-            readUserData(source, readTagParams, moovPosition, moovSize);
+            readUserData(source, readParams, moovPosition, moovSize);
 
             // == Padding management
             // Seek the generic padding atom
@@ -625,7 +625,7 @@ namespace ATL.AudioData.IO
             initialPaddingSize = navigateToAtom(source, "free");
             if (initialPaddingSize > 0) tagData.PaddingSize = initialPaddingSize;
 
-            if (readTagParams.PrepareForWriting)
+            if (readParams.PrepareForWriting)
             {
                 // Padding atom found
                 if (initialPaddingSize > 0)
@@ -636,7 +636,7 @@ namespace ATL.AudioData.IO
                 }
                 else // Padding atom not found
                 {
-                    if (Settings.AddNewPadding) // Create a virtual position to insert a new padding zone
+                    if (readParams.Params.AddNewPadding) // Create a virtual position to insert a new padding zone
                     {
                         structureHelper.AddZone(source.Position - 8, 0, PADDING_ZONE_NAME);
                         structureHelper.AddSize(source.Position - 8, 0, PADDING_ZONE_NAME, PADDING_ZONE_NAME);
@@ -733,7 +733,7 @@ namespace ATL.AudioData.IO
             Stream source,
             long trakPosition,
             uint trakSize,
-            ReadTagParams readTagParams,
+            ReadTagParams readParams,
             int currentTrakIndex,
             IList<MP4Sample> chapterTextTrackSamples,
             IList<MP4Sample> chapterPictureTrackSamples,
@@ -834,7 +834,7 @@ namespace ATL.AudioData.IO
                 isCurrentTrackFirstAudioTrack = 1 == mediaTrackOffsets.Count;
             }
 
-            if (readTagParams.PrepareForWriting && isCurrentTrackOtherChapterTrack && !isCurrentTrackFirstChapterTextTrack)
+            if (readParams.PrepareForWriting && isCurrentTrackOtherChapterTrack && !isCurrentTrackFirstChapterTextTrack)
             {
                 var trackZoneName = ZONE_MP4_QT_CHAP_TXT_TRAK + "." + trackId;
                 structureHelper.AddZone(trakPosition, (int)trakSize, trackZoneName);
@@ -903,7 +903,7 @@ namespace ATL.AudioData.IO
             {
                 bool parsePreviousTracks = false;
                 uint chapSize = navigateToAtom(source, "chap");
-                if (chapSize > 0 && (Settings.MP4_keepExistingChapters || Settings.MP4_createQuicktimeChapters))
+                if (chapSize > 0 && (readParams.Params.MP4_keepExistingChapters || readParams.Params.MP4_createQuicktimeChapters))
                 {
                     structureHelper.AddZone(source.Position - 8, (int)chapSize, ZONE_MP4_QT_CHAP_CHAP);
                     structureHelper.AddSize(trakPosition, trakSize, ZONE_MP4_QT_CHAP_CHAP);
@@ -931,7 +931,7 @@ namespace ATL.AudioData.IO
                     return;
                 }
             }
-            else if (isCurrentTrackFirstAudioTrack && Settings.MP4_createQuicktimeChapters) // Only add QT chapters to the 1st detected audio or video track
+            else if (isCurrentTrackFirstAudioTrack && readParams.Params.MP4_createQuicktimeChapters) // Only add QT chapters to the 1st detected audio or video track
             {
                 if (0 == trefSize) // No atom at all
                 {
@@ -948,14 +948,14 @@ namespace ATL.AudioData.IO
             // Read chapters textual data
             if (isCurrentTrackFirstChapterTextTrack)
             {
-                uint result = readQtChapter(source, readTagParams, stblPosition, trakPosition, trakSize, trackId, chapterTextTrackSamples, mediaTimeScale, true);
+                uint result = readQtChapter(source, readParams, stblPosition, trakPosition, trakSize, trackId, chapterTextTrackSamples, mediaTimeScale, true);
                 if (result > 0) return;
             }
 
             // Read chapters picture data
             if (isCurrentTrackFirstChapterPicturesTrack)
             {
-                uint result = readQtChapter(source, readTagParams, stblPosition, trakPosition, trakSize, trackId, chapterPictureTrackSamples, mediaTimeScale, false);
+                uint result = readQtChapter(source, readParams, stblPosition, trakPosition, trakSize, trackId, chapterPictureTrackSamples, mediaTimeScale, false);
                 if (result > 0) return;
             }
 
@@ -1051,7 +1051,7 @@ namespace ATL.AudioData.IO
             * "Physical" audio chunks are referenced by position (offset) in moov.trak.mdia.minf.stbl.stco / co64
             * => They have to be rewritten if the position (offset) of the 'mdat' atom changes
             */
-            if (readTagParams.PrepareForWriting || isCurrentTrackFirstChapterTextTrack || isCurrentTrackFirstChapterPicturesTrack)
+            if (readParams.PrepareForWriting || isCurrentTrackFirstChapterTextTrack || isCurrentTrackFirstChapterPicturesTrack)
             {
                 source.Seek(stblPosition, SeekOrigin.Begin);
                 var atomPosition = source.Position;
@@ -1125,7 +1125,7 @@ namespace ATL.AudioData.IO
 
         private uint readQtChapter(
             Stream source,
-            ReadTagParams readTagParams,
+            ReadTagParams readParams,
             long stblPosition,
             long trakPosition,
             uint trakSize,
@@ -1155,7 +1155,7 @@ namespace ATL.AudioData.IO
                     qtChapterPictureTrackId = currentTrakIndex;
 
                 // Memorize zone
-                if (readTagParams.PrepareForWriting && (Settings.MP4_keepExistingChapters || Settings.MP4_createQuicktimeChapters))
+                if (readParams.PrepareForWriting && (readParams.Params.MP4_keepExistingChapters || readParams.Params.MP4_createQuicktimeChapters))
                 {
                     var zoneName = isText ? ZONE_MP4_QT_CHAP_TXT_TRAK : ZONE_MP4_QT_CHAP_PIC_TRAK;
                     structureHelper.AddZone(trakPosition, (int)trakSize, zoneName);
@@ -1262,7 +1262,7 @@ namespace ATL.AudioData.IO
             return 0u;
         }
 
-        private void readUserData(Stream source, ReadTagParams readTagParams, long moovPosition, uint moovSize)
+        private void readUserData(Stream source, ReadTagParams readParams, long moovPosition, uint moovSize)
         {
             byte[] data32 = new byte[4];
             byte[] data64 = new byte[8];
@@ -1300,7 +1300,7 @@ namespace ATL.AudioData.IO
             {
                 LogDelegator.GetLogDelegate()(Log.LV_INFO, "udta atom could not be found");
                 // Create a placeholder to create a new UDTA atom from scratch, located as a direct child of MOOV
-                if (readTagParams.PrepareForWriting)
+                if (readParams.PrepareForWriting)
                 {
                     structureHelper.AddSize(moovPosition - 8 + moovSize, atomSize, ZONE_MP4_NOMETA);
                     structureHelper.AddSize(moovPosition - 8 + moovSize, atomSize, ZONE_MP4_ILST);
@@ -1313,7 +1313,7 @@ namespace ATL.AudioData.IO
 
             var udtaPosition = source.Position;
             udtaOffset = udtaPosition;
-            if (readTagParams.PrepareForWriting)
+            if (readParams.PrepareForWriting)
             {
                 structureHelper.AddSize(source.Position - 8, atomSize, ZONE_MP4_NOMETA);
                 structureHelper.AddSize(source.Position - 8, atomSize, ZONE_MP4_ILST);
@@ -1324,7 +1324,7 @@ namespace ATL.AudioData.IO
             // Look for Nero chapters
             var atomPosition = source.Position;
             atomSize = navigateToAtom(source, "chpl");
-            if (atomSize > 0 && (Settings.MP4_keepExistingChapters || Settings.MP4_createNeroChapters))
+            if (atomSize > 0 && (readParams.Params.MP4_keepExistingChapters || readParams.Params.MP4_createNeroChapters))
             {
                 structureHelper.AddZone(source.Position - 8, (int)atomSize, Array.Empty<byte>(), ZONE_MP4_CHPL);
 
@@ -1336,9 +1336,9 @@ namespace ATL.AudioData.IO
                 if (neroChapterCount > 0)
                 {
                     int qtChapterCount = tagData.Chapters?.Count ?? 0;
-                    bool isTakeNero = 0 == Settings.MP4_readChaptersFormat && neroChapterCount > qtChapterCount;
-                    isTakeNero |= 2 == Settings.MP4_readChaptersFormat && neroChapterCount == qtChapterCount;
-                    isTakeNero |= 3 == Settings.MP4_readChaptersFormat;
+                    bool isTakeNero = 0 == readParams.Params.MP4_readChaptersFormat && neroChapterCount > qtChapterCount;
+                    isTakeNero |= 2 == readParams.Params.MP4_readChaptersFormat && neroChapterCount == qtChapterCount;
+                    isTakeNero |= 3 == readParams.Params.MP4_readChaptersFormat;
                     if (isTakeNero)
                     {
                         tagData.Chapters ??= new List<ChapterInfo>();
@@ -1356,14 +1356,14 @@ namespace ATL.AudioData.IO
                             if (source.Read(data64) < 8) return;
                             chapter.StartTime = (uint)Math.Round(BinaryPrimitives.ReadInt64BigEndian(data64) / 10000.0);
 
-                            if (!Settings.MP4_disableNeroChecks && chapter.StartTime >= trackEndTime)
+                            if (!readParams.Params.MP4_disableNeroChecks && chapter.StartTime >= trackEndTime)
                             {
                                 LogDelegator.GetLogDelegate()(Log.LV_WARNING, "Ignoring Nero chapter starting after track duration");
                                 continue;
                             }
                             if (previousChapter != null)
                             {
-                                if (!Settings.MP4_disableNeroChecks && chapter.StartTime <= previousChapter.StartTime)
+                                if (!readParams.Params.MP4_disableNeroChecks && chapter.StartTime <= previousChapter.StartTime)
                                 {
                                     LogDelegator.GetLogDelegate()(Log.LV_WARNING, "Ignoring Nero chapter starting before previous chapter");
                                     continue;
@@ -1383,7 +1383,7 @@ namespace ATL.AudioData.IO
                     }
                 }
             }
-            else if (Settings.MP4_createNeroChapters)
+            else if (readParams.Params.MP4_createNeroChapters)
             {
                 // Allow creating the 'chpl' atom from scratch
                 structureHelper.AddZone(atomPosition, 0, ZONE_MP4_CHPL);
@@ -1399,9 +1399,9 @@ namespace ATL.AudioData.IO
             }
             else
             {
-                if (readTagParams.PrepareForWriting) structureHelper.AddSize(source.Position - 8, atomSize, ZONE_MP4_ILST);
+                if (readParams.PrepareForWriting) structureHelper.AddSize(source.Position - 8, atomSize, ZONE_MP4_ILST);
                 source.Seek(4, SeekOrigin.Current); // 4-byte flags
-                if (readTagParams.ReadTag) readTag(source, readTagParams);
+                if (readParams.ReadTag) readTag(source, readParams);
             }
 
             // Look for Xtra WMA fields (specific fields -e.g. rating- inserted by Windows instead of using standard MP4 fields)
@@ -1409,15 +1409,15 @@ namespace ATL.AudioData.IO
             atomSize = navigateToAtom(source, "Xtra");
             if (atomSize > 7)
             {
-                if (readTagParams.PrepareForWriting)
+                if (readParams.PrepareForWriting)
                 {
                     structureHelper.AddZone(source.Position - 8, (int)atomSize, Array.Empty<byte>(), ZONE_MP4_XTRA);
                 }
-                if (readTagParams.ReadTag) readXtraTag(source, readTagParams, atomSize - 8);
+                if (readParams.ReadTag) readXtraTag(source, readParams, atomSize - 8);
             }
         }
 
-        private void readTag(Stream source, ReadTagParams readTagParams)
+        private void readTag(Stream source, ReadTagParams readParams)
         {
             byte[] data = new byte[8];
             var atomPosition = source.Position;
@@ -1519,7 +1519,7 @@ namespace ATL.AudioData.IO
                 if (atomHeader.Length > 0 && newAtomHeader != atomHeader)
                 {
                     var strVal = string.Join(Settings.InternalValueSeparator, values);
-                    if (strVal.Length > 0) SetMetaField(atomHeader, strVal, readTagParams.ReadAllMetaFrames);
+                    if (strVal.Length > 0) SetMetaField(atomHeader, strVal, readParams.ReadAllMetaFrames);
                     values.Clear();
                 }
                 atomHeader = newAtomHeader;
@@ -1644,7 +1644,7 @@ namespace ATL.AudioData.IO
                             var picturePosition = takePicturePosition(picType);
 
                             int dataSize = Math.Max(0, (int)pictureSize - 16);
-                            if (readTagParams.ReadPictures)
+                            if (readParams.ReadPictures)
                             {
                                 PictureInfo picInfo = PictureInfo.fromBinaryData(source, dataSize, picType, getImplementedTagType(), dataClass, picturePosition);
                                 tagData.Pictures.Add(picInfo);
@@ -1701,7 +1701,7 @@ namespace ATL.AudioData.IO
             if (values.Count > 0)
             {
                 var strVal = string.Join(Settings.InternalValueSeparator, values);
-                SetMetaField(atomHeader, strVal, readTagParams.ReadAllMetaFrames);
+                SetMetaField(atomHeader, strVal, readParams.ReadAllMetaFrames);
             }
         }
 
@@ -1709,11 +1709,11 @@ namespace ATL.AudioData.IO
          * Read WMA fields located behind the 'Xtra' atom
          * NB : Called _after_ reading standard MP4 tag
          */
-        private void readXtraTag(Stream source, ReadTagParams readTagParams, long atomDataSize)
+        private void readXtraTag(Stream source, ReadTagParams readParams, long atomDataSize)
         {
             IList<KeyValuePair<string, string>> wmaFields = WMAHelper.ReadFields(source, atomDataSize);
             foreach (KeyValuePair<string, string> field in wmaFields)
-                setXtraField(field.Key, field.Value, readTagParams.ReadAllMetaFrames || readTagParams.PrepareForWriting);
+                setXtraField(field.Key, field.Value, readParams.ReadAllMetaFrames || readParams.PrepareForWriting);
         }
 
         /**
@@ -1856,22 +1856,22 @@ namespace ATL.AudioData.IO
 
 
         // Read data from file
-        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readParams)
         {
             this.sizeInfo = sizeNfo;
 
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
-            if (readTagParams is null) throw new ArgumentNullException(nameof(readTagParams));
+            if (readParams is null) throw new ArgumentNullException(nameof(readParams));
 
             resetData();
             // ID3v2 isn't supported but some files can contain it anyway (illegal tagging)
             source.Seek(sizeInfo.ID3v2Size, SeekOrigin.Begin);
 
-            if (recognizeHeaderType(source)) return readMP4(source, readTagParams);
+            if (recognizeHeaderType(source)) return readMP4(source, readParams);
             else
             {
                 LogDelegator.GetLogDelegate()(Log.LV_ERROR, "unknown header type");
@@ -1915,13 +1915,13 @@ namespace ATL.AudioData.IO
             s.Write(StreamUtils.EncodeBEUInt32((uint)maxTrack + 1));
         }
 
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             using BinaryWriter w = new BinaryWriter(s, Encoding.UTF8, true);
-            return write(tag, w, zone);
+            return write(tag, w, zone, writeParams.Params);
         }
 
-        private int write(TagData tag, BinaryWriter w, string zone)
+        private int write(TagData tag, BinaryWriter w, string zone, Params parameters)
         {
             int result = 0;
 
@@ -1932,7 +1932,7 @@ namespace ATL.AudioData.IO
                 w.Write(0);
                 w.Write(Utils.Latin1Encoding.GetBytes("udta"));
 
-                result = writeMeta(tag, w);
+                result = writeMeta(tag, w, parameters);
 
                 // Record final size of tag into "tag size" fields of header
                 long finalTagPos = w.BaseStream.Position;
@@ -1943,7 +1943,7 @@ namespace ATL.AudioData.IO
             }
             else if (zone.StartsWith(ZONE_MP4_NOMETA)) // Create a META atom from scratch
             {
-                result = writeMeta(tag, w);
+                result = writeMeta(tag, w, parameters);
             }
             else if (zone.StartsWith(ZONE_MP4_ILST)) // Edit an existing ILST atom
             {
@@ -1951,7 +1951,7 @@ namespace ATL.AudioData.IO
                 var tagSizePos = w.BaseStream.Position;
                 w.Write(ILST_CORE_SIGNATURE);
 
-                result = writeFrames(tag, w);
+                result = writeFrames(tag, w, parameters);
 
                 // Record final size of tag into "tag size" field of header
                 long finalTagPos = w.BaseStream.Position;
@@ -1961,7 +1961,7 @@ namespace ATL.AudioData.IO
             }
             else if (zone.StartsWith(ZONE_MP4_CHPL)) // Nero chapters
             {
-                result = writeNeroChapters(w, tag.Chapters);
+                result = writeNeroChapters(w, tag.Chapters, parameters.MP4_capNeroChapters);
             }
             else if (zone.StartsWith(ZONE_MP4_XTRA)) // Extra WMA-like fields written by Windows
             {
@@ -1971,7 +1971,10 @@ namespace ATL.AudioData.IO
             {
                 long paddingSizeToWrite;
                 if (tag.PaddingSize > -1) paddingSizeToWrite = tag.PaddingSize;
-                else paddingSizeToWrite = TrackUtils.ComputePaddingSize(initialPaddingOffset, initialPaddingSize, structureHelper.GetZone(zone).Offset - structureHelper.getCorrectedOffset(zone));
+                else paddingSizeToWrite = TrackUtils.ComputePaddingSize(initialPaddingOffset, 
+                    initialPaddingSize, 
+                    structureHelper.GetZone(zone).Offset - structureHelper.getCorrectedOffset(zone),
+                    parameters);
 
                 if (paddingSizeToWrite > 0)
                 {
@@ -2006,11 +2009,11 @@ namespace ATL.AudioData.IO
             }
             else if (zone.StartsWith(UUID_PREFIX)) // Existing UUID atoms
             {
-                result = writeUuidFrame(tag, zone[5..], w, customNamespaces);
+                result = writeUuidFrame(tag, zone[5..], w, customNamespaces, parameters);
             }
             else if (zone.StartsWith(ZONE_MP4_ADDITIONAL_UUIDS)) // Extra UUID atoms
             {
-                result = writeUuidFrames(tag, w);
+                result = writeUuidFrames(tag, w, parameters);
             }
             else if (zone.StartsWith(ZONE_MP4_PHYSICAL_CHUNK)) // Audio chunks
             {
@@ -2020,7 +2023,7 @@ namespace ATL.AudioData.IO
             return result;
         }
 
-        private int writeMeta(TagData tag, BinaryWriter w)
+        private int writeMeta(TagData tag, BinaryWriter w, Params parameters)
         {
             // Keep position in mind to calculate final size and come back here to write it
             long metaSizePos = w.BaseStream.Position;
@@ -2047,7 +2050,7 @@ namespace ATL.AudioData.IO
             w.BaseStream.Seek(ilstSizePos, SeekOrigin.Begin);
             w.Write(ILST_CORE_SIGNATURE);
 
-            int result = writeFrames(tag, w);
+            int result = writeFrames(tag, w, parameters);
 
             // Record final size of tag into "tag size" fields of header
             long finalTagPos = w.BaseStream.Position;
@@ -2063,7 +2066,7 @@ namespace ATL.AudioData.IO
             return result;
         }
 
-        private int writeFrames(TagData tag, BinaryWriter w)
+        private int writeFrames(TagData tag, BinaryWriter w, Params parameters)
         {
             int counter = 0;
             // Keep these in memory to prevent setting them twice using AdditionalFields
@@ -2080,7 +2083,7 @@ namespace ATL.AudioData.IO
                     {
                         if (map[frameType].Length > 0) // No frame with empty value
                         {
-                            string value = formatBeforeWriting(frameType, tag, map);
+                            string value = formatBeforeWriting(frameType, tag, map, parameters);
 
                             writeTextFrame(w, code, value);
                             writtenFieldCodes.Add(code.ToUpper());
@@ -2098,7 +2101,7 @@ namespace ATL.AudioData.IO
                     || fieldInfo.NativeFieldCode.StartsWith("xmp.")
                     || writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpper())) continue;
 
-                writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value));
+                writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates));
                 counter++;
             }
 
@@ -2367,7 +2370,7 @@ namespace ATL.AudioData.IO
             return xtraTags.Count();
         }
 
-        private static int writeNeroChapters(BinaryWriter w, IList<ChapterInfo> chapters)
+        private static int writeNeroChapters(BinaryWriter w, IList<ChapterInfo> chapters, bool capNeroChapters)
         {
             if (null == chapters || 0 == chapters.Count) return 0;
 
@@ -2381,7 +2384,7 @@ namespace ATL.AudioData.IO
 
             w.Write(new byte[] { 1, 0, 0, 0, 0 }); // Version, flags and reserved byte
 
-            int maxCount = Settings.MP4_capNeroChapters ? Math.Min(chapters.Count, 255) : chapters.Count;
+            int maxCount = capNeroChapters ? Math.Min(chapters.Count, 255) : chapters.Count;
             w.Write(StreamUtils.EncodeBEInt32(maxCount));
 
             for (int i = 0; i < maxCount; i++)
@@ -2821,7 +2824,7 @@ namespace ATL.AudioData.IO
 
             return 1;
         }
-        private static int writeUuidFrame(TagData tag, string key, BinaryWriter w, IDictionary<string, string> customNamespaces)
+        private static int writeUuidFrame(TagData tag, string key, BinaryWriter w, IDictionary<string, string> customNamespaces, Params parameters)
         {
             var keyNominal = key.Replace(" ", "");
             if (keyNominal.Length < 32)
@@ -2839,7 +2842,7 @@ namespace ATL.AudioData.IO
             if (keyNominal.Equals(XmpTag.UUID_XMP, StringComparison.OrdinalIgnoreCase))
             {
                 using var mem = new MemoryStream();
-                XmpTag.ToStream(mem, new TagHolder(tag), customNamespaces);
+                XmpTag.ToStream(mem, new TagHolder(tag), parameters, customNamespaces);
                 data = mem.ToArray();
             }
             else
@@ -2864,7 +2867,7 @@ namespace ATL.AudioData.IO
             return 1;
         }
 
-        private int writeUuidFrames(TagData tag, BinaryWriter w)
+        private int writeUuidFrames(TagData tag, BinaryWriter w, Params parameters)
         {
             var existingUuids =
                 structureHelper.ZoneNames
@@ -2880,7 +2883,7 @@ namespace ATL.AudioData.IO
             var written = 0;
             foreach (var data in extraUuids)
             {
-                written += writeUuidFrame(tag, data.NativeFieldCode[5..], w, customNamespaces);
+                written += writeUuidFrame(tag, data.NativeFieldCode[5..], w, customNamespaces, parameters);
             }
 
             // Scan AdditionalData for the need to write an XMP UUID if there's none already set
@@ -2891,7 +2894,7 @@ namespace ATL.AudioData.IO
                     // XMP data => create the corresponding UUID atom to host it
                     if (info.NativeFieldCode.StartsWith("xmp.", StringComparison.OrdinalIgnoreCase))
                     {
-                        written += writeUuidFrame(tag, XmpTag.UUID_XMP, w, customNamespaces);
+                        written += writeUuidFrame(tag, XmpTag.UUID_XMP, w, customNamespaces, parameters);
                         break;
                     }
                 }

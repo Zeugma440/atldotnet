@@ -328,13 +328,13 @@ namespace ATL.AudioData.IO
         }
 
         /// <inheritdoc/>
-        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readParams)
         {
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
         /// <inheritdoc/>
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             ResetData();
             BufferedBinaryReader reader = new BufferedBinaryReader(source);
@@ -350,7 +350,7 @@ namespace ATL.AudioData.IO
                 string chunkType = Utils.Latin1Encoding.GetString(reader.ReadBytes(4));
                 long chunkSize = BinaryPrimitives.ReadInt64BigEndian(reader.ReadBytes(8));
 
-                if (readTagParams.PrepareForWriting) structureHelper.AddZone(cursorPos, chunkSize + 12, chunkType);
+                if (readParams.PrepareForWriting) structureHelper.AddZone(cursorPos, chunkSize + 12, chunkType);
 
                 switch (chunkType)
                 {
@@ -362,13 +362,13 @@ namespace ATL.AudioData.IO
                         break;
                     case CHUNK_COOKIE:
                     case CHUNK_UMID:
-                        if (readTagParams.PrepareForWriting || readTagParams.ReadAllMetaFrames) readStringChunk(reader, chunkType, chunkSize);
+                        if (readParams.PrepareForWriting || readParams.ReadAllMetaFrames) readStringChunk(reader, chunkType, chunkSize);
                         break;
                     case CHUNK_STRINGS:
-                        if (readTagParams.PrepareForWriting || readTagParams.ReadAllMetaFrames) readStringsChunk(reader);
+                        if (readParams.PrepareForWriting || readParams.ReadAllMetaFrames) readStringsChunk(reader);
                         break;
                     case CHUNK_INFO:
-                        readInfoChunk(reader, readTagParams.PrepareForWriting || readTagParams.ReadAllMetaFrames);
+                        readInfoChunk(reader, readParams.PrepareForWriting || readParams.ReadAllMetaFrames);
                         break;
                     case CHUNK_AUDIO:
                         AudioDataOffset = cursorPos;
@@ -396,7 +396,7 @@ namespace ATL.AudioData.IO
 
         // WARNING : NOT IMPLEMENTED DUE TO THE LACK OF METADATA-RICH SAMPLE FILES
         /// <inheritdoc/>
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             throw new NotImplementedException();
         }

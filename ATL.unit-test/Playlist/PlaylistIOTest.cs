@@ -8,7 +8,7 @@ namespace ATL.test.IO.Playlist
         protected static readonly IList<string> pathsToWrite = new List<string>();
         protected static readonly IList<Track> tracksToWrite = new List<Track>();
         protected static readonly string NEW_TITLE = "This is a new title";
-        
+
         protected static string? remoteFilePath1;
         protected static string? remoteFilePath2;
         protected static string? localFilePath1;
@@ -107,40 +107,32 @@ namespace ATL.test.IO.Playlist
             var playlistPath = TestUtils.CreateTempTestFile("playlist." + extension);
 
             // == TEST
-            var initialSetting = ATL.Settings.PlaylistWriteAbsolutePath;
-            try
-            {
-                // Add 1 local files and 1 remote files to playlist using absolute paths
-                ATL.Settings.PlaylistWriteAbsolutePath = true;
-                var playlistIO = PlaylistIOFactory.GetInstance().GetPlaylistIO(playlistPath);
-                playlistIO.FilePaths.Add(remoteFilePath1);
-                playlistIO.FilePaths.Add(localFilePath1);
-                playlistIO.Save();
+            // Add 1 local files and 1 remote files to playlist using absolute paths
+            Params parameters = new Params() { PlaylistWriteAbsolutePath = true };
+            var playlistIO = PlaylistIOFactory.GetInstance().GetPlaylistIO(playlistPath);
+            playlistIO.FilePaths.Add(remoteFilePath1);
+            playlistIO.FilePaths.Add(localFilePath1);
+            playlistIO.Save(parameters);
 
-                // Add the other local file using relative path
-                ATL.Settings.PlaylistWriteAbsolutePath = false;
-                playlistIO = PlaylistIOFactory.GetInstance().GetPlaylistIO(playlistPath);
-                playlistIO.FilePaths.Add(localFilePath2);
-                playlistIO.Save();
+            // Add the other local file using relative path
+            parameters.PlaylistWriteAbsolutePath = false;
+            playlistIO = PlaylistIOFactory.GetInstance().GetPlaylistIO(playlistPath);
+            playlistIO.FilePaths.Add(localFilePath2);
+            playlistIO.Save(parameters);
 
-                // Change the title of track 2
-                playlistIO = PlaylistIOFactory.GetInstance().GetPlaylistIO(playlistPath);
-                playlistIO.Tracks[1].Title = NEW_TITLE;
-                playlistIO.Save();
+            // Change the title of track 2
+            playlistIO = PlaylistIOFactory.GetInstance().GetPlaylistIO(playlistPath);
+            playlistIO.Tracks[1].Title = NEW_TITLE;
+            playlistIO.Save(parameters);
 
-                // Add the final file using absolute path
-                ATL.Settings.PlaylistWriteAbsolutePath = true;
-                playlistIO = PlaylistIOFactory.GetInstance().GetPlaylistIO(playlistPath);
-                playlistIO.FilePaths.Add(remoteFilePath2);
-                playlistIO.Save();
+            // Add the final file using absolute path
+            parameters.PlaylistWriteAbsolutePath = true;
+            playlistIO = PlaylistIOFactory.GetInstance().GetPlaylistIO(playlistPath);
+            playlistIO.FilePaths.Add(remoteFilePath2);
+            playlistIO.Save(parameters);
 
-                playlistIO = PlaylistIOFactory.GetInstance().GetPlaylistIO(playlistPath);
-                foreach (var track in playlistIO.Tracks) Assert.IsTrue(track.Duration > 0);
-            }
-            finally
-            {
-                ATL.Settings.PlaylistWriteAbsolutePath = initialSetting;
-            }
+            playlistIO = PlaylistIOFactory.GetInstance().GetPlaylistIO(playlistPath);
+            foreach (var track in playlistIO.Tracks) Assert.IsTrue(track.Duration > 0);
 
             return playlistPath;
         }

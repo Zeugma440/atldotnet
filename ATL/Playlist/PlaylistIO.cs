@@ -90,14 +90,22 @@ namespace ATL.Playlist
         private readonly bool supportsRelativePaths;
 
         /// <summary>
+        /// Encoding to use when auto-detection fails
+        /// </summary>
+        protected readonly Encoding fallbackEncoding;
+
+
+        /// <summary>
         /// Constructor
         /// </summary>
         /// <param name="filePath">Path of the playlist file to load</param>
+        /// <param name="fallbackEncoding">Encoding to use when auto-detection fails</param>
         /// <param name="supportsRelativePaths">Set to false to indicate the format doesn't support relative paths</param>
-        protected PlaylistIO(string filePath, bool supportsRelativePaths = true)
+        protected PlaylistIO(string filePath, Encoding fallbackEncoding, bool supportsRelativePaths = true)
         {
             Path = filePath;
             this.supportsRelativePaths = supportsRelativePaths;
+            this.fallbackEncoding = fallbackEncoding;
             LogDelegator.GetLocateDelegate()(filePath);
             FilePaths = new List<string>();
             Tracks = new List<Track>();
@@ -122,13 +130,14 @@ namespace ATL.Playlist
         /// </summary>
         /// <param name="fs">FileStream to use to read the tracks</param>
         /// <param name="tracks">Track to write to the playlist file</param>
+        /// <param name="parameters">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        protected abstract void save(FileStream fs, IList<Track> tracks);
+        protected abstract void save(FileStream fs, IList<Track> tracks, Params? parameters = null);
 
 
         /// <inheritdoc/>
-        public bool Save()
+        public bool Save(Params? parameters = null)
         {
             bool haveMetaChanged = !initialMetadata.SequenceEqual(Tracks.Select(t => new TagHolder(t.toTagData())));
 
@@ -137,7 +146,7 @@ namespace ATL.Playlist
             {
                 using FileStream fs = new FileStream(Path, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
                 if (Encoding.Equals(PlaylistFormat.FileEncoding.UTF8_BOM)) fs.Write(BOM_UTF8, 0, 3);
-                if (haveMetaChanged) save(fs, Tracks);
+                if (haveMetaChanged) save(fs, Tracks, parameters);
                 else // Use file paths
                 {
                     IList<Track> trackList = new List<Track>();
@@ -156,7 +165,7 @@ namespace ATL.Playlist
                             trackList.Add(new Track(path));
                         }
                     }
-                    save(fs, trackList);
+                    save(fs, trackList, parameters);
                 }
             }
             catch (Exception e)
@@ -222,12 +231,18 @@ namespace ATL.Playlist
         /// Encodes the given location usingcurrent LocationFormatting
         /// </summary>
         /// <param name="location">File path to encode</param>
+        /// <param name="writeAbsolutePath">
+        /// Determines the way ATL writes file paths in playlists
+        /// If true, use absolute file paths
+        /// If false, use relative file paths when track files are under the same folder as the playlist file
+        /// Default : false
+        /// </param>
         /// <returns></returns>
-        protected string encodeLocation(string location)
+        protected string encodeLocation(string location, bool writeAbsolutePath)
         {
             var initialLocation = initialFilePaths.FirstOrDefault(fl => fl.Path.Equals(location));
             // Don't change path format if we're rewriting an existing path; use current settings if we're writing a new path
-            bool isAbsolute = (initialLocation != null && initialLocation.IsAbsolute) || (null == initialLocation && Settings.PlaylistWriteAbsolutePath);
+            bool isAbsolute = (initialLocation != null && initialLocation.IsAbsolute) || (null == initialLocation && writeAbsolutePath);
             if (!location.StartsWith("http") && (System.IO.Path.IsPathRooted(location) ^ isAbsolute))
             {
                 if (isAbsolute || !supportsRelativePaths)

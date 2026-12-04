@@ -231,7 +231,7 @@ namespace ATL.AudioData.IO
             return result;
         }
 
-        private bool readFrames(BufferedBinaryReader source, TagInfo Tag, ReadTagParams readTagParams)
+        private bool readFrames(BufferedBinaryReader source, TagInfo Tag, ReadTagParams readParams)
         {
             source.Seek(Tag.FileSize - Tag.DataShift - Tag.Size, SeekOrigin.Begin);
 
@@ -264,9 +264,10 @@ namespace ATL.AudioData.IO
                         // Using Settings encoding to support rogue APE tags that use exotic charsets (though specs clearly say UTF-8)
                         var strValue =
                             Utils.StripEndingZeroChars(
-                                Settings.DefaultTextEncoding.GetString(source.ReadBytes(frameDataSize)));
+                                readParams.Params.DefaultTextEncoding.GetString(source.ReadBytes(frameDataSize))
+                                );
                         strValue = strValue.Replace('\0', Settings.InternalValueSeparator).Trim();
-                        SetMetaField(frameName.Trim(), strValue, readTagParams.ReadAllMetaFrames);
+                        SetMetaField(frameName.Trim(), strValue, readParams.ReadAllMetaFrames);
                     }
                     else // Pictures
                     {
@@ -274,7 +275,7 @@ namespace ATL.AudioData.IO
                             ? takePicturePosition(getImplementedTagType(), frameName)
                             : takePicturePosition(picType);
 
-                        if (readTagParams.ReadPictures)
+                        if (readParams.ReadPictures)
                         {
                             // Description seems to be a null-terminated ANSI string containing 
                             //    * The frame name
@@ -321,7 +322,7 @@ namespace ATL.AudioData.IO
         }
 
         /// <inheritdoc/>
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             TagInfo Tag = new TagInfo();
 
@@ -346,7 +347,7 @@ namespace ATL.AudioData.IO
             structureHelper.AddZone(tagOffset, tagSize);
 
             // Get information from fields
-            result = readFrames(reader, Tag, readTagParams);
+            result = readFrames(reader, Tag, readParams);
 
             return result ? IMetaDataIO.ReadStatus.OK : IMetaDataIO.ReadStatus.KO;
         }
@@ -357,14 +358,15 @@ namespace ATL.AudioData.IO
         /// <param name="tag">Tag information to be written</param>
         /// <param name="s">Stream to write tag information to</param>
         /// <param name="zone">Code of the zone to write</param>
+        /// <param name="writeParams">Parameters governing write behaviour</param>
         /// <returns>True if writing operation succeeded; false if not</returns>
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             using BinaryWriter w = new BinaryWriter(s, Encoding.UTF8, true);
-            return write(tag, w);
+            return write(tag, w, writeParams.Params);
         }
 
-        private int write(TagData tag, BinaryWriter w)
+        private int write(TagData tag, BinaryWriter w, Params parameters)
         {
             uint flags = 0xA0000000; // Flag for "tag contains a footer, a header, and this is the header"
 
@@ -393,7 +395,7 @@ namespace ATL.AudioData.IO
             // == FRAMES ==
             // ============
             long dataPos = w.BaseStream.Position;
-            var itemCount = writeFrames(tag, w);
+            var itemCount = writeFrames(tag, w, parameters);
 
             // Record final size of tag into "tag size" field of header
             long finalTagPos = w.BaseStream.Position;
@@ -424,7 +426,7 @@ namespace ATL.AudioData.IO
             return itemCount;
         }
 
-        private int writeFrames(TagData tag, BinaryWriter w)
+        private int writeFrames(TagData tag, BinaryWriter w, Params parameters)
         {
             int nbFrames = 0;
             // Keep these in memory to prevent setting them twice using AdditionalFields
@@ -448,8 +450,8 @@ namespace ATL.AudioData.IO
                     {
                         if (map[frameType].Length > 0) // No frame with empty value
                         {
-                            string value = formatBeforeWriting(frameType, tag, map);
-                            writeTextFrame(w, s, value);
+                            string value = formatBeforeWriting(frameType, tag, map, parameters);
+                            writeTextFrame(w, s, value, parameters.DefaultTextEncoding);
                             writtenFieldCodes.Add(s.ToUpper());
                             nbFrames++;
                         }
@@ -463,7 +465,7 @@ namespace ATL.AudioData.IO
             {
                 if (!writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpper()))
                 {
-                    writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value));
+                    writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates), parameters.DefaultTextEncoding);
                     nbFrames++;
                 }
             }
@@ -471,7 +473,7 @@ namespace ATL.AudioData.IO
             return nbFrames;
         }
 
-        private static void writeTextFrame(BinaryWriter writer, string frameCode, string text)
+        private static void writeTextFrame(BinaryWriter writer, string frameCode, string text, Encoding defaultTextEncoding)
         {
             const int frameFlags = 0x0000;
 
@@ -484,7 +486,7 @@ namespace ATL.AudioData.IO
             writer.Write('\0'); // String has to be null-terminated
 
             // Using Settings encoding to support rogue APE tags that use exotic charsets (though specs clearly say UTF-8)
-            byte[] binaryValue = Settings.DefaultTextEncoding.GetBytes(text);
+            byte[] binaryValue = defaultTextEncoding.GetBytes(text);
             writer.Write(binaryValue);
 
             // Go back to frame size location to write its actual size 

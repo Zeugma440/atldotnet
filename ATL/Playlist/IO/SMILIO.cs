@@ -1,6 +1,7 @@
-﻿using System.IO;
+﻿using System;
 using System.Collections.Generic;
-using System;
+using System.IO;
+using System.Text;
 using System.Xml;
 
 namespace ATL.Playlist.IO
@@ -18,7 +19,8 @@ namespace ATL.Playlist.IO
         /// Constructor
         /// </summary>
         /// <param name="filePath">Path of playlist file to load</param>
-        public SMILIO(string filePath) : base(filePath)
+        /// <param name="fallbackEncoding">Encoding to use when auto-detection fails</param>
+        public SMILIO(string filePath, Encoding fallbackEncoding) : base(filePath, fallbackEncoding)
         {
         }
 
@@ -66,7 +68,7 @@ namespace ATL.Playlist.IO
         }
 
         /// <inheritdoc/>
-        protected override void save(FileStream fs, IList<Track> tracks)
+        protected override void save(FileStream fs, IList<Track> tracks, Params? parameters = null)
         {
             XmlWriter writer = XmlWriter.Create(fs, generateWriterSettings());
             writer.WriteStartElement("smil");
@@ -81,7 +83,7 @@ namespace ATL.Playlist.IO
             foreach (Track t in tracks)
             {
                 writer.WriteStartElement("media");
-                writer.WriteAttributeString("src", encodeLocation(t.Path));
+                writer.WriteAttributeString("src", encodeLocation(t.Path, parameters?.PlaylistWriteAbsolutePath ?? false));
                 writer.WriteEndElement();
             }
 

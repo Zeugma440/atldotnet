@@ -547,29 +547,20 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("WAV/id3v2_geob.wav");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            byte initialSubversion = ATL.Settings.ID3v2_tagSubVersion;
-            ATL.Settings.ID3v2_tagSubVersion = 3; // Write ID3v2.3
+            Params parameters = new Params() { ID3v2_tagSubVersion = 3 };
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
-            try
+            AudioDataManager theFile2 = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
+            TagHolder theTag = new TagHolder();
+            theTag.Comment = "something";
+            Assert.IsTrue(theFile2.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.ID3V2, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile2.ReadFromFile(parameters, true));
+
+            Assert.AreEqual(theFile.ID3v2.AdditionalFields.Count, theFile2.ID3v2.AdditionalFields.Count);
+            foreach (var v in theFile.ID3v2.AdditionalFields)
             {
-                Assert.IsTrue(theFile.ReadFromFile(true, true));
-
-                AudioDataManager theFile2 = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-                TagHolder theTag = new TagHolder();
-                theTag.Comment = "something";
-                Assert.IsTrue(theFile2.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.ID3V2).GetAwaiter().GetResult());
-                Assert.IsTrue(theFile2.ReadFromFile(true, true));
-
-                Assert.AreEqual(theFile.ID3v2.AdditionalFields.Count, theFile2.ID3v2.AdditionalFields.Count);
-                foreach (var v in theFile.ID3v2.AdditionalFields)
-                {
-                    Assert.IsTrue(theFile2.ID3v2.AdditionalFields.ContainsKey(v.Key));
-                    Assert.AreEqual(theFile2.ID3v2.AdditionalFields[v.Key], v.Value);
-                }
-            }
-            finally
-            {
-                ATL.Settings.ID3v2_tagSubVersion = initialSubversion;
+                Assert.IsTrue(theFile2.ID3v2.AdditionalFields.ContainsKey(v.Key));
+                Assert.AreEqual(theFile2.ID3v2.AdditionalFields[v.Key], v.Value);
             }
 
             // Get rid of the working copy
@@ -585,11 +576,12 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("WAV/id3v2_geob.wav");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             TagHolder theTag = new TagHolder();
             theTag.Comment = "somethin";
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.ID3V2).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.ID3V2, parameters).GetAwaiter().GetResult());
 
             // Chunk must have an even size (actual size, not declared size)
             using (FileStream s = new FileStream(testFileLocation, FileMode.Open, FileAccess.Read))

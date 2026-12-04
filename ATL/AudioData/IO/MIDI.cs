@@ -406,10 +406,10 @@ namespace ATL.AudioData.IO
 		****************************************************************************/
 
         /// <inheritdoc/>
-        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readParams)
         {
             sizeInfo = sizeNfo;
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
         public static bool IsValidHeader(ReadOnlySpan<byte> data)
@@ -423,7 +423,7 @@ namespace ATL.AudioData.IO
         }
 
         /// <inheritdoc/>
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             byte[] buffer = new byte[10];
 
@@ -987,7 +987,7 @@ namespace ATL.AudioData.IO
         }
 
         /// <inheritdoc/>
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             throw new NotImplementedException();
         }

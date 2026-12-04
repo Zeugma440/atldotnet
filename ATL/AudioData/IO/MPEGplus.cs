@@ -262,7 +262,7 @@ namespace ATL.AudioData.IO
         }
 
 
-        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams)
         {
             HeaderRecord header = new HeaderRecord();
             bool result;

@@ -33,11 +33,10 @@ namespace ATL.CatalogDataReaders.BinaryLogic
         /// <summary>
         /// Constructor
         /// </summary>
-        /// <param name="path"></param>
-        public Cue(string path)
+        public Cue(string path, Encoding defaultTextEncoding)
         {
             this.Path = path;
-            read();
+            read(defaultTextEncoding);
         }
 
 
@@ -74,12 +73,12 @@ namespace ATL.CatalogDataReaders.BinaryLogic
             return result * 1000;
         }
 
-        private void read()
+        private void read(Encoding defaultTextEncoding)
         {
             using (FileStream fs = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read, 2048, FileOptions.SequentialScan))
             {
                 // Determine encoding
-                Encoding encoding = Utils.GuessTextEncoding(fs);
+                Encoding encoding = Utils.GuessTextEncoding(fs, defaultTextEncoding);
                 fs.Seek(0, SeekOrigin.Begin);
 
                 // Read contents

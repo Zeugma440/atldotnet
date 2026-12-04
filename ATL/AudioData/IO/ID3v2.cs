@@ -5,6 +5,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection.Metadata.Ecma335;
 using System.Text;
 using static ATL.AudioData.IO.MetaDataIO;
 using static ATL.TagData;
@@ -457,7 +458,6 @@ namespace ATL.AudioData.IO
             public string LanguageCode;
             public string ContentDescriptor;
             public int Size;
-            public int UnsynchronizedSize;
             // Synch'ed lyrics
             public byte TimestampFormat;
             public byte ContentType;
@@ -686,7 +686,7 @@ namespace ATL.AudioData.IO
         private bool readFrame(
         BufferedBinaryReader source,
         TagInfo tag,
-        ReadTagParams readTagParams,
+        ReadTagParams readParams,
         ref IList<MetaFieldInfo> comments,
         int chapterDepth = 0)
         {
@@ -720,7 +720,7 @@ namespace ATL.AudioData.IO
                 if (0 == frame.ID[0] + frame.ID[1] + frame.ID[2])
                 {
                     tag.PaddingOffset = initialTagPos;
-                    tag.ActualEnd = readTagParams.ExtraID3v2PaddingDetection ? StreamUtils.TraversePadding(source) :
+                    tag.ActualEnd = readParams.ExtraID3v2PaddingDetection ? StreamUtils.TraversePadding(source) :
                     Math.Min(tag.GetSize(false), StreamUtils.TraversePadding(source));
                 }
                 else // If not, we're in the wrong place
@@ -904,7 +904,7 @@ namespace ATL.AudioData.IO
 
             if ("PIC".Equals(frame.ID) || "APIC".Equals(frame.ID))
             {
-                dataSize = readPictureFrame(source, encodingCode, frameEncoding, chapterDepth, targetSize, isUnsynchronized, readTagParams);
+                dataSize = readPictureFrame(source, encodingCode, frameEncoding, chapterDepth, targetSize, isUnsynchronized, readParams);
             }
             else
             {
@@ -972,7 +972,7 @@ namespace ATL.AudioData.IO
                     long remainingData = dataSize - (source.Position - initPos);
                     while (remainingData > 0 && chapterDepth < 4) // Limit chapter depth to 3 levels
                     {
-                        if (!readFrame(source, tag, readTagParams, ref comments, chapterDepth + 1)) break;
+                        if (!readFrame(source, tag, readParams, ref comments, chapterDepth + 1)) break;
                         remainingData = dataSize - (source.Position - initPos);
                     } // End chapter frames loop
 
@@ -1065,7 +1065,7 @@ namespace ATL.AudioData.IO
                             parts = strData.Trim().Split(VALUE_SEPARATOR_24, StringSplitOptions.RemoveEmptyEntries);
                         }
                         // Only specific text information frames may contain multiple values on ID3v2.2-3
-                        else if (multipleValuev23Fields.Contains(frame.ID) && Settings.ID3v2_separatev2v3Values)
+                        else if (multipleValuev23Fields.Contains(frame.ID) && readParams.Params.ID3v2_separatev2v3Values)
                         {
                             parts = strData.Trim().Split(VALUE_SEPARATOR_22, StringSplitOptions.RemoveEmptyEntries);
                         }
@@ -1079,7 +1079,7 @@ namespace ATL.AudioData.IO
                 }
                 else if (null == comment && null == chapter) // We're in a non-Comment, non-Chapter field => directly store value after unsynchronization
                 {
-                    if (0 == chapterDepth) SetMetaField(frame.ID, strData, readTagParams.ReadAllMetaFrames, FileStructureHelper.DEFAULT_ZONE_NAME, tag.Version, mimeType: mimeType, fileName: fileName);
+                    if (0 == chapterDepth) SetMetaField(frame.ID, strData, readParams.ReadAllMetaFrames, FileStructureHelper.DEFAULT_ZONE_NAME, tag.Version, mimeType: mimeType, fileName: fileName);
                     else
                     {
                         chapter = tagData.Chapters[^1];
@@ -1214,7 +1214,7 @@ namespace ATL.AudioData.IO
         }
 
         // Get information from frames (universal)
-        private bool readFrames(BufferedBinaryReader source, TagInfo tag, long offset, ReadTagParams readTagParams)
+        private bool readFrames(BufferedBinaryReader source, TagInfo tag, long offset, ReadTagParams readParams)
         {
             var result = true;
             long streamLength = source.Length;
@@ -1229,7 +1229,7 @@ namespace ATL.AudioData.IO
 
             while (streamPos - offset < tag.GetSize(false) && streamPos < streamLength)
             {
-                if (!readFrame(source, tag, readTagParams, ref comments))
+                if (!readFrame(source, tag, readParams, ref comments))
                 {
                     // If read fails, go to the end of the ID3v2 block in order to return a correct size
                     streamPos = Math.Min(tag.GetSize(false) + offset, streamLength);
@@ -1262,19 +1262,19 @@ namespace ATL.AudioData.IO
                     {
                         string code = hasDescription ? commentDescription : fieldCode;
                         // Processed as an additional field
-                        SetMetaField(code, comm.Value, readTagParams.ReadAllMetaFrames, FileStructureHelper.DEFAULT_ZONE_NAME, tag.Version, 0, language);
+                        SetMetaField(code, comm.Value, readParams.ReadAllMetaFrames, FileStructureHelper.DEFAULT_ZONE_NAME, tag.Version, 0, language);
                         continue;
                     }
 
                     // Processed as a "classic" Comment
-                    SetMetaField(fieldCode, comm.Value, readTagParams.ReadAllMetaFrames, FileStructureHelper.DEFAULT_ZONE_NAME, tag.Version);
+                    SetMetaField(fieldCode, comm.Value, readParams.ReadAllMetaFrames, FileStructureHelper.DEFAULT_ZONE_NAME, tag.Version);
                 }
             }
 
             if (-1 == tag.ActualEnd) // No padding frame has been detected so far
             {
                 // Prod to see if there's padding after the end of the tag
-                if (readTagParams.ExtraID3v2PaddingDetection && streamPos + 4 < source.Length && 0 == source.ReadInt32())
+                if (readParams.ExtraID3v2PaddingDetection && streamPos + 4 < source.Length && 0 == source.ReadInt32())
                 {
                     tag.PaddingOffset = streamPos;
                     tag.ActualEnd = StreamUtils.TraversePadding(source);
@@ -1290,9 +1290,9 @@ namespace ATL.AudioData.IO
         // ********************** Public functions & voids **********************
 
         /// <inheritdoc/>
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
-            return Read(source, readTagParams.Offset, readTagParams);
+            return Read(source, readParams.Offset, readParams);
         }
 
         /// <summary>
@@ -1300,9 +1300,9 @@ namespace ATL.AudioData.IO
         /// </summary>
         /// <param name="source">Reader object to read ID3v2 data from</param>
         /// <param name="offset">ID3v2 header offset (mostly 0, except for specific audio containers such as AIFF or DSF)</param>
-        /// <param name="readTagParams">Reading parameters</param>
+        /// <param name="readParams">Reading parameters</param>
         /// <returns>True if the reading operation has succeeded; false if not</returns>
-        public IMetaDataIO.ReadStatus Read(Stream source, long offset, ReadTagParams readTagParams)
+        public IMetaDataIO.ReadStatus Read(Stream source, long offset, ReadTagParams readParams)
         {
             tagHeader = new TagInfo();
 
@@ -1323,7 +1323,7 @@ namespace ATL.AudioData.IO
                 // Get information from frames if version supported
                 if (TAG_VERSION_2_2 <= m_tagVersion && m_tagVersion <= TAG_VERSION_2_4 && tagHeader.GetSize() > 0)
                 {
-                    if (!readFrames(reader, tagHeader, offset, readTagParams)) result = IMetaDataIO.ReadStatus.WARNING;
+                    if (!readFrames(reader, tagHeader, offset, readParams)) result = IMetaDataIO.ReadStatus.WARNING;
                     structureHelper.AddZone(offset, (int)(tagHeader.ActualEnd - offset), ZONE_ID3V2);
                 }
                 else
@@ -1337,40 +1337,34 @@ namespace ATL.AudioData.IO
             return result;
         }
 
-        /// <summary>
-        /// Writes the given tag into the given Writer using ID3v2.4 conventions
-        /// </summary>
-        /// <param name="tag">Tag information to be written</param>
-        /// <param name="s">Stream to write tag information to</param>
-        /// <param name="zone">Name of the zone that is currently being written</param>
-        /// <returns>True if writing operation succeeded; false if not</returns>
-        protected override int write(TagData tag, Stream s, string zone)
+        /// <inheritdoc/>
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             if (zone == "id3_remove") return 0;
 
             using BinaryWriter w = new BinaryWriter(s, Encoding.UTF8, true);
-            return write(tag, w);
+            return write(tag, w, writeParams.Params);
         }
 
-        private int write(TagData tag, BinaryWriter w)
+        private int write(TagData tag, BinaryWriter w, Params parameters)
         {
-            if (Settings.ID3v2_tagSubVersion < 3 || Settings.ID3v2_tagSubVersion > 4)
-                throw new NotImplementedException("Writing metadata with ID3v2." + Settings.ID3v2_tagSubVersion + " convention is not supported");
+            if (parameters.ID3v2_tagSubVersion < 3 || parameters.ID3v2_tagSubVersion > 4)
+                throw new NotImplementedException("Writing metadata with ID3v2." + parameters.ID3v2_tagSubVersion + " convention is not supported");
 
             w.Write(Utils.Latin1Encoding.GetBytes(ID3V2_ID));
 
             // Version 2.4.0
-            if (3 == Settings.ID3v2_tagSubVersion) w.Write(TAG_VERSION_2_3);
-            else if (4 == Settings.ID3v2_tagSubVersion) w.Write(TAG_VERSION_2_4);
+            if (3 == parameters.ID3v2_tagSubVersion) w.Write(TAG_VERSION_2_3);
+            else if (4 == parameters.ID3v2_tagSubVersion) w.Write(TAG_VERSION_2_4);
             w.Write((byte)0);
 
-            Encoding tagEncoding = Settings.DefaultTextEncoding;
+            Encoding tagEncoding = parameters.DefaultTextEncoding;
 
             // Fallback to Unicode when target encoding isn't supported
-            if (!allowedEncodings[Settings.ID3v2_tagSubVersion].Contains(tagEncoding)) tagEncoding = Encoding.Unicode;
+            if (!allowedEncodings[parameters.ID3v2_tagSubVersion].Contains(tagEncoding)) tagEncoding = Encoding.Unicode;
 
             // Flags : keep initial flags unless unsynchronization if forced
-            if (Settings.ID3v2_forceUnsynchronization) tagHeader.Flags = (byte)(tagHeader.Flags | FLAG_TAG_UNSYNCHRONIZED);
+            if (parameters.ID3v2_forceUnsynchronization) tagHeader.Flags = (byte)(tagHeader.Flags | FLAG_TAG_UNSYNCHRONIZED);
 
             // Little-endian UTF-16 BOM's are caught by the unsynchronization encoding, which "breaks" most tag readers
             // Hence unsycnhronization is force-disabled when the encoding is Unicode
@@ -1383,9 +1377,9 @@ namespace ATL.AudioData.IO
             var tagSizePos = w.BaseStream.Position;
             w.Write(0); // Tag size placeholder to be rewritten in a few lines
 
-            writeExtHeader(w);
+            writeExtHeader(w, parameters.ID3v2_tagSubVersion);
             long headerEnd = w.BaseStream.Position;
-            var result = writeFrames(tag, w, tagEncoding);
+            var result = writeFrames(tag, w, tagEncoding, parameters);
 
             // PADDING MANAGEMENT
             // TODO - if footer support is added, don't write padding since they are mutually exclusive (see specs)
@@ -1395,10 +1389,11 @@ namespace ATL.AudioData.IO
                 tagHeader.PaddingOffset,                        // Initial tag size
                 tagHeader.GetPaddingSize(),                     // Initial padding offset
                 tagHeader.PaddingOffset - tagHeader.HeaderEnd,  // Initial padding size
-                w.BaseStream.Position - headerEnd);             // Current tag size
+                w.BaseStream.Position - headerEnd,              // Current tag size
+                parameters);
             if (paddingSizeToWrite > 0)
             {
-                if (3 == Settings.ID3v2_tagSubVersion) // Write size of padding
+                if (3 == parameters.ID3v2_tagSubVersion) // Write size of padding
                 {
                     long tmpPos = w.BaseStream.Position;
                     w.BaseStream.Seek(headerEnd - 4, SeekOrigin.Begin);
@@ -1417,7 +1412,7 @@ namespace ATL.AudioData.IO
             var tagSize = (int)(finalTagPos - tagSizePos - 4);
             w.Write(StreamUtils.EncodeSynchSafeInt32(tagSize)); // Synch-safe int32 since ID3v2.3
 
-            if (4 == Settings.ID3v2_tagSubVersion && Settings.ID3v2_useExtendedHeaderRestrictions && tagSize / 1024 > tagHeader.TagSizeRestrictionKB)
+            if (4 == parameters.ID3v2_tagSubVersion && parameters.ID3v2_useExtendedHeaderRestrictions && tagSize / 1024 > tagHeader.TagSizeRestrictionKB)
             {
                 LogDelegator.GetLogDelegate()(Log.LV_WARNING, "Tag is too large (" + tagSize / 1024 + "KB) according to ID3v2 restrictions (" + tagHeader.TagSizeRestrictionKB + ") !");
             }
@@ -1429,14 +1424,14 @@ namespace ATL.AudioData.IO
         // TODO : Write ID3v2.4 footer
         // if footer support is added, don't write padding since they are mutually exclusive (see specs)
 
-        private void writeExtHeader(BinaryWriter w)
+        private void writeExtHeader(BinaryWriter w, int tagSubVersion)
         {
             // Rewrites extended header as is
             if (!tagHeader.HasExtendedHeader) return;
 
             w.Write(StreamUtils.EncodeSynchSafeInt(tagHeader.ExtendedHeaderSize, 4));
 
-            switch (Settings.ID3v2_tagSubVersion)
+            switch (tagSubVersion)
             {
                 case 4:
                     {
@@ -1463,7 +1458,7 @@ namespace ATL.AudioData.IO
             }
         }
 
-        private int writeFrames(TagData tag, BinaryWriter w, Encoding tagEncoding)
+        private int writeFrames(TagData tag, BinaryWriter w, Encoding tagEncoding, Params parameters)
         {
             int nbFrames = 0;
 
@@ -1502,13 +1497,13 @@ namespace ATL.AudioData.IO
                 }
             }
 
-            if (4 == Settings.ID3v2_tagSubVersion && recordingYear.Length > 0)
+            if (4 == parameters.ID3v2_tagSubVersion && recordingYear.Length > 0)
             {
                 // Make sure we don't erase an existing, same date with less detailed (year only) information
                 if (0 == recordingDate.Length || !recordingDate.StartsWith(recordingYear))
                     map[Field.RECORDING_DATE] = new LiteFieldInfo(TrackUtils.FormatISOTimestamp(recordingYear, recordingDayMonth, recordingTime));
             }
-            else if (3 == Settings.ID3v2_tagSubVersion && recordingDate.Length > 3 && 0 == recordingYear.Length)
+            else if (3 == parameters.ID3v2_tagSubVersion && recordingDate.Length > 3 && 0 == recordingYear.Length)
             {
                 // Recording date valued for ID3v2.3 (possibly a migration from ID3v2.4 to ID3v2.3)
                 var dateSpan = recordingDate.AsSpan();
@@ -1545,13 +1540,13 @@ namespace ATL.AudioData.IO
                         break;
                 }
             }
-            if (4 == Settings.ID3v2_tagSubVersion && origReleaseDate.Length > 0)
+            if (4 == parameters.ID3v2_tagSubVersion && origReleaseDate.Length > 0)
             {
                 // Make sure we don't erase an existing, same date with less detailed (year only) information
                 if (0 == origReleaseDate.Length || !origReleaseDate.StartsWith(origReleaseYear))
                     map[Field.ORIG_RELEASE_DATE] = new LiteFieldInfo(TrackUtils.FormatISOTimestamp(origReleaseYear, "0101", ""));
             }
-            else if (3 == Settings.ID3v2_tagSubVersion && origReleaseDate.Length > 3 && 0 == origReleaseYear.Length)
+            else if (3 == parameters.ID3v2_tagSubVersion && origReleaseDate.Length > 3 && 0 == origReleaseYear.Length)
             {
                 // Original release date valued for ID3v2.3 (possibly a migration from ID3v2.4 to ID3v2.3)
                 map[Field.ORIG_RELEASE_YEAR] = new LiteFieldInfo(origReleaseDate[..4]);
@@ -1561,7 +1556,7 @@ namespace ATL.AudioData.IO
 
 
             IDictionary<string, Field> mapping = frameMapping_v24;
-            if (3 == Settings.ID3v2_tagSubVersion) mapping = frameMapping_v23;
+            if (3 == parameters.ID3v2_tagSubVersion) mapping = frameMapping_v23;
             // Keep these in memory to prevent setting them twice using AdditionalFields
             var writtenFieldCodes = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
 
@@ -1576,8 +1571,8 @@ namespace ATL.AudioData.IO
                     if (frameType != mapping[s]) continue;
                     if (s.Equals("CTOC")) continue; // CTOC (table of contents) is handled by writeChapters
 
-                    string value = formatBeforeWriting(frameType, tag, stringMap);
-                    writeTextFrame(w, s, value, tagEncoding, language: map[frameType].Language);
+                    string value = formatBeforeWriting(frameType, tag, stringMap, parameters);
+                    writeTextFrame(w, s, value, tagEncoding, parameters, language: map[frameType].Language);
                     writtenFieldCodes.Add(s);
                     nbFrames++;
                     break;
@@ -1587,14 +1582,14 @@ namespace ATL.AudioData.IO
             // Chapters
             if (tag.Chapters != null && tag.Chapters.Count > 0)
             {
-                nbFrames += writeChapters(w, tag, tagEncoding);
+                nbFrames += writeChapters(w, tag, tagEncoding, parameters);
             }
 
             // Lyrics
             if (tag.Lyrics != null)
             {
                 foreach (LyricsInfo lyricsInfo in tag.Lyrics)
-                    nbFrames += writeLyrics(w, lyricsInfo, tagEncoding);
+                    nbFrames += writeLyrics(w, lyricsInfo, tagEncoding, parameters);
             }
 
             // Other textual fields
@@ -1606,7 +1601,7 @@ namespace ATL.AudioData.IO
                     if (fieldCode.Equals(VorbisTag.VENDOR_METADATA_ID)) continue; // Specific mandatory field exclusive to VorbisComment
 
                     // We're writing with ID3v2.4 standard. Some standard frame codes have to be converted from ID3v2.2/3 to ID3v4
-                    if (4 == Settings.ID3v2_tagSubVersion)
+                    if (4 == parameters.ID3v2_tagSubVersion)
                     {
                         if (TAG_VERSION_2_2 == m_tagVersion)
                         {
@@ -1617,7 +1612,7 @@ namespace ATL.AudioData.IO
                             fieldCode = value;
                         }
                     }
-                    else if (3 == Settings.ID3v2_tagSubVersion)
+                    else if (3 == parameters.ID3v2_tagSubVersion)
                     {
                         if (TAG_VERSION_2_2 == m_tagVersion)
                         {
@@ -1629,18 +1624,18 @@ namespace ATL.AudioData.IO
                         }
                     }
 
-                    writeTextFrame(w, fieldCode, FormatBeforeWriting(fieldInfo.Value), tagEncoding, fieldInfo.Language, "", fieldInfo.MimeType, fieldInfo.FileName);
+                    writeTextFrame(w, fieldCode, FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates), tagEncoding, parameters, fieldInfo.Language, "", fieldInfo.MimeType, fieldInfo.FileName);
                     nbFrames++;
                 }
             }
 
             foreach (PictureInfo picInfo in tag.Pictures.Where(isPictureWritable))
             {
-                writePictureFrame(w, picInfo.PictureData, picInfo.MimeType, picInfo.PicType.Equals(PictureInfo.PIC_TYPE.Unsupported) ? (byte)picInfo.NativePicCode : EncodeID3v2PictureType(picInfo.PicType), picInfo.Description, tagEncoding);
+                writePictureFrame(w, picInfo.PictureData, picInfo.MimeType, picInfo.PicType.Equals(PictureInfo.PIC_TYPE.Unsupported) ? (byte)picInfo.NativePicCode : EncodeID3v2PictureType(picInfo.PicType), picInfo.Description, tagEncoding, parameters);
                 nbFrames++;
             }
 
-            if (4 == Settings.ID3v2_tagSubVersion && Settings.ID3v2_useExtendedHeaderRestrictions && nbFrames > tagHeader.TagFramesRestriction)
+            if (4 == parameters.ID3v2_tagSubVersion && parameters.ID3v2_useExtendedHeaderRestrictions && nbFrames > tagHeader.TagFramesRestriction)
             {
                 LogDelegator.GetLogDelegate()(Log.LV_WARNING, "Tag has too many frames (" + nbFrames + ") according to ID3v2 restrictions (" + tagHeader.TagFramesRestriction + ") !");
             }
@@ -1659,7 +1654,7 @@ namespace ATL.AudioData.IO
             w.Write(StreamUtils.EncodeBEInt16(flags));
         }
 
-        private int writeChapters(BinaryWriter writer, TagData tag, Encoding tagEncoding)
+        private int writeChapters(BinaryWriter writer, TagData tag, Encoding tagEncoding, Params parameters)
         {
             int result;
 
@@ -1667,19 +1662,26 @@ namespace ATL.AudioData.IO
             {
                 MemoryStream s = new MemoryStream((int)Size);
                 using BinaryWriter w = new BinaryWriter(s, tagEncoding);
-                result = writeChaptersInternal(writer, w, tag, tagEncoding, writer.BaseStream.Position);
+                result = writeChaptersInternal(writer, w, tag, tagEncoding, parameters, writer.BaseStream.Position);
                 s.Seek(0, SeekOrigin.Begin);
                 encodeUnsynchronizedStreamTo(s, writer);
             }
             else
             {
-                result = writeChaptersInternal(writer, writer, tag, tagEncoding, 0);
+                result = writeChaptersInternal(writer, writer, tag, tagEncoding, parameters, 0);
             }
 
             return result;
         }
 
-        private int writeChaptersInternal(BinaryWriter fileWriter, BinaryWriter frameWriter, TagData tag, Encoding tagEncoding, long frameOffset)
+        private int writeChaptersInternal(
+            BinaryWriter fileWriter,
+            BinaryWriter frameWriter,
+            TagData tag,
+            Encoding tagEncoding,
+            Params parameters,
+            long frameOffset
+            )
         {
             Random randomGenerator = null;
             long frameSizePos, frameDataPos, finalFramePos;
@@ -1688,7 +1690,7 @@ namespace ATL.AudioData.IO
 
             // Write a "flat" table of contents, if any CTOC is present in tag
             // NB : Hierarchical table of contents is not supported; see implementation notes in the header
-            if (Settings.ID3v2_alwaysWriteCTOCFrame && chapters.Count > 0)
+            if (parameters.ID3v2_alwaysWriteCTOCFrame && chapters.Count > 0)
             {
                 frameSizePos = frameWriter.BaseStream.Position + 4; // Frame size location to be rewritten in a few lines (NB : Always + 4 because all frame codes are 4 chars long)
                 writeFrameHeader(frameWriter, "CTOC", tagHeader.UsesUnsynchronisation);
@@ -1719,14 +1721,14 @@ namespace ATL.AudioData.IO
 
                 // CTOC description
                 if (Utils.ProtectValue(tag[Field.CHAPTERS_TOC_DESCRIPTION]).Length > 0)
-                    writeTextFrame(frameWriter, "TIT2", tag[Field.CHAPTERS_TOC_DESCRIPTION], tagEncoding, isInsideUnsynch: true);
+                    writeTextFrame(frameWriter, "TIT2", tag[Field.CHAPTERS_TOC_DESCRIPTION], tagEncoding, parameters, isInsideUnsynch: true);
 
                 // Go back to frame size location to write its actual size
                 finalFramePos = frameWriter.BaseStream.Position;
                 frameWriter.BaseStream.Seek(frameOffset + frameSizePos, SeekOrigin.Begin);
                 int size = (int)(finalFramePos - frameDataPos - frameOffset);
-                if (4 == Settings.ID3v2_tagSubVersion) fileWriter.Write(StreamUtils.EncodeSynchSafeInt32(size));
-                else if (3 == Settings.ID3v2_tagSubVersion) fileWriter.Write(StreamUtils.EncodeBEInt32(size));
+                if (4 == parameters.ID3v2_tagSubVersion) fileWriter.Write(StreamUtils.EncodeSynchSafeInt32(size));
+                else if (3 == parameters.ID3v2_tagSubVersion) fileWriter.Write(StreamUtils.EncodeBEInt32(size));
                 frameWriter.BaseStream.Seek(finalFramePos, SeekOrigin.Begin);
 
                 result++;
@@ -1775,27 +1777,27 @@ namespace ATL.AudioData.IO
                 if (!string.IsNullOrEmpty(chapter.Title))
                 {
                     // NB : FFmpeg uses Latin-1
-                    writeTextFrame(frameWriter, "TIT2", chapter.Title, tagEncoding, isInsideUnsynch: true);
+                    writeTextFrame(frameWriter, "TIT2", chapter.Title, tagEncoding, parameters, isInsideUnsynch: true);
                 }
                 if (!string.IsNullOrEmpty(chapter.Subtitle))
                 {
-                    writeTextFrame(frameWriter, "TIT3", chapter.Subtitle, tagEncoding, isInsideUnsynch: true);
+                    writeTextFrame(frameWriter, "TIT3", chapter.Subtitle, tagEncoding, parameters, isInsideUnsynch: true);
                 }
                 if (chapter.Url != null)
                 {
-                    writeTextFrame(frameWriter, "WXXX", chapter.Url.ToString(), tagEncoding, isInsideUnsynch: true);
+                    writeTextFrame(frameWriter, "WXXX", chapter.Url.ToString(), tagEncoding, parameters, isInsideUnsynch: true);
                 }
                 if (chapter.Picture != null && chapter.Picture.PictureData != null && chapter.Picture.PictureData.Length > 0)
                 {
-                    writePictureFrame(frameWriter, chapter.Picture.PictureData, chapter.Picture.MimeType, chapter.Picture.PicType.Equals(PictureInfo.PIC_TYPE.Unsupported) ? (byte)chapter.Picture.NativePicCode : EncodeID3v2PictureType(chapter.Picture.PicType), chapter.Picture.Description, tagEncoding, true);
+                    writePictureFrame(frameWriter, chapter.Picture.PictureData, chapter.Picture.MimeType, chapter.Picture.PicType.Equals(PictureInfo.PIC_TYPE.Unsupported) ? (byte)chapter.Picture.NativePicCode : EncodeID3v2PictureType(chapter.Picture.PicType), chapter.Picture.Description, tagEncoding, parameters, true);
                 }
 
                 // Go back to frame size location to write its actual size
                 finalFramePos = frameWriter.BaseStream.Position;
                 frameWriter.BaseStream.Seek(frameOffset + frameSizePos, SeekOrigin.Begin);
                 int size = (int)(finalFramePos - frameDataPos - frameOffset);
-                if (4 == Settings.ID3v2_tagSubVersion) fileWriter.Write(StreamUtils.EncodeSynchSafeInt32(size));
-                else if (3 == Settings.ID3v2_tagSubVersion) fileWriter.Write(StreamUtils.EncodeBEInt32(size));
+                if (4 == parameters.ID3v2_tagSubVersion) fileWriter.Write(StreamUtils.EncodeSynchSafeInt32(size));
+                else if (3 == parameters.ID3v2_tagSubVersion) fileWriter.Write(StreamUtils.EncodeBEInt32(size));
                 frameWriter.BaseStream.Seek(finalFramePos, SeekOrigin.Begin);
             }
 
@@ -1803,7 +1805,7 @@ namespace ATL.AudioData.IO
             return result;
         }
 
-        private int writeLyrics(BinaryWriter writer, LyricsInfo lyrics, Encoding tagEncoding)
+        private int writeLyrics(BinaryWriter writer, LyricsInfo lyrics, Encoding tagEncoding, Params parameters)
         {
             int result = 0;
 
@@ -1813,19 +1815,19 @@ namespace ATL.AudioData.IO
 
             if (unsynchData != null)
             {
-                writeTextFrame(writer, "USLT", unsynchData, tagEncoding, lyrics.LanguageCode, lyrics.Description);
+                writeTextFrame(writer, "USLT", unsynchData, tagEncoding, parameters, lyrics.LanguageCode, lyrics.Description);
                 result++;
             }
             else if (lyrics.SynchronizedLyrics != null && lyrics.SynchronizedLyrics.Count > 0)
             {
-                writeSynchedLyrics(writer, lyrics, tagEncoding);
+                writeSynchedLyrics(writer, lyrics, tagEncoding, parameters.ID3v2_tagSubVersion);
                 result++;
             }
 
             return result;
         }
 
-        private void writeSynchedLyrics(BinaryWriter w, LyricsInfo lyrics, Encoding tagEncoding)
+        private void writeSynchedLyrics(BinaryWriter w, LyricsInfo lyrics, Encoding tagEncoding, int tagSubVersion)
         {
             var frameSizePos = w.BaseStream.Position + 4; // Frame size location to be rewritten in a few lines (NB : Always + 4 because all frame codes are 4 chars long)
             writeFrameHeader(w, "SYLT", tagHeader.UsesUnsynchronisation);
@@ -1861,8 +1863,8 @@ namespace ATL.AudioData.IO
             var finalFramePos = w.BaseStream.Position;
             w.BaseStream.Seek(frameSizePos, SeekOrigin.Begin);
             int size = (int)(finalFramePos - frameDataPos);
-            if (4 == Settings.ID3v2_tagSubVersion) w.Write(StreamUtils.EncodeSynchSafeInt32(size));
-            else if (3 == Settings.ID3v2_tagSubVersion) w.Write(StreamUtils.EncodeBEInt32(size));
+            if (4 == tagSubVersion) w.Write(StreamUtils.EncodeSynchSafeInt32(size));
+            else if (3 == tagSubVersion) w.Write(StreamUtils.EncodeBEInt32(size));
             w.BaseStream.Seek(finalFramePos, SeekOrigin.Begin);
         }
 
@@ -1871,6 +1873,7 @@ namespace ATL.AudioData.IO
             string frameCode,
             string value,
             Encoding tagEncoding,
+            Params parameters,
             string language = "",
             string description = "",
             string mimeType = "",
@@ -1886,7 +1889,7 @@ namespace ATL.AudioData.IO
             bool writeNullTermination = true; // Required by specs; see paragraph 4, concerning $03 encoding
 
             ICollection<string> standardFrames = standardFrames_v24;
-            if (3 == Settings.ID3v2_tagSubVersion) standardFrames = standardFrames_v23;
+            if (3 == parameters.ID3v2_tagSubVersion) standardFrames = standardFrames_v23;
 
             BinaryWriter w;
             MemoryStream s = null;
@@ -1903,7 +1906,7 @@ namespace ATL.AudioData.IO
                 frameOffset = 0;
             }
 
-            if (4 == Settings.ID3v2_tagSubVersion && Settings.ID3v2_useExtendedHeaderRestrictions && value.Length > tagHeader.TextFieldSizeRestriction)
+            if (4 == parameters.ID3v2_tagSubVersion && parameters.ID3v2_useExtendedHeaderRestrictions && value.Length > tagHeader.TextFieldSizeRestriction)
             {
                 LogDelegator.GetLogDelegate()(Log.LV_INFO, frameCode + " field value (" + value + ") is longer than authorized by ID3v2 restrictions; reducing to " + tagHeader.TextFieldSizeRestriction + " characters");
 
@@ -1995,7 +1998,7 @@ namespace ATL.AudioData.IO
                 w.Write(getBomFromEncoding(tagEncoding));
                 w.Write(tagEncoding.GetBytes(actualFrameCode));
                 w.Write(getNullTerminatorFromEncoding(tagEncoding));
-                value = value.Replace(Settings.DisplayValueSeparator, '\0');
+                value = value.Replace(parameters.DisplayValueSeparator, '\0');
 
                 writeTextEncoding = false;
                 writeNullTermination = true; // Seems to be the de facto standard; however, it isn't written like that in the specs
@@ -2053,18 +2056,18 @@ namespace ATL.AudioData.IO
                 writeTextEncoding = false;
                 writeNullTermination = true;
             }
-            else if (value.Contains(Settings.DisplayValueSeparator + ""))
+            else if (value.Contains(parameters.DisplayValueSeparator + ""))
             {
-                if (isGenreField(frameCode, Settings.ID3v2_tagSubVersion)) // Genre
+                if (isGenreField(frameCode, parameters.ID3v2_tagSubVersion)) // Genre
                 {
                     // Separating values with \0 is actually specific to ID3v2.4 but seems to have become the de facto standard
                     // If something ever goes wrong with multiples values in ID3v2.3, remember their spec separates values with ()'s
-                    value = value.Replace(Settings.DisplayValueSeparator, '\0');
+                    value = value.Replace(parameters.DisplayValueSeparator, '\0');
                 }
                 else if (frameCode.StartsWith("IPL")) // // Involved People frame for ID3v2.2-2.3 (IPL/IPLS)
                 {
                     // Value separator is a \0 and every value has a BOM
-                    string[] parts = value.Split(Settings.DisplayValueSeparator, StringSplitOptions.RemoveEmptyEntries);
+                    string[] parts = value.Split(parameters.DisplayValueSeparator, StringSplitOptions.RemoveEmptyEntries);
                     string bomAsStr = tagEncoding.GetString(getBomFromEncoding(tagEncoding));
                     if (bomAsStr.Length > 0)
                     {
@@ -2074,13 +2077,13 @@ namespace ATL.AudioData.IO
                 }
                 else if (frameCode.StartsWith('T')) // Text information frame
                 {
-                    if (4 == Settings.ID3v2_tagSubVersion) // All text information frames may contain multiple values on ID3v2.4
+                    if (4 == parameters.ID3v2_tagSubVersion) // All text information frames may contain multiple values on ID3v2.4
                     {
-                        value = value.Replace(Settings.DisplayValueSeparator, VALUE_SEPARATOR_24);
+                        value = value.Replace(parameters.DisplayValueSeparator, VALUE_SEPARATOR_24);
                     }
                     else if (multipleValuev23Fields.Contains(frameCode)) // Only specific text information frames may contain multiple values on ID3v2.2-3
                     {
-                        value = value.Replace(Settings.DisplayValueSeparator, VALUE_SEPARATOR_22);
+                        value = value.Replace(parameters.DisplayValueSeparator, VALUE_SEPARATOR_22);
                     }
                 }
             }
@@ -2106,19 +2109,19 @@ namespace ATL.AudioData.IO
             var finalFramePos = writer.BaseStream.Position;
             writer.BaseStream.Seek(frameOffset + frameSizePos, SeekOrigin.Begin);
             int size = (int)(finalFramePos - frameDataPos - frameOffset);
-            if (4 == Settings.ID3v2_tagSubVersion) writer.Write(StreamUtils.EncodeSynchSafeInt32(size));
-            else if (3 == Settings.ID3v2_tagSubVersion) writer.Write(StreamUtils.EncodeBEInt32(size));
+            if (4 == parameters.ID3v2_tagSubVersion) writer.Write(StreamUtils.EncodeSynchSafeInt32(size));
+            else if (3 == parameters.ID3v2_tagSubVersion) writer.Write(StreamUtils.EncodeBEInt32(size));
             writer.BaseStream.Seek(finalFramePos, SeekOrigin.Begin);
         }
 
-        private void writePictureFrame(BinaryWriter writer, byte[] pictureData, string mimeType, byte pictureTypeCode, string picDescription, Encoding tagEncoding, bool isInsideUnsynch = false)
+        private void writePictureFrame(BinaryWriter writer, byte[] pictureData, string mimeType, byte pictureTypeCode, string picDescription, Encoding tagEncoding, Params parameters, bool isInsideUnsynch = false)
         {
             // Binary tag writing management
             long frameOffset;
             long dataSizePos = 0;
             // Data length indicator (specific to ID3v2.4)
-            bool useDataSize = 4 == Settings.ID3v2_tagSubVersion && Settings.ID3v2_writePictureDataLengthIndicator;
-            Encoding usedTagEncoding = Settings.ID3v2_forceAPICEncodingToLatin1 ? Utils.Latin1Encoding : tagEncoding;
+            bool useDataSize = 4 == parameters.ID3v2_tagSubVersion && parameters.ID3v2_writePictureDataLengthIndicator;
+            Encoding usedTagEncoding = parameters.ID3v2_forceAPICEncodingToLatin1 ? Utils.Latin1Encoding : tagEncoding;
 
             // Unsynchronization management
             BinaryWriter w;
@@ -2152,7 +2155,7 @@ namespace ATL.AudioData.IO
             w.Write(encodeID3v2CharEncoding(usedTagEncoding));
 
             // Application of ID3v2 extended header restrictions
-            if (4 == Settings.ID3v2_tagSubVersion && Settings.ID3v2_useExtendedHeaderRestrictions)
+            if (4 == parameters.ID3v2_tagSubVersion && parameters.ID3v2_useExtendedHeaderRestrictions)
             {
                 // Force JPEG if encoding restriction is enabled and mime-type is not among authorized types
                 // TODO : make target format customizable (JPEG or PNG)
@@ -2208,8 +2211,8 @@ namespace ATL.AudioData.IO
 
             writer.BaseStream.Seek(frameSizePos + frameOffset, SeekOrigin.Begin);
             int size = (int)(finalFramePos - frameDataPos - frameOffset);
-            if (4 == Settings.ID3v2_tagSubVersion) writer.Write(StreamUtils.EncodeSynchSafeInt32(size));
-            else if (3 == Settings.ID3v2_tagSubVersion) writer.Write(StreamUtils.EncodeBEInt32(size));
+            if (4 == parameters.ID3v2_tagSubVersion) writer.Write(StreamUtils.EncodeSynchSafeInt32(size));
+            else if (3 == parameters.ID3v2_tagSubVersion) writer.Write(StreamUtils.EncodeBEInt32(size));
 
             if (useDataSize) // ID3v2.4 only
             {

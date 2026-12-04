@@ -10,37 +10,37 @@ namespace ATL.AudioData.IO
     {
         public const string CHUNK_SAMPLE = "smpl";
 
-        public static void FromStream(Stream source, MetaDataIO meta, ReadTagParams readTagParams)
+        public static void FromStream(Stream source, MetaDataIO meta, ReadTagParams readParams)
         {
             byte[] data = new byte[256];
 
             // Manufacturer
-            WavHelper.ReadInt32(source, meta, "sample.manufacturer", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.ReadInt32(source, meta, "sample.manufacturer", data, readParams.ReadAllMetaFrames);
 
             // Product
-            WavHelper.ReadInt32(source, meta, "sample.product", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.ReadInt32(source, meta, "sample.product", data, readParams.ReadAllMetaFrames);
 
             // Period
-            WavHelper.ReadInt32(source, meta, "sample.period", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.ReadInt32(source, meta, "sample.period", data, readParams.ReadAllMetaFrames);
 
             // MIDI unity note
-            WavHelper.ReadInt32(source, meta, "sample.MIDIUnityNote", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.ReadInt32(source, meta, "sample.MIDIUnityNote", data, readParams.ReadAllMetaFrames);
 
             // MIDI pitch fraction
-            WavHelper.ReadInt32(source, meta, "sample.MIDIPitchFraction", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.ReadInt32(source, meta, "sample.MIDIPitchFraction", data, readParams.ReadAllMetaFrames);
 
             // SMPTE format
-            WavHelper.ReadInt32(source, meta, "sample.SMPTEFormat", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.ReadInt32(source, meta, "sample.SMPTEFormat", data, readParams.ReadAllMetaFrames);
 
             // SMPTE offsets
             if (source.Read(data, 0, 4) < 4) return;
-            meta.SetMetaField("sample.SMPTEOffset.Hours", ((sbyte)data[0]).ToString(), readTagParams.ReadAllMetaFrames);
-            meta.SetMetaField("sample.SMPTEOffset.Minutes", data[1].ToString(), readTagParams.ReadAllMetaFrames);
-            meta.SetMetaField("sample.SMPTEOffset.Seconds", data[2].ToString(), readTagParams.ReadAllMetaFrames);
-            meta.SetMetaField("sample.SMPTEOffset.Frames", data[3].ToString(), readTagParams.ReadAllMetaFrames);
+            meta.SetMetaField("sample.SMPTEOffset.Hours", ((sbyte)data[0]).ToString(), readParams.ReadAllMetaFrames);
+            meta.SetMetaField("sample.SMPTEOffset.Minutes", data[1].ToString(), readParams.ReadAllMetaFrames);
+            meta.SetMetaField("sample.SMPTEOffset.Seconds", data[2].ToString(), readParams.ReadAllMetaFrames);
+            meta.SetMetaField("sample.SMPTEOffset.Frames", data[3].ToString(), readParams.ReadAllMetaFrames);
 
             // Num sample loops
-            int numSampleLoops = WavHelper.ReadInt32(source, meta, "sample.NumSampleLoops", data, readTagParams.ReadAllMetaFrames);
+            int numSampleLoops = WavHelper.ReadInt32(source, meta, "sample.NumSampleLoops", data, readParams.ReadAllMetaFrames);
 
             // Sample loops size (not useful here)
             source.Seek(4, SeekOrigin.Current);
@@ -48,22 +48,22 @@ namespace ATL.AudioData.IO
             for (int i = 0; i < numSampleLoops; i++)
             {
                 // Cue point ID
-                WavHelper.ReadInt32(source, meta, $"sample.SampleLoop[{i}].CuePointId", data, readTagParams.ReadAllMetaFrames);
+                WavHelper.ReadInt32(source, meta, $"sample.SampleLoop[{i}].CuePointId", data, readParams.ReadAllMetaFrames);
 
                 // Type
-                WavHelper.ReadInt32(source, meta, $"sample.SampleLoop[{i}].Type", data, readTagParams.ReadAllMetaFrames);
+                WavHelper.ReadInt32(source, meta, $"sample.SampleLoop[{i}].Type", data, readParams.ReadAllMetaFrames);
 
                 // Start
-                WavHelper.ReadInt32(source, meta, $"sample.SampleLoop[{i}].Start", data, readTagParams.ReadAllMetaFrames);
+                WavHelper.ReadInt32(source, meta, $"sample.SampleLoop[{i}].Start", data, readParams.ReadAllMetaFrames);
 
                 // End
-                WavHelper.ReadInt32(source, meta, $"sample.SampleLoop[{i}].End", data, readTagParams.ReadAllMetaFrames);
+                WavHelper.ReadInt32(source, meta, $"sample.SampleLoop[{i}].End", data, readParams.ReadAllMetaFrames);
 
                 // Fraction
-                WavHelper.ReadInt32(source, meta, $"sample.SampleLoop[{i}].Fraction", data, readTagParams.ReadAllMetaFrames);
+                WavHelper.ReadInt32(source, meta, $"sample.SampleLoop[{i}].Fraction", data, readParams.ReadAllMetaFrames);
 
                 // Play count
-                WavHelper.ReadInt32(source, meta, $"sample.SampleLoop[{i}].PlayCount", data, readTagParams.ReadAllMetaFrames);
+                WavHelper.ReadInt32(source, meta, $"sample.SampleLoop[{i}].PlayCount", data, readParams.ReadAllMetaFrames);
             }
         }
 

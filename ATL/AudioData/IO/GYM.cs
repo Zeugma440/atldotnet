@@ -118,13 +118,13 @@ namespace ATL.AudioData.IO
 
         // === PRIVATE METHODS ===
 
-        private bool readHeader(BufferedBinaryReader source, ReadTagParams readTagParams)
+        private bool readHeader(BufferedBinaryReader source, ReadTagParams readParams)
         {
             string str;
 
             if (IsValidHeader(source.ReadBytes(GYM_SIGNATURE.Length)))
             {
-                if (readTagParams.PrepareForWriting)
+                if (readParams.PrepareForWriting)
                 {
                     structureHelper.AddZone(source.Position, 416, CORE_SIGNATURE);
                 }
@@ -162,7 +162,7 @@ namespace ATL.AudioData.IO
             }
         }
 
-        private static uint calculateDuration(BufferedBinaryReader source, uint loopStart, uint nbLoops)
+        private static uint calculateDuration(BufferedBinaryReader source, uint loopStart, uint nbLoops, Params parameters)
         {
             long streamSize = source.Length;
             uint frameIndex = 0;
@@ -189,9 +189,9 @@ namespace ATL.AudioData.IO
             }
 
             uint result = nbTicks_all - nbTicks_loop + nbLoops * nbTicks_loop;
-            if (Settings.GYM_VGM_playbackRate > 0)
+            if (parameters.GYM_VGM_playbackRate > 0)
             {
-                result = (uint)Math.Round(result * (1.0 / Settings.GYM_VGM_playbackRate));
+                result = (uint)Math.Round(result * (1.0 / parameters.GYM_VGM_playbackRate));
             }
             else
             {
@@ -205,14 +205,14 @@ namespace ATL.AudioData.IO
 
         // === PUBLIC METHODS ===
 
-        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readParams)
         {
             sizeInfo = sizeNfo;
 
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             BufferedBinaryReader bufferedSource = new BufferedBinaryReader(source); // Optimize parsing speed
 
@@ -220,15 +220,15 @@ namespace ATL.AudioData.IO
 
             source.Seek(0, SeekOrigin.Begin);
 
-            if (!readHeader(bufferedSource, readTagParams)) return IMetaDataIO.ReadStatus.KO;
+            if (!readHeader(bufferedSource, readParams)) return IMetaDataIO.ReadStatus.KO;
 
-            Duration = calculateDuration(bufferedSource, m_loopStart, LOOP_COUNT_DEFAULT) * 1000.0;
+            Duration = calculateDuration(bufferedSource, m_loopStart, LOOP_COUNT_DEFAULT, readParams.Params) * 1000.0;
             BitRate = (sizeInfo.FileSize - GYM_HEADER_SIZE) * 8 / Duration; // TODO - use unpacked size if applicable, and not raw file size
 
             return IMetaDataIO.ReadStatus.OK;
         }
 
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             StreamUtils.WriteBytes(s, Utils.BuildStrictLengthStringBytes(tag[Field.TITLE], 32, 0, Encoding.UTF8));
             StreamUtils.WriteBytes(s, Utils.BuildStrictLengthStringBytes(tag[Field.ALBUM], 32, 0, Encoding.UTF8));

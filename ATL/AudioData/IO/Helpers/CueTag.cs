@@ -20,34 +20,34 @@ namespace ATL.AudioData.IO
         /// </summary>
         /// <param name="source">Stream to read data from</param>
         /// <param name="meta">Metadata I/O to copy metadata to</param>
-        /// <param name="readTagParams">Read parameters to use</param>
-        public static void FromStream(Stream source, MetaDataIO meta, ReadTagParams readTagParams)
+        /// <param name="readParams">Read parameters to use</param>
+        public static void FromStream(Stream source, MetaDataIO meta, ReadTagParams readParams)
         {
             byte[] data = new byte[256];
 
             // Num cue points
-            int numCuePoints = WavHelper.ReadInt32(source, meta, "cue.NumCuePoints", data, readTagParams.ReadAllMetaFrames);
+            int numCuePoints = WavHelper.ReadInt32(source, meta, "cue.NumCuePoints", data, readParams.ReadAllMetaFrames);
 
             for (int i = 0; i < numCuePoints; i++)
             {
                 // Cue point ID
-                WavHelper.ReadInt32(source, meta, $"cue.CuePoints[{i}].CuePointId", data, readTagParams.ReadAllMetaFrames);
+                WavHelper.ReadInt32(source, meta, $"cue.CuePoints[{i}].CuePointId", data, readParams.ReadAllMetaFrames);
 
                 // Play order position
-                WavHelper.ReadInt32(source, meta, $"cue.CuePoints[{i}].Position", data, readTagParams.ReadAllMetaFrames);
+                WavHelper.ReadInt32(source, meta, $"cue.CuePoints[{i}].Position", data, readParams.ReadAllMetaFrames);
 
                 // RIFF ID of corresponding data chunk
                 if (source.Read(data, 0, 4) < 4) return;
-                meta.SetMetaField($"cue.CuePoints[{i}].DataChunkId", Utils.Latin1Encoding.GetString(data, 0, 4), readTagParams.ReadAllMetaFrames);
+                meta.SetMetaField($"cue.CuePoints[{i}].DataChunkId", Utils.Latin1Encoding.GetString(data, 0, 4), readParams.ReadAllMetaFrames);
 
                 // Byte Offset of Data Chunk
-                WavHelper.ReadInt32(source, meta, $"cue.CuePoints[{i}].ChunkStart", data, readTagParams.ReadAllMetaFrames);
+                WavHelper.ReadInt32(source, meta, $"cue.CuePoints[{i}].ChunkStart", data, readParams.ReadAllMetaFrames);
 
                 // Byte Offset to sample of First Channel
-                WavHelper.ReadInt32(source, meta, $"cue.CuePoints[{i}].BlockStart", data, readTagParams.ReadAllMetaFrames);
+                WavHelper.ReadInt32(source, meta, $"cue.CuePoints[{i}].BlockStart", data, readParams.ReadAllMetaFrames);
 
                 // Byte Offset to sample byte of First Channel
-                WavHelper.ReadInt32(source, meta, $"cue.CuePoints[{i}].SampleOffset", data, readTagParams.ReadAllMetaFrames);
+                WavHelper.ReadInt32(source, meta, $"cue.CuePoints[{i}].SampleOffset", data, readParams.ReadAllMetaFrames);
             }
         }
 

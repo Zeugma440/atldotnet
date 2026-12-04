@@ -238,7 +238,7 @@ namespace ATL.AudioData.IO
             return encoding.GetString(data, 0, data.Length - (hasEOL ? 1 : 0)).Trim(); // -1 because we don't want to include LINE_FEED in the result
         }
 
-        private bool readTag(Stream source, ref PSFTag tag, ReadTagParams readTagParams)
+        private bool readTag(Stream source, ref PSFTag tag, ReadTagParams readParams)
         {
             long initialPosition = source.Position;
             Encoding encoding = Utils.Latin1Encoding;
@@ -279,7 +279,7 @@ namespace ATL.AudioData.IO
                         }
                         else
                         {
-                            SetMetaField(lastKey, lastValue, readTagParams.ReadAllMetaFrames);
+                            SetMetaField(lastKey, lastValue, readParams.ReadAllMetaFrames);
                             lastValue = valueStr;
                         }
                         lastKey = keyStr;
@@ -287,13 +287,13 @@ namespace ATL.AudioData.IO
 
                     s = readPSFLine(source, encoding);
                 } // Metadata lines
-                SetMetaField(lastKey, lastValue, readTagParams.ReadAllMetaFrames);
+                SetMetaField(lastKey, lastValue, readParams.ReadAllMetaFrames);
 
                 // PSF files without any 'length' tag take default duration, regardless of 'fade' value
                 if (!lengthFieldFound) Duration = PSF_DEFAULT_DURATION;
 
                 tag.size = (int)(source.Position - initialPosition);
-                if (readTagParams.PrepareForWriting)
+                if (readParams.PrepareForWriting)
                 {
                     structureHelper.AddZone(initialPosition, tag.size);
                 }
@@ -362,14 +362,14 @@ namespace ATL.AudioData.IO
 
         // === PUBLIC METHODS ===
 
-        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readParams)
         {
             this.sizeInfo = sizeNfo;
 
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             PSFHeader header = new PSFHeader();
             PSFTag tag = new PSFTag();
@@ -386,7 +386,7 @@ namespace ATL.AudioData.IO
             {
                 source.Seek(4 + header.CompressedProgramLength + header.ReservedAreaLength, SeekOrigin.Current);
 
-                if (!readTag(source, ref tag, readTagParams)) throw new InvalidDataException("Not a PSF tag");
+                if (!readTag(source, ref tag, readParams)) throw new InvalidDataException("Not a PSF tag");
             }
 
             AudioDataSize = sizeInfo.FileSize - tag.size;
@@ -397,13 +397,13 @@ namespace ATL.AudioData.IO
             return IMetaDataIO.ReadStatus.OK;
         }
 
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             using BinaryWriter w = new BinaryWriter(s, Encoding.UTF8, true);
-            return write(tag, w);
+            return write(tag, w, writeParams.Params);
         }
 
-        private int write(TagData tag, BinaryWriter w)
+        private int write(TagData tag, BinaryWriter w, Params parameters)
         {
             int result = 0;
             // Keep these in memory to prevent setting them twice using AdditionalFields
@@ -442,7 +442,7 @@ namespace ATL.AudioData.IO
                     && !writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpper())
                     )
                 {
-                    writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value));
+                    writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates));
                     result++;
                 }
             }

@@ -47,7 +47,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Remove the ID3v2 tag
-            Assert.IsTrue(theFile.RemoveTagFromFile(MetaDataIOFactory.TagType.ID3V2));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.RemoveTagFromFile(MetaDataIOFactory.TagType.ID3V2, parameters));
 
             // Check if the 'id3 ' chunk has been removed
             using (FileStream s = new FileStream(testFileLocation, FileMode.Open))
@@ -74,7 +75,7 @@ namespace ATL.test.IO.MetaData
             // Source : file illegally tagged with ID3v2 tag (slapped at offset 0 instead of being embedded with an 'id3 ' chunk)
             string testFileLocation = TestUtils.CopyAsTempTestFile("WAV/illegal_id3v2.wav");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-            Assert.IsTrue(theFile.ReadFromFile());
+            Assert.IsTrue(theFile.ReadFromFile(new Params()));
 
             Assert.IsNotNull(theFile.getMeta(MetaDataIOFactory.TagType.ID3V2));
             var meta = theFile.getMeta(MetaDataIOFactory.TagType.ID3V2);
@@ -95,18 +96,20 @@ namespace ATL.test.IO.MetaData
             // Source : file illegally tagged with ID3v2 tag (slapped at offset 0 instead of being embedded with an 'id3 ' chunk)
             string testFileLocation = TestUtils.CopyAsTempTestFile("WAV/illegal_id3v2.wav");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-            Assert.IsTrue(theFile.ReadFromFile());
+
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             var tag = new TagHolder();
             tag.Title = "blah";
-            Assert.IsTrue(theFile.UpdateTagInFile(tag.tagData, MetaDataIOFactory.TagType.ID3V2));
+            Assert.IsTrue(theFile.UpdateTagInFile(tag.tagData, MetaDataIOFactory.TagType.ID3V2, parameters));
 
             using (FileStream s = new FileStream(testFileLocation, FileMode.Open))
             using (BinaryReader r = new BinaryReader(s))
             {
                 // Check if the leading tag has been removed
                 var lead = Utils.Latin1Encoding.GetString(r.ReadBytes(4));
-                Assert.AreEqual("RIFF",lead);
+                Assert.AreEqual("RIFF", lead);
 
                 // Check if an "id3 " chunk has been added that contains the target title
                 Assert.IsTrue(StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("id3 ")));
@@ -126,9 +129,11 @@ namespace ATL.test.IO.MetaData
             string location = TestUtils.GetResourceLocationRoot() + "WAV/illegal_id3v2.wav";
             string testFileLocation = TestUtils.CopyAsTempTestFile("WAV/illegal_id3v2.wav");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-            Assert.IsTrue(theFile.ReadFromFile());
 
-            Assert.IsTrue(theFile.RemoveTagFromFile(MetaDataIOFactory.TagType.ID3V2));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
+
+            Assert.IsTrue(theFile.RemoveTagFromFile(MetaDataIOFactory.TagType.ID3V2, parameters));
 
             // Check if illegal tagging has been removed
             FileInfo originalFileInfo = new FileInfo(location);

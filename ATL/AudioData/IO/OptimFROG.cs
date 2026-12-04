@@ -161,7 +161,7 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
 
-        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams)
         {
             bool result = false;
             this.sizeInfo = sizeNfo;

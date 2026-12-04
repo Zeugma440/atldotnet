@@ -161,12 +161,13 @@ namespace ATL
         /// NB : This obviously only works for files that actually start with a BOM
         /// </summary>
         /// <param name="file">FileStream to read from</param>
+        /// <param name="fallbackEncoding">Encoding to use when detection fails</param>
         /// <returns>Detected encoding; system Default if detection failed</returns>
-        public static Encoding GetEncodingFromFileBOM(FileStream file)
+        public static Encoding GetEncodingFromFileBOM(FileStream file, Encoding fallbackEncoding)
         {
             Encoding result;
             Span<byte> bom = stackalloc byte[4]; // Get the byte-order mark, if there is one
-            if (file.Read(bom) < 4) return Settings.DefaultTextEncoding;
+            if (file.Read(bom) < 4) return fallbackEncoding;
             if (bom[0] == 0xef && bom[1] == 0xbb && bom[2] == 0xbf) // utf-8
             {
                 result = Encoding.UTF8;
@@ -187,7 +188,7 @@ namespace ATL
             {
                 // There might be some cases where the Default encoding reads illegal characters
                 // e.g. "ß" encoded in Windows-1250 gives an illegal character when read with Chinese-simplified (gb2312)
-                result = Settings.DefaultTextEncoding;
+                result = fallbackEncoding;
             }
 
             // Now reposition the file cursor back to the start of the file

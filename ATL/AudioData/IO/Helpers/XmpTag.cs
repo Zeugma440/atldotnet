@@ -65,7 +65,7 @@ namespace ATL.AudioData.IO
         };
 
 
-        private static XmlArray createXmlArray()
+        private static XmlArray createXmlArray(Tuple<string, string>[] xmlCustomNamespaces)
         {
             var result = new XmlArray(
                 "x:xmpmeta",
@@ -78,10 +78,10 @@ namespace ATL.AudioData.IO
                 _ => false
             );
             result.setStructuralAttributes(ATTRIBUTES);
-            if (Settings.XML_CustomNamespaces.Length > 0)
+            if (xmlCustomNamespaces.Length > 0)
             {
                 var customNs = new Dictionary<string, string>(DEFAULT_NAMESPACES);
-                foreach (var kvp in Settings.XML_CustomNamespaces) customNs[kvp.Item1] = kvp.Item2;
+                foreach (var kvp in xmlCustomNamespaces) customNs[kvp.Item1] = kvp.Item2;
                 result.setDefaultNamespaces(customNs);
             } else result.setDefaultNamespaces(DEFAULT_NAMESPACES);
             result.setNamespaceAnchors(NAMESPACE_ANCHORS);
@@ -91,12 +91,12 @@ namespace ATL.AudioData.IO
         public static void FromStream(
             Stream source,
             MetaDataIO meta,
-            ReadTagParams readTagParams,
+            ReadTagParams readParams,
             IDictionary<string, string> customNamespaces,
             long chunkSize)
         {
-            XmlArray xmlArray = createXmlArray();
-            xmlArray.FromStream(source, meta, readTagParams, customNamespaces, chunkSize);
+            XmlArray xmlArray = createXmlArray(readParams.Params.XML_CustomNamespaces);
+            xmlArray.FromStream(source, meta, readParams, customNamespaces, chunkSize);
         }
 
         public static bool IsDataEligible(MetaDataHolder meta)
@@ -107,6 +107,7 @@ namespace ATL.AudioData.IO
         public static int ToStream(
             Stream w,
             MetaDataHolder meta,
+            Params parameters,
             IDictionary<string, string> customNamespaces = null,
             bool isLittleEndian = false,
             bool wavEmbed = false)
@@ -117,7 +118,7 @@ namespace ATL.AudioData.IO
             // Placeholder for chunk size that will be rewritten at the end of the method
             if (wavEmbed) w.Write(StreamUtils.EncodeInt32(0));
 
-            XmlArray xmlArray = createXmlArray();
+            XmlArray xmlArray = createXmlArray(parameters.XML_CustomNamespaces);
             int result = xmlArray.ToStream(w, meta, customNamespaces);
 
             if (!wavEmbed) return result;

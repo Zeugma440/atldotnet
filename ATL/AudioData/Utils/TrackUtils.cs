@@ -457,10 +457,11 @@ namespace ATL.AudioData
         /// <param name="initialPaddingSize">Initial size of the padding zone</param>
         /// <param name="initialTagSize">Initial size of the tag area</param>
         /// <param name="currentTagSize">Current size of the tag area</param>
+        /// <param name="parameters">Parameters governing read/write behaviour</param>
         /// <returns>New size to give to the padding area</returns>
-        public static long ComputePaddingSize(long initialPaddingOffset, long initialPaddingSize, long initialTagSize, long currentTagSize)
+        public static long ComputePaddingSize(long initialPaddingOffset, long initialPaddingSize, long initialTagSize, long currentTagSize, Params parameters)
         {
-            return ComputePaddingSize(initialPaddingOffset, initialPaddingSize, initialTagSize - currentTagSize);
+            return ComputePaddingSize(initialPaddingOffset, initialPaddingSize, initialTagSize - currentTagSize, parameters);
         }
 
         /// <summary>
@@ -472,15 +473,16 @@ namespace ATL.AudioData
         ///     lower than 0 => Metadata size has increased => Padding should decrease
         ///     higher than 0 => Metadata size has decreased => Padding should increase
         /// </param>
+        /// <param name="parameters">Parameters governing read/write behaviour</param>
         /// <returns>New size to give to the padding area</returns>
-        public static long ComputePaddingSize(long initialPaddingOffset, long initialPaddingSize, long deltaSize)
+        public static long ComputePaddingSize(long initialPaddingOffset, long initialPaddingSize, long deltaSize, Params parameters)
         {
-            long paddingSizeToWrite = Settings.AddNewPadding ? Settings.PaddingSize : 0;
+            long paddingSizeToWrite = parameters.AddNewPadding ? parameters.PaddingSize : 0;
             // Padding size is constrained by either its initial size or the max size defined in settings
             if (initialPaddingOffset <= -1) return paddingSizeToWrite;
             if (deltaSize <= 0) paddingSizeToWrite = Math.Max(0, initialPaddingSize + deltaSize);
-            else if (initialPaddingSize >= Settings.PaddingSize) paddingSizeToWrite = initialPaddingSize;
-            else paddingSizeToWrite = Math.Min(initialPaddingSize + deltaSize, Settings.PaddingSize);
+            else if (initialPaddingSize >= parameters.PaddingSize) paddingSizeToWrite = initialPaddingSize;
+            else paddingSizeToWrite = Math.Min(initialPaddingSize + deltaSize, parameters.PaddingSize);
             return paddingSizeToWrite;
         }
     }

@@ -193,7 +193,7 @@ namespace ATL.AudioData.IO
             return data.StartsWith(FILE_HEADER);
         }
 
-        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams)
         {
             ApeHeaderOld APE_OLD = new ApeHeaderOld();  // old header   <= 3.97
             ApeHeaderNew APE_NEW = new ApeHeaderNew();  // new header   >= 3.98

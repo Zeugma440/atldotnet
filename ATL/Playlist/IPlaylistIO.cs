@@ -59,6 +59,6 @@ namespace ATL.Playlist
         /// </summary>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        bool Save();
+        bool Save(Params? parameters = null);
     }
 }

@@ -16,20 +16,21 @@ namespace ATL.Playlist.IO
         /// Constructor
         /// </summary>
         /// <param name="filePath">Path of playlist file to load</param>
-        public M3UIO(string filePath) : base(filePath)
+        /// <param name="fallbackEncoding">Encoding to use when auto-detection fails</param>
+        public M3UIO(string filePath, Encoding fallbackEncoding) : base(filePath, fallbackEncoding)
         {
         }
 
-        private Encoding getEncoding(FileStream fs)
+        private static Encoding getEncoding(FileStream fs, string path, Encoding fallbackEncoding)
         {
-            if (System.IO.Path.GetExtension(Path).Equals(".m3u8", System.StringComparison.OrdinalIgnoreCase))
+            if (System.IO.Path.GetExtension(path).Equals(".m3u8", System.StringComparison.OrdinalIgnoreCase))
             {
                 return System.Text.Encoding.UTF8;
             }
             else
             {
                 long position = fs.Position;
-                Encoding result = StreamUtils.GetEncodingFromFileBOM(fs);
+                Encoding result = StreamUtils.GetEncodingFromFileBOM(fs, fallbackEncoding);
                 fs.Position = position;
                 return result;
             }
@@ -38,7 +39,7 @@ namespace ATL.Playlist.IO
         /// <inheritdoc/>
         protected override void load(FileStream fs, IList<FileLocation> locations, IList<Track> tracks)
         {
-            Encoding encoding = getEncoding(fs);
+            Encoding encoding = getEncoding(fs, Path, fallbackEncoding);
 
             using TextReader source = new StreamReader(fs, encoding);
             string title = "";
@@ -88,16 +89,16 @@ namespace ATL.Playlist.IO
         }
 
         /// <inheritdoc/>
-        protected override void save(FileStream fs, IList<Track> tracks)
+        protected override void save(FileStream fs, IList<Track> tracks, Params? parameters = null)
         {
-            Encoding encoding = getEncoding(fs);
+            Encoding encoding = getEncoding(fs, Path, fallbackEncoding);
 
             using TextWriter w = new StreamWriter(fs, encoding);
-            if (Settings.M3U_useExtendedFormat) w.WriteLine("#EXTM3U");
+            if (parameters != null && parameters.M3U_useExtendedFormat) w.WriteLine("#EXTM3U");
 
             foreach (Track t in tracks)
             {
-                if (Settings.M3U_useExtendedFormat)
+                if (parameters != null && parameters.M3U_useExtendedFormat)
                 {
                     w.Write("#EXTINF:");
                     if (t.Duration > 0) w.Write(t.Duration); else w.Write(-1);
@@ -107,11 +108,11 @@ namespace ATL.Playlist.IO
                     if (!string.IsNullOrEmpty(t.Title)) label += t.Title;
                     if (0 == label.Length) label = System.IO.Path.GetFileNameWithoutExtension(t.Path);
                     w.WriteLine(label);
-                    w.WriteLine(encodeLocation(t.Path)); // Can be rooted or not
+                    w.WriteLine(encodeLocation(t.Path, parameters?.PlaylistWriteAbsolutePath ?? false)); // Can be rooted or not
                 }
                 else
                 {
-                    w.WriteLine(encodeLocation(t.Path)); // Can be rooted or not
+                    w.WriteLine(encodeLocation(t.Path, parameters?.PlaylistWriteAbsolutePath ?? false)); // Can be rooted or not
                 }
             }
         }

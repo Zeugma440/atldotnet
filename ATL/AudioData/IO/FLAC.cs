@@ -147,16 +147,16 @@ namespace ATL.AudioData.IO
         }
 
         /// <inheritdoc/>
-        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readParams)
         {
             this.sizeInfo = sizeNfo;
 
-            return Read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return Read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
         // TODO : support for CUESHEET block
         /// <inheritdoc/>
-        public IMetaDataIO.ReadStatus Read(Stream source, ReadTagParams readTagParams)
+        public IMetaDataIO.ReadStatus Read(Stream source, ReadTagParams readParams)
         {
             var result = IMetaDataIO.ReadStatus.KO;
 
@@ -182,7 +182,7 @@ namespace ATL.AudioData.IO
                 {
                     blockIndex = 0;
                     vorbisTag.Clear();
-                    if (readTagParams.PrepareForWriting)
+                    if (readParams.PrepareForWriting)
                     {
                         if (null == zones) zones = new List<Zone>(); else zones.Clear();
                         blockEndOffset = source.Position;
@@ -203,12 +203,12 @@ namespace ATL.AudioData.IO
 
                         if (blockType == META_VORBIS_COMMENT) // Vorbis metadata
                         {
-                            if (readTagParams.PrepareForWriting) zones.Add(new Zone(blockType + "." + zones.Count, position - 4, 0, (int)blockLength + 4, Array.Empty<byte>(), true, blockType));
-                            vorbisTag.Read(source, readTagParams, position + blockLength);
+                            if (readParams.PrepareForWriting) zones.Add(new Zone(blockType + "." + zones.Count, position - 4, 0, (int)blockLength + 4, Array.Empty<byte>(), true, blockType));
+                            vorbisTag.Read(source, readParams, position + blockLength);
                         }
                         else if (blockType == META_PADDING && !paddingFound)  // Padding block (skip any other padding block)
                         {
-                            if (readTagParams.PrepareForWriting) zones.Add(new Zone(PADDING_ZONE_NAME, position - 4, 0, (int)blockLength + 4, Array.Empty<byte>(), true, blockType));
+                            if (readParams.PrepareForWriting) zones.Add(new Zone(PADDING_ZONE_NAME, position - 4, 0, (int)blockLength + 4, Array.Empty<byte>(), true, blockType));
                             initialPaddingSize = blockLength;
                             initialPaddingOffset = position;
                             paddingFound = true;
@@ -216,12 +216,12 @@ namespace ATL.AudioData.IO
                         }
                         else if (blockType == META_PICTURE) // Picture (NB: as per FLAC specs, pictures must be embedded at the FLAC level, not in the VorbisComment !)
                         {
-                            if (readTagParams.PrepareForWriting) zones.Add(new Zone(blockType + "." + zones.Count, position - 4, 0, (int)blockLength + 4, Array.Empty<byte>(), true, blockType));
-                            vorbisTag.ReadPicture(source, readTagParams);
+                            if (readParams.PrepareForWriting) zones.Add(new Zone(blockType + "." + zones.Count, position - 4, 0, (int)blockLength + 4, Array.Empty<byte>(), true, blockType));
+                            vorbisTag.ReadPicture(source, readParams);
                         }
                         else if (blockType != META_INVALID) // Unhandled block; needs to be zoned anyway to be able to manage the 'isLast' flag at write-time
                         {
-                            if (readTagParams.PrepareForWriting) zones.Add(new Zone(blockType + "." + zones.Count, position - 4, 0, (int)blockLength + 4, Array.Empty<byte>(), true, blockType));
+                            if (readParams.PrepareForWriting) zones.Add(new Zone(blockType + "." + zones.Count, position - 4, 0, (int)blockLength + 4, Array.Empty<byte>(), true, blockType));
                         }
 
                         if (blockType < 7)
@@ -237,7 +237,7 @@ namespace ATL.AudioData.IO
                     }
                     while (!isLast);
 
-                    if (readTagParams.PrepareForWriting)
+                    if (readParams.PrepareForWriting)
                     {
                         bool vorbisTagFound = false;
                         bool pictureFound = false;
@@ -253,7 +253,7 @@ namespace ATL.AudioData.IO
                             zones.Add(new Zone(META_VORBIS_COMMENT + "." + zones.Count, blockEndOffset, offsetPosition++, 0, Array.Empty<byte>(), true, META_VORBIS_COMMENT));
                         if (!pictureFound) zones.Add(new Zone(META_PICTURE + "." + zones.Count, blockEndOffset, offsetPosition++, 0, Array.Empty<byte>(), true, META_PICTURE));
                         // Padding must be the last block for it to correctly absorb size variations of the other blocks
-                        if (!paddingFound && Settings.AddNewPadding) zones.Add(new Zone(PADDING_ZONE_NAME, blockEndOffset, offsetPosition, 0, Array.Empty<byte>(), true, META_PADDING));
+                        if (!paddingFound && readParams.Params.AddNewPadding) zones.Add(new Zone(PADDING_ZONE_NAME, blockEndOffset, offsetPosition, 0, Array.Empty<byte>(), true, META_PADDING));
                     }
                 }
             }
@@ -272,22 +272,22 @@ namespace ATL.AudioData.IO
         [Zomp.SyncMethodGenerator.CreateSyncVersion]
         public async Task<bool> WriteAsync(Stream s, TagData tag, WriteTagParams args, ProgressToken<float> writeProgress = null)
         {
-            Tuple<bool, TagData> results = prepareWrite(s, tag);
+            Tuple<bool, TagData> results = prepareWrite(s, tag, args.Params);
 
             FileSurgeon surgeon = new FileSurgeon(null, null, MetaDataIOFactory.TagType.NATIVE, MetaDataIO.TO_BUILTIN, writeProgress);
-            await surgeon.RewriteZonesAsync(s, new FileSurgeon.WriteDelegate(write), zones, results.Item2, results.Item1);
+            await surgeon.RewriteZonesAsync(s, new FileSurgeon.WriteDelegate(write), zones, results.Item2, args.Params, results.Item1);
 
             postWrite(s);
 
             return true;
         }
 
-        private Tuple<bool, TagData> prepareWrite(Stream r, TagData tag)
+        private Tuple<bool, TagData> prepareWrite(Stream r, TagData tag, Params parameters)
         {
             // Read all the fields in the existing tag (including unsupported fields)
-            ReadTagParams readTagParams = new ReadTagParams(true, true);
-            readTagParams.PrepareForWriting = true;
-            bool tagExists = IMetaDataIO.ReadStatus.OK == Read(r, readTagParams);
+            ReadTagParams readParams = new ReadTagParams(parameters, true);
+            readParams.PrepareForWriting = true;
+            bool tagExists = IMetaDataIO.ReadStatus.OK == Read(r, readParams);
 
             // Save a snapshot of the initial embedded pictures for processing purposes
             existingPictureIndex = 0;
@@ -316,12 +316,12 @@ namespace ATL.AudioData.IO
             setIsLast(w);
         }
 
-        private WriteResult write(Stream s, TagData tag, Zone zone)
+        private WriteResult write(Stream s, TagData tag, Zone zone, Params parameters)
         {
             WriteResult result;
 
-            if (zone.Name.StartsWith(META_VORBIS_COMMENT + ".")) result = writeVorbisCommentBlock(s, tag, vorbisTag);
-            else if (zone.Name.Equals(PADDING_ZONE_NAME)) result = writePaddingBlock(s, tag.DataSizeDelta);
+            if (zone.Name.StartsWith(META_VORBIS_COMMENT + ".")) result = writeVorbisCommentBlock(s, tag, vorbisTag, parameters);
+            else if (zone.Name.Equals(PADDING_ZONE_NAME)) result = writePaddingBlock(s, tag.DataSizeDelta, parameters);
             else if (zone.Name.StartsWith(META_PICTURE + ".")) result = processPictureBlock(s, initialPictures, tag.Pictures, ref existingPictureIndex, ref targetPictureIndex);
             else // Unhandled field - write raw header without 'isLast' bit and let the rest as it is
             {
@@ -369,7 +369,7 @@ namespace ATL.AudioData.IO
             }
         }
 
-        public static WriteResult writeVorbisCommentBlock(Stream w, TagData tag, VorbisTag vorbisTag, bool isLastMetaBlock = false)
+        public static WriteResult writeVorbisCommentBlock(Stream w, TagData tag, VorbisTag vorbisTag, Params parameters, bool isLastMetaBlock = false)
         {
             byte toWrite = META_VORBIS_COMMENT;
             if (isLastMetaBlock) toWrite |= FLAG_LAST_METADATA_BLOCK;
@@ -378,7 +378,7 @@ namespace ATL.AudioData.IO
             w.Write(new byte[] { 0, 0, 0 }, 0, 3); // Placeholder for 24-bit integer that will be rewritten at the end of the method
 
             var dataPos = w.Position;
-            int writtenFields = vorbisTag.Write(w, tag, new WriteTagParams());
+            int writtenFields = vorbisTag.Write(w, tag, new WriteTagParams(parameters));
 
             var finalPos = w.Position;
             w.Seek(sizePos, SeekOrigin.Begin);
@@ -388,9 +388,9 @@ namespace ATL.AudioData.IO
             return new WriteResult(WriteMode.REPLACE, writtenFields);
         }
 
-        private WriteResult writePaddingBlock(Stream w, long cumulativeDelta, bool isLastMetaBlock = false)
+        private WriteResult writePaddingBlock(Stream w, long cumulativeDelta, Params parameters, bool isLastMetaBlock = false)
         {
-            long paddingSizeToWrite = TrackUtils.ComputePaddingSize(initialPaddingOffset, initialPaddingSize, -cumulativeDelta);
+            long paddingSizeToWrite = TrackUtils.ComputePaddingSize(initialPaddingOffset, initialPaddingSize, -cumulativeDelta, parameters);
             if (paddingSizeToWrite > 0)
             {
                 byte toWrite = META_PADDING;

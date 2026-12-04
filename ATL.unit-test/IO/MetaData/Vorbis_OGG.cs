@@ -1,5 +1,4 @@
 ﻿using ATL.AudioData;
-using System.Drawing;
 using Commons;
 using static ATL.PictureInfo;
 using ATL.AudioData.IO;
@@ -188,7 +187,7 @@ namespace ATL.test.IO.MetaData
                 testData.PublishingDate = DateTime.MinValue;
                 testData.EmbeddedPictures = new List<PictureInfo>();
                 testData.CatalogNumber = "";
-                tagIO_RW_VorbisOGG_Existing(location, 0);
+                tagIO_RW_VorbisOGG_Existing(location, 0, new Params());
             }
             finally
             {
@@ -261,7 +260,8 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed metadata-free
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsFalse(theFile.NativeTag.Exists);
@@ -285,9 +285,9 @@ namespace ATL.test.IO.MetaData
             theTag.CatalogNumber = "4984988";
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
-            Assert.IsTrue(theFile.ReadFromFile());
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -310,9 +310,9 @@ namespace ATL.test.IO.MetaData
 
 
             // Remove the tag and check that it has been indeed removed
-            Assert.IsTrue(theFile.RemoveTagFromFile(MetaDataIOFactory.TagType.NATIVE));
+            Assert.IsTrue(theFile.RemoveTagFromFile(MetaDataIOFactory.TagType.NATIVE, parameters));
 
-            Assert.IsTrue(theFile.ReadFromFile());
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsFalse(theFile.NativeTag.Exists);
@@ -352,39 +352,29 @@ namespace ATL.test.IO.MetaData
         [TestMethod]
         public void TagIO_RW_VorbisOGG_Existing_OnePager()
         {
-            ATL.Settings.AddNewPadding = true;
-            ATL.Settings.PaddingSize = 1978; // Padding size in OGG test files
-
-            try
+            Params parameters = new Params()
             {
-                tagIO_RW_VorbisOGG_Existing(notEmptyFile, 2);
-                //                test_RW_Existing(notEmptyFile, 2, true, true);
-            }
-            finally
-            {
-                ATL.Settings.AddNewPadding = false;
-                ATL.Settings.PaddingSize = 2048;
-            }
+                ReadAllMetaFrames = false,
+                AddNewPadding = true,
+                PaddingSize = 1978   // Padding size in OGG test files
+            };
+            tagIO_RW_VorbisOGG_Existing(notEmptyFile, 2, parameters);
+            //                test_RW_Existing(notEmptyFile, 2, true, true);
         }
 
         [TestMethod]
         public void TagIO_RW_VorbisOGG_Existing_MultiplePager()
         {
-            ATL.Settings.AddNewPadding = true;
-            ATL.Settings.PaddingSize = 1978; // Padding size in OGG test files
-
-            try
+            Params parameters = new Params()
             {
-                tagIO_RW_VorbisOGG_Existing("OGG/bigPicture.ogg", 3);
-            }
-            finally
-            {
-                ATL.Settings.AddNewPadding = false;
-                ATL.Settings.PaddingSize = 2048;
-            }
+                ReadAllMetaFrames = false,
+                AddNewPadding = true,
+                PaddingSize = 1978   // Padding size in OGG test files
+            };
+            tagIO_RW_VorbisOGG_Existing("OGG/bigPicture.ogg", 3, parameters);
         }
 
-        private void tagIO_RW_VorbisOGG_Existing(string fileName, int initialNbPictures, bool deleteTempFile = true)
+        private void tagIO_RW_VorbisOGG_Existing(string fileName, int initialNbPictures, Params parameters, bool deleteTempFile = true)
         {
             new ConsoleLogger();
 
@@ -394,7 +384,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Add a new supported field and a new supported picture
-            Assert.IsTrue(theFile.ReadFromFile());
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             TagHolder theTag = new TagHolder();
             theTag.Conductor = "John Jackman";
@@ -406,7 +396,7 @@ namespace ATL.test.IO.MetaData
 
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
             readExistingTagsOnFile(theFile, initialNbPictures + 1);
 
@@ -442,7 +432,7 @@ namespace ATL.test.IO.MetaData
             theTag.EmbeddedPictures = testPics;
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
             readExistingTagsOnFile(theFile, initialNbPictures);
 
@@ -493,23 +483,24 @@ namespace ATL.test.IO.MetaData
         [TestMethod]
         public void TagIO_RW_VorbisOGG_UpdateKeepTrackDiscZeroes()
         {
-            ATL.Settings.AddNewPadding = true;
-            try
+            StreamDelegate dlg = checkTrackDiscZeroes;
+            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new Params()
             {
-                StreamDelegate dlg = checkTrackDiscZeroes;
-                test_RW_UpdateTrackDiscZeroes(notEmptyFile, false, false, dlg);
-            }
-            finally
-            {
-                ATL.Settings.AddNewPadding = false;
-            }
+                AddNewPadding = true,
+                UseLeadingZeroes = false,
+                OverrideExistingLeadingZeroesFormat = false
+            });
         }
 
         [TestMethod]
         public void TagIO_RW_VorbisOGG_UpdateFormatTrackDiscZeroes()
         {
             StreamDelegate dlg = checkTrackDiscZeroes;
-            test_RW_UpdateTrackDiscZeroes(notEmptyFile, true, true, dlg);
+            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new Params()
+            {
+                UseLeadingZeroes = true,
+                OverrideExistingLeadingZeroesFormat = true
+            });
         }
 
         [TestMethod]
@@ -521,7 +512,8 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed tag-free
-            Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsFalse(theFile.NativeTag.Exists);
@@ -539,9 +531,10 @@ namespace ATL.test.IO.MetaData
             theTag.Pictures.Add(picInfo);
 
 
-            theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult();
+            theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult();
 
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            parameters.ReadAllMetaFrames = true;
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -592,9 +585,9 @@ namespace ATL.test.IO.MetaData
             theTag.Pictures.Add(picInfo);
 
             // Add the new tag and check that it has been indeed added with all the correct information
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -642,7 +635,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(ATL.AudioData.AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check if the two fields are indeed accessible
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Params parameters = new Params() { ReadAllMetaFrames = false };
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -748,9 +742,9 @@ namespace ATL.test.IO.MetaData
             expectedChaps.Add(ch.StartTime, ch);
 
             // Check if they are persisted properly
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
-            Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
 
@@ -820,7 +814,8 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check that it is indeed tag-free
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Params parameters = new Params();
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists); // True because of the one VORBIS_VENDOR default metadata
 
@@ -835,10 +830,10 @@ namespace ATL.test.IO.MetaData
             metaInfo.MarkedForDeletion = true;
             newTag.AdditionalFields.Add(metaInfo);
 
-            Assert.IsTrue(theFile.UpdateTagInFileAsync(newTag, MetaDataIOFactory.TagType.NATIVE).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(newTag, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
 
             // Check that VORBIS_VENDOR is unset
-            Assert.IsTrue(theFile.ReadFromFile(true, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsFalse(theFile.NativeTag.Exists);
 

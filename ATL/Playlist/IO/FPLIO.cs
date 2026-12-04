@@ -1,7 +1,8 @@
-using System.IO;
-using System.Collections.Generic;
-using System;
 using Commons;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
 
 namespace ATL.Playlist.IO
 {
@@ -21,7 +22,8 @@ namespace ATL.Playlist.IO
         /// Constructor
         /// </summary>
         /// <param name="filePath">Path of playlist file to load</param>
-        public FPLIO(string filePath) : base(filePath)
+        /// <param name="fallbackEncoding">Encoding to use when auto-detection fails</param>
+        public FPLIO(string filePath, Encoding fallbackEncoding) : base(filePath, fallbackEncoding)
         {
         }
 
@@ -58,7 +60,7 @@ namespace ATL.Playlist.IO
         }
 
         /// <inheritdoc/>
-        protected override void save(FileStream fs, IList<Track> tracks)
+        protected override void save(FileStream fs, IList<Track> tracks, Params? parameters = null)
         {
             throw new NotImplementedException("FPL writing not implemented");
         }

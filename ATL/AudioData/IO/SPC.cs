@@ -271,19 +271,19 @@ namespace ATL.AudioData.IO
             }
         }
 
-        private void readHeaderTags(Stream source, ref SpcHeader header, ReadTagParams readTagParams)
+        private void readHeaderTags(Stream source, ref SpcHeader header, ReadTagParams readParams)
         {
             byte[] buffer = new byte[32];
             long initialPosition = source.Position;
 
             if (source.Read(buffer, 0, 32) < 32) return;
-            SetMetaField(HEADER_TITLE.ToString(), Utils.Latin1Encoding.GetString(buffer).Replace("\0", "").Trim(), readTagParams.ReadAllMetaFrames, ZONE_HEADER);
+            SetMetaField(HEADER_TITLE.ToString(), Utils.Latin1Encoding.GetString(buffer).Replace("\0", "").Trim(), readParams.ReadAllMetaFrames, ZONE_HEADER);
             if (source.Read(buffer, 0, 32) < 32) return;
-            SetMetaField(HEADER_ALBUM.ToString(), Utils.Latin1Encoding.GetString(buffer).Replace("\0", "").Trim(), readTagParams.ReadAllMetaFrames, ZONE_HEADER);
+            SetMetaField(HEADER_ALBUM.ToString(), Utils.Latin1Encoding.GetString(buffer).Replace("\0", "").Trim(), readParams.ReadAllMetaFrames, ZONE_HEADER);
             if (source.Read(buffer, 0, 16) < 16) return;
-            SetMetaField(HEADER_DUMPERNAME.ToString(), Utils.Latin1Encoding.GetString(buffer).Replace("\0", "").Trim(), readTagParams.ReadAllMetaFrames, ZONE_HEADER);
+            SetMetaField(HEADER_DUMPERNAME.ToString(), Utils.Latin1Encoding.GetString(buffer).Replace("\0", "").Trim(), readParams.ReadAllMetaFrames, ZONE_HEADER);
             if (source.Read(buffer, 0, 32) < 32) return;
-            SetMetaField(HEADER_COMMENT.ToString(), Utils.Latin1Encoding.GetString(buffer).Replace("\0", "").Trim(), readTagParams.ReadAllMetaFrames, ZONE_HEADER);
+            SetMetaField(HEADER_COMMENT.ToString(), Utils.Latin1Encoding.GetString(buffer).Replace("\0", "").Trim(), readParams.ReadAllMetaFrames, ZONE_HEADER);
 
             byte[] date = new byte[11];
             byte[] song = new byte[3];
@@ -340,27 +340,27 @@ namespace ATL.AudioData.IO
                 if (songVal > 959) songVal = 959;
 
                 source.Seek(-1, SeekOrigin.Current); // We're one byte ahead
-                SetMetaField(HEADER_FADE.ToString(), Utils.Latin1Encoding.GetString(fade), readTagParams.ReadAllMetaFrames, ZONE_HEADER);
+                SetMetaField(HEADER_FADE.ToString(), Utils.Latin1Encoding.GetString(fade), readParams.ReadAllMetaFrames, ZONE_HEADER);
             }
             else
             {
                 fadeVal = TrackUtils.ExtractTrackNumber(Utils.Latin1Encoding.GetString(fade));
                 songVal = TrackUtils.ExtractTrackNumber(Utils.Latin1Encoding.GetString(song));
 
-                SetMetaField(HEADER_FADE.ToString(), Utils.Latin1Encoding.GetString(fade), readTagParams.ReadAllMetaFrames, ZONE_HEADER);
+                SetMetaField(HEADER_FADE.ToString(), Utils.Latin1Encoding.GetString(fade), readParams.ReadAllMetaFrames, ZONE_HEADER);
             }
 
-            SetMetaField(HEADER_DUMPDATE.ToString(), Utils.Latin1Encoding.GetString(date), readTagParams.ReadAllMetaFrames, ZONE_HEADER);
-            SetMetaField(HEADER_SONGLENGTH.ToString(), Utils.Latin1Encoding.GetString(song), readTagParams.ReadAllMetaFrames, ZONE_HEADER);
+            SetMetaField(HEADER_DUMPDATE.ToString(), Utils.Latin1Encoding.GetString(date), readParams.ReadAllMetaFrames, ZONE_HEADER);
+            SetMetaField(HEADER_SONGLENGTH.ToString(), Utils.Latin1Encoding.GetString(song), readParams.ReadAllMetaFrames, ZONE_HEADER);
 
             // if fadeval > 0 alone, the fade is applied on the default 3:00 duration without extending it
             if (songVal > 0) Duration = fadeVal + songVal;
 
             if (source.Read(buffer, 0, 32) < 32) return;
-            SetMetaField(HEADER_ARTIST.ToString(), Utils.Latin1Encoding.GetString(buffer).Replace("\0", "").Trim(), readTagParams.ReadAllMetaFrames, ZONE_HEADER);
+            SetMetaField(HEADER_ARTIST.ToString(), Utils.Latin1Encoding.GetString(buffer).Replace("\0", "").Trim(), readParams.ReadAllMetaFrames, ZONE_HEADER);
             header.Size += source.Position - initialPosition;
 
-            if (readTagParams.PrepareForWriting)
+            if (readParams.PrepareForWriting)
             {
                 structureHelper.AddZone(initialPosition, (int)(source.Position - initialPosition), ZONE_HEADER);
             }
@@ -378,7 +378,7 @@ namespace ATL.AudioData.IO
                 return -1;
         }
 
-        private void readExtendedData(Stream source, ref SpcExTags footer, ReadTagParams readTagParams)
+        private void readExtendedData(Stream source, ref SpcExTags footer, ReadTagParams readParams)
         {
             long initialPosition = source.Position;
             Span<byte> buffer = stackalloc byte[4];
@@ -444,12 +444,12 @@ namespace ATL.AudioData.IO
                     else if (XID6_END == ID) ticks += Math.Min(XID6_MAXTICKS, intData);
                     else if (XID6_FADE == ID) ticks += Math.Min(XID6_MAXTICKS, intData);
 
-                    SetMetaField(ID.ToString(), strData, readTagParams.ReadAllMetaFrames, ZONE_EXTENDED);
+                    SetMetaField(ID.ToString(), strData, readParams.ReadAllMetaFrames, ZONE_EXTENDED);
                 }
 
                 if (ticks > 0) Duration = Math.Round((double)ticks / XID6_TICKSSEC);
 
-                if (readTagParams.PrepareForWriting)
+                if (readParams.PrepareForWriting)
                 {
                     structureHelper.AddZone(initialPosition, (int)(source.Position - initialPosition), ZONE_EXTENDED);
                 }
@@ -458,14 +458,14 @@ namespace ATL.AudioData.IO
 
         // === PUBLIC METHODS ===
 
-        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readParams)
         {
             this.sizeInfo = sizeNfo;
 
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             var result = IMetaDataIO.ReadStatus.OK;
             SpcHeader header = new SpcHeader();
@@ -483,7 +483,7 @@ namespace ATL.AudioData.IO
             if (SpcHeader.TAG_IN_HEADER == header.TagInHeader)
             {
                 source.Seek(REGISTERS_LENGTH, SeekOrigin.Current);
-                readHeaderTags(source, ref header, readTagParams);
+                readHeaderTags(source, ref header, readParams);
             }
 
             AudioDataOffset = source.Position;
@@ -492,11 +492,11 @@ namespace ATL.AudioData.IO
             if (source.Length > SPC_RAW_LENGTH)
             {
                 source.Seek(SPC_RAW_LENGTH, SeekOrigin.Begin);
-                readExtendedData(source, ref footer, readTagParams);
+                readExtendedData(source, ref footer, readParams);
             }
             else
             {
-                if (readTagParams.PrepareForWriting)
+                if (readParams.PrepareForWriting)
                 {
                     structureHelper.AddZone(SPC_RAW_LENGTH, 0, ZONE_EXTENDED);
                 }
@@ -508,7 +508,7 @@ namespace ATL.AudioData.IO
             return result;
         }
 
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             int result = 0;
 
@@ -517,11 +517,19 @@ namespace ATL.AudioData.IO
             {
                 StreamUtils.WriteBytes(s, Utils.Latin1Encoding.GetBytes(Utils.BuildStrictLengthString(tag[Field.TITLE], 32, '\0')));
                 StreamUtils.WriteBytes(s, Utils.Latin1Encoding.GetBytes(Utils.BuildStrictLengthString(tag[Field.ALBUM], 32, '\0')));
-                StreamUtils.WriteBytes(s, Utils.Latin1Encoding.GetBytes(Utils.BuildStrictLengthString(AdditionalFields[HEADER_DUMPERNAME.ToString()], 16, '\0')));
+                var str = "";
+                if (AdditionalFields.ContainsKey(HEADER_DUMPERNAME.ToString())) str = AdditionalFields[HEADER_DUMPERNAME.ToString()];
+                StreamUtils.WriteBytes(s, Utils.Latin1Encoding.GetBytes(Utils.BuildStrictLengthString(str, 16, '\0')));
                 StreamUtils.WriteBytes(s, Utils.Latin1Encoding.GetBytes(Utils.BuildStrictLengthString(tag[Field.COMMENT], 32, '\0')));
-                StreamUtils.WriteBytes(s, Utils.Latin1Encoding.GetBytes(AdditionalFields[HEADER_DUMPDATE.ToString()]));
-                StreamUtils.WriteBytes(s, Utils.Latin1Encoding.GetBytes(AdditionalFields[HEADER_SONGLENGTH.ToString()]));
-                StreamUtils.WriteBytes(s, Utils.Latin1Encoding.GetBytes(AdditionalFields[HEADER_FADE.ToString()]));
+                if (AdditionalFields.ContainsKey(HEADER_DUMPDATE.ToString())) str = AdditionalFields[HEADER_DUMPDATE.ToString()];
+                else str = "";
+                StreamUtils.WriteBytes(s, Utils.Latin1Encoding.GetBytes(str));
+                if (AdditionalFields.ContainsKey(HEADER_SONGLENGTH.ToString())) str = AdditionalFields[HEADER_SONGLENGTH.ToString()];
+                else str = "";
+                StreamUtils.WriteBytes(s, Utils.Latin1Encoding.GetBytes(str));
+                if (AdditionalFields.ContainsKey(HEADER_FADE.ToString())) str = AdditionalFields[HEADER_FADE.ToString()];
+                else str = "";
+                StreamUtils.WriteBytes(s, Utils.Latin1Encoding.GetBytes(str));
                 StreamUtils.WriteBytes(s, Utils.Latin1Encoding.GetBytes(Utils.BuildStrictLengthString(tag[Field.ARTIST], 32, '\0')));
                 result = 8;
             }
@@ -559,7 +567,7 @@ namespace ATL.AudioData.IO
                 {
                     if (!fieldInfo.Zone.Equals(ZONE_HEADER) && fieldInfo.Value.Length > 0)
                     {
-                        writeSubChunk(s, byte.Parse(fieldInfo.NativeFieldCode), FormatBeforeWriting(fieldInfo.Value), buffer);
+                        writeSubChunk(s, byte.Parse(fieldInfo.NativeFieldCode), FormatBeforeWriting(fieldInfo.Value, writeParams.Params.AutoFormatAdditionalDates), buffer);
                         result++;
                     }
                 }

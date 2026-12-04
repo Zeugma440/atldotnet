@@ -127,7 +127,7 @@ namespace ATL.AudioData.IO
             };
         }
 
-        private bool readPhilipsDsd(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readTagParams)
+        private bool readPhilipsDsd(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams)
         {
             byte[] buffer = new byte[8];
             long id3v2Size = -1;
@@ -218,7 +218,7 @@ namespace ATL.AudioData.IO
             // Load tag if exists
             if (id3v2Offset > 0)
             {
-                if (readTagParams.PrepareForWriting)
+                if (readParams.PrepareForWriting)
                 {
                     id3v2StructureHelper.AddZone(id3v2Offset - 12, id3v2Size + 12, ID3__ID);
                     id3v2StructureHelper.AddSize(4, source.Length, ID3__ID);
@@ -229,7 +229,7 @@ namespace ATL.AudioData.IO
             {
                 id3v2Offset = 0; // Switch status to "tried to read, but nothing found"
 
-                if (readTagParams.PrepareForWriting)
+                if (readParams.PrepareForWriting)
                 {
                     // Add EOF zone for future tag writing
                     id3v2StructureHelper.AddZone(source.Length, 0, ID3__ID);
@@ -241,7 +241,7 @@ namespace ATL.AudioData.IO
         }
 
         /// <inheritdoc/>
-        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams)
         {
             this.sizeInfo = sizeNfo;
             byte[] buffer = new byte[8];
@@ -252,7 +252,7 @@ namespace ATL.AudioData.IO
             if (source.Read(buffer, 0, 4) < 4) return false;
             var span = buffer.AsSpan();
 
-            return span.StartsWith(DFF_ID) && readPhilipsDsd(source, sizeNfo, readTagParams);
+            return span.StartsWith(DFF_ID) && readPhilipsDsd(source, sizeNfo, readParams);
         }
 
         /// <inheritdoc/>

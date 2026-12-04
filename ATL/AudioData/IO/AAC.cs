@@ -278,14 +278,14 @@ namespace ATL.AudioData.IO
 
         // Read data from file
 
-        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, MetaDataIO.ReadTagParams readTagParams)
+        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams)
         {
             this.sizeInfo = sizeNfo;
 
-            return read(source, readTagParams);
+            return read(source, readParams);
         }
 
-        protected bool read(Stream source, MetaDataIO.ReadTagParams readTagParams)
+        protected bool read(Stream source, MetaDataIO.ReadTagParams readParams)
         {
             resetData();
 

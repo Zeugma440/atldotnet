@@ -244,12 +244,12 @@ namespace ATL.AudioData.IO
             return data.StartsWith(AIFF_CONTAINER_ID);
         }
 
-        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readParams)
         {
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             resetData();
             BufferedBinaryReader reader = new BufferedBinaryReader(source);
@@ -374,7 +374,7 @@ namespace ATL.AudioData.IO
                                     break;
                             }
 
-                            SetMetaField(header.ID, Utils.Latin1Encoding.GetString(reader.ReadBytes(header.Size)), readTagParams.ReadAllMetaFrames);
+                            SetMetaField(header.ID, Utils.Latin1Encoding.GetString(reader.ReadBytes(header.Size)), readParams.ReadAllMetaFrames);
                             break;
                         }
                     case CHUNKTYPE_ANNOTATION:
@@ -445,7 +445,7 @@ namespace ATL.AudioData.IO
             {
                 HasEmbeddedID3v2 = 0; // Switch status to "tried to read, but nothing found"
 
-                if (readTagParams.PrepareForWriting)
+                if (readParams.PrepareForWriting)
                 {
                     id3v2StructureHelper.AddZone(soundChunkPosition + soundChunkSize, 0, CHUNKTYPE_ID3TAG);
                     id3v2StructureHelper.AddSize(containerChunkPos, containerChunkSize, CHUNKTYPE_ID3TAG);
@@ -453,7 +453,7 @@ namespace ATL.AudioData.IO
             }
 
             // Add zone placeholders for future tag writing
-            if (readTagParams.PrepareForWriting)
+            if (readParams.PrepareForWriting)
             {
                 if (!nameFound)
                 {
@@ -480,7 +480,7 @@ namespace ATL.AudioData.IO
             return IMetaDataIO.ReadStatus.OK;
         }
 
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             using BinaryWriter w = new BinaryWriter(s, Encoding.UTF8, true);
             return write(tag, w, zone);

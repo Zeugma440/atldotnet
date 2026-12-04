@@ -29,8 +29,8 @@ namespace ATL.AudioData
         /// </summary>
         /// <param name="path">Path of the file to be parsed</param>
         /// <param name="readEmbeddedPictures">Embedded pictures will be read if true; ignored if false</param>
-        /// <param name="readAllMetaFrames">All metadata frames (including unmapped ones) will be read if true; ignored if false</param>
-        public AudioFileIO(string path, bool readEmbeddedPictures, bool readAllMetaFrames = false)
+        /// <param name="parameters">Parameters governing read/write behaviour</param>
+        public AudioFileIO(string path, bool readEmbeddedPictures, Params parameters)
         {
             byte alternate = 0;
             bool found = false;
@@ -40,7 +40,7 @@ namespace ATL.AudioData
                 if (!(audioData is DummyReader))
                 {
                     audioManager = new AudioDataManager(audioData);
-                    found = audioManager.ReadFromFile(readEmbeddedPictures, readAllMetaFrames);
+                    found = audioManager.ReadFromFile(parameters, readEmbeddedPictures);
                 }
             }
             // Try auto-detecting if nothing worked
@@ -57,7 +57,7 @@ namespace ATL.AudioData
                     // Use detected format to create proper instances
                     audioData = AudioDataIOFactory.GetFromFormat(path, audioData.AudioFormat);
                     audioManager = new AudioDataManager(audioData);
-                    audioManager.ReadFromFile(readEmbeddedPictures, readAllMetaFrames);
+                    audioManager.ReadFromFile(parameters, readEmbeddedPictures);
                 }
                 else // Invalid path
                 {
@@ -74,8 +74,8 @@ namespace ATL.AudioData
         /// <param name="stream">Stream to access in-memory data to be parsed</param>
         /// <param name="mimeType">Mime-type of the stream to process</param>
         /// <param name="readEmbeddedPictures">Embedded pictures will be read if true; ignored if false</param>
-        /// <param name="readAllMetaFrames">All metadata frames (including unmapped ones) will be read if true; ignored if false</param>
-        public AudioFileIO(Stream stream, string mimeType, bool readEmbeddedPictures, bool readAllMetaFrames = false)
+        /// <param name="parameters">Parameters governing read/write behaviour</param>
+        public AudioFileIO(Stream stream, string mimeType, bool readEmbeddedPictures, Params parameters)
         {
             byte alternate = 0;
             bool found = false;
@@ -83,7 +83,7 @@ namespace ATL.AudioData
             {
                 audioData = mimeType.Length > 0 ? AudioDataIOFactory.GetInstance().GetFromMimeType(mimeType, AudioDataIOFactory.IN_MEMORY, alternate) : AudioDataIOFactory.GetInstance().GetFromStream(stream);
                 audioManager = new AudioDataManager(audioData, stream);
-                found = audioManager.ReadFromFile(readEmbeddedPictures, readAllMetaFrames);
+                found = audioManager.ReadFromFile(parameters, readEmbeddedPictures);
                 alternate++;
             }
             Metadata = getAndCheckMetadata();
@@ -142,19 +142,19 @@ namespace ATL.AudioData
             return result;
         }
 
-        private IList<TagType> detectAvailableMetas()
+        private IList<TagType> detectAvailableMetas(bool enrichID3v1, TagType[] defaultTagsWhenNoMetadata)
         {
             ISet<TagType> result = audioManager.getAvailableMetas();
             ISet<TagType> supportedMetas = audioManager.getSupportedMetas();
             ISet<TagType> recommendedMetas = audioManager.getRecommendedMetas();
 
-            bool hasNothing = 0 == result.Count || Settings.EnrichID3v1 && 1 == result.Count && result.First() == TagType.ID3V1;
+            bool hasNothing = 0 == result.Count || enrichID3v1 && 1 == result.Count && result.First() == TagType.ID3V1;
 
             if (!hasNothing) return result.ToList();
 
             // File has no existing metadata
             // => Try writing with one of the metas set in the Settings
-            foreach (var i in Settings.DefaultTagsWhenNoMetadata)
+            foreach (var i in defaultTagsWhenNoMetadata)
             {
                 if (i == TagType.RECOMMENDED) foreach (var reco in recommendedMetas) result.Add(reco);
                 else if (supportedMetas.Contains(i)) result.Add(i);
@@ -170,13 +170,14 @@ namespace ATL.AudioData
         public async Task<bool> SaveAsync(
             TagData data,
             TagType? tagType,
+            Params parameters,
             string targetPath = null,
             Stream targetStream = null,
             ProgressToken<float> writeProgress = null)
         {
             IList<TagType> metasToWrite = new List<TagType>();
             ISet<TagType> supportedMetas = audioManager.getSupportedMetas();
-            Lazy<IList<TagType>> detectedMetas = new Lazy<IList<TagType>>(detectAvailableMetas);
+            Lazy<IList<TagType>> detectedMetas = new Lazy<IList<TagType>>(detectAvailableMetas(parameters.EnrichID3v1, parameters.DefaultTagsWhenNoMetadata));
 
             if (tagType is null or TagType.ANY) metasToWrite = detectedMetas.Value;
             else
@@ -201,14 +202,18 @@ namespace ATL.AudioData
             }
             foreach (var meta in metasToWrite)
             {
-                result &= await audioManager.UpdateTagInFileAsync(data, meta, targetPath, targetStream, progressManager);
+                result &= await audioManager.UpdateTagInFileAsync(data, meta, parameters, targetPath, targetStream, progressManager);
                 if (progressManager != null) progressManager.CurrentSection++;
             }
             return result;
         }
 
         [Zomp.SyncMethodGenerator.CreateSyncVersion]
-        public async Task<bool> RemoveAsync(TagType tagType = TagType.ANY, ProgressToken<float> writeProgress = null)
+        public async Task<bool> RemoveAsync(
+            TagType tagType,
+            ProgressToken<float> writeProgress,
+            Params parameters
+            )
         {
             bool result = true;
             ISet<TagType> metasToRemove = getMetasToRemove(tagType);
@@ -223,7 +228,7 @@ namespace ATL.AudioData
             }
             foreach (var meta in metasToRemove)
             {
-                result &= await audioManager.RemoveTagFromFileAsync(meta, progressManager);
+                result &= await audioManager.RemoveTagFromFileAsync(meta, parameters, progressManager);
                 if (progressManager != null) progressManager.CurrentSection++;
             }
             return result;
@@ -276,9 +281,9 @@ namespace ATL.AudioData
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => audioData.IsNativeMetadataRich;
         /// <inheritdoc/>
-        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, MetaDataIO.ReadTagParams readTagParams)
+        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams)
         {
-            return audioData.Read(source, sizeNfo, readTagParams);
+            return audioData.Read(source, sizeNfo, readParams);
         }
     }
 

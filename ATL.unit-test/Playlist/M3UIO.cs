@@ -31,18 +31,18 @@ namespace ATL.test.IO.Playlist
         [TestMethod]
         public void PLIO_W_M3U_Simple()
         {
-            bool defaultFormatSetting = ATL.Settings.M3U_useExtendedFormat;
-            bool defaultPathSetting = ATL.Settings.PlaylistWriteAbsolutePath;
-
             string testFileLocation = TestUtils.CreateTempTestFile("test.m3u");
             try
             {
-                ATL.Settings.M3U_useExtendedFormat = false;
-                ATL.Settings.PlaylistWriteAbsolutePath = true;
+                Params parameters = new Params()
+                {
+                    M3U_useExtendedFormat = false,
+                    PlaylistWriteAbsolutePath = true
+                };
 
                 IPlaylistIO pls = PlaylistIOFactory.GetInstance().GetPlaylistIO(testFileLocation);
                 pls.FilePaths = pathsToWrite;
-                pls.Save();
+                pls.Save(parameters);
 
                 using (FileStream fs = new FileStream(testFileLocation, FileMode.Open))
                 {
@@ -66,64 +66,96 @@ namespace ATL.test.IO.Playlist
             finally
             {
                 if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
-                ATL.Settings.M3U_useExtendedFormat = defaultFormatSetting;
-                ATL.Settings.PlaylistWriteAbsolutePath = defaultPathSetting;
             }
         }
 
         [TestMethod]
         public void PLIO_W_M3U_Extended()
         {
-            bool defaultSetting = ATL.Settings.M3U_useExtendedFormat;
-
             string testFileLocation = TestUtils.CreateTempTestFile("test.m3u");
-            bool defaultPathSetting = ATL.Settings.PlaylistWriteAbsolutePath;
-            try
+            Params parameters = new Params()
             {
-                ATL.Settings.M3U_useExtendedFormat = true;
+                M3U_useExtendedFormat = true,
+                PlaylistWriteAbsolutePath = true
+            };
 
-                IPlaylistIO pls = PlaylistIOFactory.GetInstance().GetPlaylistIO(testFileLocation);
+            IPlaylistIO pls = PlaylistIOFactory.GetInstance().GetPlaylistIO(testFileLocation);
 
-                // Path writing + absolute formatting
-                ATL.Settings.PlaylistWriteAbsolutePath = true;
-                pls.FilePaths = pathsToWrite;
-                pls.Save();
+            // Path writing + absolute formatting
+            pls.FilePaths = pathsToWrite;
+            pls.Save(parameters);
 
-                using (FileStream fs = new FileStream(testFileLocation, FileMode.Open))
-                using (StreamReader sr = new StreamReader(fs))
+            using (FileStream fs = new FileStream(testFileLocation, FileMode.Open))
+            using (StreamReader sr = new StreamReader(fs))
+            {
+                Assert.AreEqual("#EXTM3U", sr.ReadLine());
+                foreach (string s in pathsToWrite)
                 {
-                    Assert.AreEqual("#EXTM3U", sr.ReadLine());
-                    foreach (string s in pathsToWrite)
-                    {
-                        var t = new Track(s);
-                        var duration = (t.Duration > 0) ? t.Duration : -1;
-                        Assert.AreEqual("#EXTINF:" + duration + "," + t.Title, sr.ReadLine());
-                        Assert.AreEqual(s, sr.ReadLine());
-                    }
-                    Assert.IsTrue(sr.EndOfStream);
+                    var t = new Track(s);
+                    var duration = (t.Duration > 0) ? t.Duration : -1;
+                    Assert.AreEqual("#EXTINF:" + duration + "," + t.Title, sr.ReadLine());
+                    Assert.AreEqual(s, sr.ReadLine());
                 }
+                Assert.IsTrue(sr.EndOfStream);
+            }
 
-                IList<string> filePaths = pls.FilePaths;
-                Assert.AreEqual(pathsToWrite.Count, filePaths.Count);
-                for (int i = 0; i < pathsToWrite.Count; i++) Assert.IsTrue(filePaths[i].EndsWith(pathsToWrite[i]));
+            IList<string> filePaths = pls.FilePaths;
+            Assert.AreEqual(pathsToWrite.Count, filePaths.Count);
+            for (int i = 0; i < pathsToWrite.Count; i++) Assert.IsTrue(filePaths[i].EndsWith(pathsToWrite[i]));
 
-                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
 
 
-                // Track writing + relative formatting
-                ATL.Settings.PlaylistWriteAbsolutePath = false;
+            // Track writing + relative formatting
+            parameters.PlaylistWriteAbsolutePath = false;
 
-                testFileLocation = TestUtils.CreateTempTestFile("test.m3u");
+            testFileLocation = TestUtils.CreateTempTestFile("test.m3u");
+            pls = PlaylistIOFactory.GetInstance().GetPlaylistIO(testFileLocation);
+            pls.Tracks = tracksToWrite;
+            pls.Save(parameters);
+
+            using (FileStream fs = new FileStream(testFileLocation, FileMode.Open))
+            using (StreamReader sr = new StreamReader(fs))
+            {
+                Assert.AreEqual("#EXTM3U", sr.ReadLine());
+                foreach (Track t in tracksToWrite)
+                {
+                    string line = "#EXTINF:" + (t.Duration > 0 ? t.Duration : -1) + ",";
+                    if (!string.IsNullOrEmpty(t.Artist)) line += t.Artist + " - ";
+                    line += t.Title;
+                    Assert.AreEqual(line, sr.ReadLine());
+                    Assert.AreEqual(TestUtils.MakePathRelative(testFileLocation, t.Path), sr.ReadLine());
+                }
+                Assert.IsTrue(sr.EndOfStream);
+            }
+
+            IList<Track> tracks = pls.Tracks;
+            Assert.AreEqual(tracksToWrite.Count, tracks.Count);
+            for (int i = 0; i < tracksToWrite.Count; i++) Assert.AreEqual(tracksToWrite[i].Path, tracks[i].Path);
+            Assert.IsTrue(tracks[0].Duration > 0);
+            Assert.IsTrue(tracks[1].Duration > 0);
+
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+
+
+            // Reloading to append
+            testFileLocation = TestUtils.CreateTempTestFile("test.m3u");
+
+            for (int i = 0; i < 2; i++)
+            {
                 pls = PlaylistIOFactory.GetInstance().GetPlaylistIO(testFileLocation);
-                pls.Tracks = tracksToWrite;
-                pls.Save();
+                var trks = new List<Track>(pls.Tracks);
+                trks.Add(tracksToWrite[i]);
+                pls.Tracks = trks;
+                pls.Save(parameters);
 
                 using (FileStream fs = new FileStream(testFileLocation, FileMode.Open))
                 using (StreamReader sr = new StreamReader(fs))
                 {
                     Assert.AreEqual("#EXTM3U", sr.ReadLine());
-                    foreach (Track t in tracksToWrite)
+                    for (int j = 0; j <= i; j++)
                     {
+                        var t = tracksToWrite[j];
                         string line = "#EXTINF:" + (t.Duration > 0 ? t.Duration : -1) + ",";
                         if (!string.IsNullOrEmpty(t.Artist)) line += t.Artist + " - ";
                         line += t.Title;
@@ -132,51 +164,9 @@ namespace ATL.test.IO.Playlist
                     }
                     Assert.IsTrue(sr.EndOfStream);
                 }
-
-                IList<Track> tracks = pls.Tracks;
-                Assert.AreEqual(tracksToWrite.Count, tracks.Count);
-                for (int i = 0; i < tracksToWrite.Count; i++) Assert.AreEqual(tracksToWrite[i].Path, tracks[i].Path);
-                Assert.IsTrue(tracks[0].Duration > 0);
-                Assert.IsTrue(tracks[1].Duration > 0);
-
-                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
-
-
-                // Reloading to append
-                testFileLocation = TestUtils.CreateTempTestFile("test.m3u");
-
-                for (int i = 0; i < 2; i++)
-                {
-                    pls = PlaylistIOFactory.GetInstance().GetPlaylistIO(testFileLocation);
-                    var trks = new List<Track>(pls.Tracks);
-                    trks.Add(tracksToWrite[i]);
-                    pls.Tracks = trks;
-                    pls.Save();
-
-                    using (FileStream fs = new FileStream(testFileLocation, FileMode.Open))
-                    using (StreamReader sr = new StreamReader(fs))
-                    {
-                        Assert.AreEqual("#EXTM3U", sr.ReadLine());
-                        for (int j = 0; j <= i; j++)
-                        {
-                            var t = tracksToWrite[j];
-                            string line = "#EXTINF:" + (t.Duration > 0 ? t.Duration : -1) + ",";
-                            if (!string.IsNullOrEmpty(t.Artist)) line += t.Artist + " - ";
-                            line += t.Title;
-                            Assert.AreEqual(line, sr.ReadLine());
-                            Assert.AreEqual(TestUtils.MakePathRelative(testFileLocation, t.Path), sr.ReadLine());
-                        }
-                        Assert.IsTrue(sr.EndOfStream);
-                    }
-                }
-
-                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
             }
-            finally
-            {
-                ATL.Settings.PlaylistWriteAbsolutePath = defaultPathSetting;
-                ATL.Settings.M3U_useExtendedFormat = defaultSetting;
-            }
+
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
         [TestMethod]

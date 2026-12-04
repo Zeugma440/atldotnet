@@ -59,7 +59,7 @@ namespace ATL.test.IO.MetaData
         [TestMethod]
         public void TagIO_RW_APE_Empty()
         {
-            test_RW_Empty(emptyFile, true,true, true, true);
+            test_RW_Empty(emptyFile, true, true, true, true);
         }
 
         [TestMethod]
@@ -80,44 +80,36 @@ namespace ATL.test.IO.MetaData
         {
             new ConsoleLogger();
 
-            Encoding initialEncoding = ATL.Settings.DefaultTextEncoding;
             System.Text.Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-            ATL.Settings.DefaultTextEncoding = Encoding.GetEncoding("GB18030");
-            try
-            {
-                // Source : totally metadata-free file
-                string testFileLocation = TestUtils.CopyAsTempTestFile("APE/GB18030_tags.ape");
-                AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
+            // Source : totally metadata-free file
+            string testFileLocation = TestUtils.CopyAsTempTestFile("APE/GB18030_tags.ape");
+            AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-                // Check that it is indeed tag-free
-                Assert.IsTrue(theFile.ReadFromFile());
+            Params parameters = new Params() { ReadAllMetaFrames = true, DefaultTextEncoding = Encoding.GetEncoding("GB18030") };
+            // Check that it is indeed tag-free
+            Assert.IsTrue(theFile.ReadFromFile(parameters));
 
-                Assert.IsNotNull(theFile.getMeta(tagType));
-                IMetaDataIO meta = theFile.getMeta(tagType);
+            Assert.IsNotNull(theFile.getMeta(tagType));
+            IMetaDataIO meta = theFile.getMeta(tagType);
 
-                Assert.AreEqual("03嘿!你写日记吗?", meta.Title);
-                Assert.AreEqual("小虎队", meta.Artist);
+            Assert.AreEqual("03嘿!你写日记吗?", meta.Title);
+            Assert.AreEqual("小虎队", meta.Artist);
 
-                TagHolder theTag = new TagHolder();
-                theTag.Artist = "小虎队队队";
+            TagHolder theTag = new TagHolder();
+            theTag.Artist = "小虎队队队";
 
-                Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, tagType, parameters).GetAwaiter().GetResult());
 
-                Assert.IsTrue(theFile.ReadFromFile(false, true));
+            Assert.IsTrue(theFile.ReadFromFile(parameters, false));
 
-                Assert.IsNotNull(theFile.getMeta(tagType));
-                meta = theFile.getMeta(tagType);
+            Assert.IsNotNull(theFile.getMeta(tagType));
+            meta = theFile.getMeta(tagType);
 
-                Assert.AreEqual("03嘿!你写日记吗?", meta.Title);
-                Assert.AreEqual("小虎队队队", meta.Artist);
+            Assert.AreEqual("03嘿!你写日记吗?", meta.Title);
+            Assert.AreEqual("小虎队队队", meta.Artist);
 
-                // Get rid of the working copy
-                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
-            }
-            finally
-            {
-                ATL.Settings.DefaultTextEncoding = initialEncoding;
-            }
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
         private void checkTrackDiscZeroes(FileStream fs)
@@ -139,14 +131,21 @@ namespace ATL.test.IO.MetaData
         public void TagIO_RW_APE_UpdateKeepTrackDiscZeroes()
         {
             StreamDelegate dlg = checkTrackDiscZeroes;
-            test_RW_UpdateTrackDiscZeroes(notEmptyFile, false, false, dlg);
+            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new Params() {
+                UseLeadingZeroes = false,
+                OverrideExistingLeadingZeroesFormat = false
+            });
         }
 
         [TestMethod]
         public void TagIO_RW_APE_UpdateFormatTrackDiscZeroes()
         {
             StreamDelegate dlg = checkTrackDiscZeroes;
-            test_RW_UpdateTrackDiscZeroes(notEmptyFile, true, true, dlg);
+            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new Params()
+            {
+                UseLeadingZeroes = true,
+                OverrideExistingLeadingZeroesFormat = true
+            });
         }
 
         [TestMethod]

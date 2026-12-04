@@ -18,6 +18,8 @@ namespace ATL
     /// </summary>
     public class Track
     {
+        private static readonly Params defaultParams = new Params();
+
         /// <summary>
         /// Basic constructor; does nothing else than instanciating the Track object
         /// </summary>
@@ -28,12 +30,15 @@ namespace ATL
         /// Only works with local paths; http, ftp and the like do not work.
         /// </summary>
         /// <param name="path">Path of the local file to be loaded</param>
+        /// <param name="p">Parameters governing read/write behaviour</param>
         /// <param name="load">True to load the file when running this constructor (default : true)</param>
-        public Track(string path, bool load = true)
+        public Track(string path, Params p = null, bool load = true)
         {
             this.Path = path;
             stream = null;
             streamInitialPos = -1;
+            if (null == p) parameters = new Params();
+            else parameters = p;
             if (load) Update();
         }
 
@@ -42,12 +47,15 @@ namespace ATL
         /// </summary>
         /// <param name="stream">Stream containing the raw data to be loaded</param>
         /// <param name="mimeType">MIME-type (e.g. "audio/mp3") or file extension (e.g. ".mp3") of the content</param>
-        public Track(Stream stream, string mimeType = "")
+        /// <param name="p">Parameters governing read/write behaviour</param>
+        public Track(Stream stream, string mimeType = "", Params p = null)
         {
             this.stream = stream;
             streamInitialPos = stream.Position;
             this.mimeType = mimeType;
             Path = AudioDataIOFactory.IN_MEMORY;
+            if (null == p) parameters = new Params();
+            else parameters = p;
             Update();
         }
 
@@ -70,6 +78,11 @@ namespace ATL
         /// MIME-type that describes in-memory Track contents (used in conjunction with stream)
         /// </summary>
         private string mimeType;
+
+        /// <summary>
+        /// Parameters governing ATL's behaviour
+        /// </summary>
+        private Params parameters;
 
 
         private AudioFileIO fileIO;
@@ -465,11 +478,11 @@ namespace ATL
             if (string.IsNullOrEmpty(Path)) return;
 
             // TODO when tag is not available, customize by naming options // tracks (...)
-            if (null == stream) fileIO = new AudioFileIO(Path, onlyReadEmbeddedPictures, Settings.ReadAllMetaFrames);
+            if (null == stream) fileIO = new AudioFileIO(Path, onlyReadEmbeddedPictures, parameters);
             else
             {
                 stream.Position = streamInitialPos;
-                fileIO = new AudioFileIO(stream, mimeType, onlyReadEmbeddedPictures, Settings.ReadAllMetaFrames);
+                fileIO = new AudioFileIO(stream, mimeType, onlyReadEmbeddedPictures, parameters);
             }
 
             IMetaDataIO metadata = fileIO.Metadata;
@@ -501,7 +514,7 @@ namespace ATL
             initialEmbeddedPictures.Clear();
 
             Title = processString(metadata.Title);
-            if (Settings.UseFileNameWhenNoTitle && string.IsNullOrEmpty(Title) && Path != AudioDataIOFactory.IN_MEMORY)
+            if (parameters.UseFileNameWhenNoTitle && string.IsNullOrEmpty(Title) && Path != AudioDataIOFactory.IN_MEMORY)
             {
                 Title = System.IO.Path.GetFileNameWithoutExtension(Path);
             }
@@ -749,11 +762,14 @@ namespace ATL
         /// </summary>
         /// <param name="target">Absolute path of the file to save the Track to</param>
         /// <param name="writeProgress">Callback that will be called multiple times when saving changes, as saving progresses (default : null = no callback)</param>
+        /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public bool SaveTo(string target, Action<float> writeProgress = null)
+        public bool SaveTo(string target, Action<float> writeProgress = null, Params p = null)
         {
             if (null == target || target == Path) return false;
+
+            if (p != null) parameters = p;
 
             // Copy the contents of the file
             if (null == stream)
@@ -767,7 +783,7 @@ namespace ATL
                 StreamUtils.CopyStream(stream, to);
             }
             // Write what needs to be written
-            bool result = fileIO.Save(toTagData(), null, target, null, new ProgressToken<float>(writeProgress));
+            bool result = fileIO.Save(toTagData(), null, parameters, target, null, new ProgressToken<float>(writeProgress));
             // Update internal references
             if (!result) return false;
             Path = target;
@@ -790,11 +806,14 @@ namespace ATL
         /// </summary>
         /// <param name="target">Stream to save to</param>
         /// <param name="writeProgress">Callback that will be called multiple times when saving changes, as saving progresses (default : null = no callback)</param>
+        /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public bool SaveTo(Stream target, Action<float> writeProgress = null)
+        public bool SaveTo(Stream target, Action<float> writeProgress = null, Params p = null)
         {
             if (null == target || target == stream) return false;
+
+            if (p != null) parameters = p;
 
             // Copy the contents of the file
             if (null == stream)
@@ -809,7 +828,7 @@ namespace ATL
             }
             target.Seek(0, SeekOrigin.Begin);
             // Write what needs to be written
-            bool result = fileIO.Save(toTagData(), null, null, target, new ProgressToken<float>(writeProgress));
+            bool result = fileIO.Save(toTagData(), null, parameters, null, target, new ProgressToken<float>(writeProgress));
             // Update internal references
             if (!result) return false;
 
@@ -832,11 +851,14 @@ namespace ATL
         /// </summary>
         /// <param name="target">Absolute path of the file to save the Track to</param>
         /// <param name="writeProgress">Callback that will be called multiple times when saving changes, as saving progresses (default : null = no callback)</param>
+        /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public async Task<bool> SaveToAsync(string target, Action<float> writeProgress = null)
+        public async Task<bool> SaveToAsync(string target, Action<float> writeProgress = null, Params p = null)
         {
             if (null == target || target == Path) return false;
+
+            if (p != null) parameters = p;
 
             // Copy the contents of the file
             if (null == stream)
@@ -850,7 +872,7 @@ namespace ATL
                 await StreamUtils.CopyStreamAsync(stream, to);
             }
             // Write what needs to be written
-            bool result = await fileIO.SaveAsync(toTagData(), null, target, null, new ProgressToken<float>(writeProgress));
+            bool result = await fileIO.SaveAsync(toTagData(), null, parameters, target, null, new ProgressToken<float>(writeProgress));
             // Update internal references
             if (!result) return false;
 
@@ -874,11 +896,14 @@ namespace ATL
         /// </summary>
         /// <param name="target">Stream to save to</param>
         /// <param name="writeProgress">Callback that will be called multiple times when saving changes, as saving progresses (default : null = no callback)</param>
+        /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public async Task<bool> SaveToAsync(Stream target, Action<float> writeProgress = null)
+        public async Task<bool> SaveToAsync(Stream target, Action<float> writeProgress = null, Params p = null)
         {
             if (null == target || target == stream) return false;
+
+            if (p != null) parameters = p;
 
             // Copy the contents
             if (null == stream)
@@ -893,7 +918,7 @@ namespace ATL
             }
             target.Seek(0, SeekOrigin.Begin);
             // Write what needs to be written
-            bool result = await fileIO.SaveAsync(toTagData(), null, null, target, new ProgressToken<float>(writeProgress));
+            bool result = await fileIO.SaveAsync(toTagData(), null, parameters, null, target, new ProgressToken<float>(writeProgress));
             // Update internal references
             if (!result) return false;
 
@@ -911,11 +936,14 @@ namespace ATL
         /// or if you don't need any progress feedback (e.g. console app, mass-updating files)
         /// </summary>
         /// <param name="writeProgress">Callback that will be called multiple times when saving changes, as saving progresses (default : null = no callback)</param>
+        /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public bool Save(Action<float> writeProgress = null)
+        public bool Save(Action<float> writeProgress = null, Params p = null)
         {
-            bool result = fileIO.Save(toTagData(), null, null, null, new ProgressToken<float>(writeProgress));
+            if (p != null) parameters = p;
+
+            bool result = fileIO.Save(toTagData(), null, parameters, null, null, new ProgressToken<float>(writeProgress));
             if (result) Update();
 
             return result;
@@ -930,11 +958,14 @@ namespace ATL
         /// - Use TagType.ANY to save on existing tags (same behaviour as Save(Action&lt;float&gt;))
         /// - Use any other TagType to save on existing tags and on the given TagType, if supported</param>
         /// <param name="writeProgress">Callback that will be called multiple times when saving changes, as saving progresses (default : null = no callback)</param>
+        /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public bool Save(MetaDataIOFactory.TagType tagType, Action<float> writeProgress = null)
+        public bool Save(MetaDataIOFactory.TagType tagType, Action<float> writeProgress = null, Params p = null)
         {
-            bool result = fileIO.Save(toTagData(), tagType, null, null, new ProgressToken<float>(writeProgress));
+            if (p != null) parameters = p;
+
+            bool result = fileIO.Save(toTagData(), tagType, parameters, null, null, new ProgressToken<float>(writeProgress));
             if (result) Update();
 
             return result;
@@ -946,11 +977,14 @@ namespace ATL
         /// (e.g. Windows Forms app with progress bar that updates one file at a time)
         /// </summary>
         /// <param name="writeProgress">Callback that will be called multiple times when saving changes, as saving progresses (default : null = no callback)</param>
+        /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public async Task<bool> SaveAsync(IProgress<float> writeProgress = null)
+        public async Task<bool> SaveAsync(IProgress<float> writeProgress = null, Params p = null)
         {
-            bool result = await fileIO.SaveAsync(toTagData(), null, null, null, new ProgressToken<float>(writeProgress));
+            if (p != null) parameters = p;
+
+            bool result = await fileIO.SaveAsync(toTagData(), null, parameters, null, null, new ProgressToken<float>(writeProgress));
             if (result) Update();
 
             return result;
@@ -965,11 +999,14 @@ namespace ATL
         /// - Use TagType.ANY to save on existing tags (same behaviour as SaveAsync(IProgress&lt;float&gt;))
         /// - Use any other TagType to save on existing tags and on the given TagType, if supported</param>
         /// <param name="writeProgress">Callback that will be called multiple times when saving changes, as saving progresses (default : null = no callback)</param>
+        /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public async Task<bool> SaveAsync(MetaDataIOFactory.TagType tagType, IProgress<float> writeProgress = null)
+        public async Task<bool> SaveAsync(MetaDataIOFactory.TagType tagType, IProgress<float> writeProgress = null, Params p = null)
         {
-            bool result = await fileIO.SaveAsync(toTagData(), tagType, null, null, new ProgressToken<float>(writeProgress));
+            if (p != null) parameters = p;
+
+            bool result = await fileIO.SaveAsync(toTagData(), tagType, parameters, null, null, new ProgressToken<float>(writeProgress));
             if (result) Update();
 
             return result;
@@ -982,12 +1019,15 @@ namespace ATL
         /// </summary>
         /// <param name="tagType">Tag type to remove</param>
         /// <param name="writeProgress">Callback that will be called multiple times when saving changes, as saving progresses (default : null = no callback)</param>
+        /// <param name="p">Parameters governing read/write behaviour</param>
         /// <see cref="MetaDataIOFactory"/>
         /// <returns>True if removal succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public bool Remove(MetaDataIOFactory.TagType tagType = MetaDataIOFactory.TagType.ANY, Action<float> writeProgress = null)
+        public bool Remove(MetaDataIOFactory.TagType tagType = MetaDataIOFactory.TagType.ANY, Action<float> writeProgress = null, Params p = null)
         {
-            bool result = fileIO.Remove(tagType, new ProgressToken<float>(writeProgress));
+            if (p != null) parameters = p;
+
+            bool result = fileIO.Remove(tagType, new ProgressToken<float>(writeProgress), parameters);
             if (result) Update();
 
             return result;
@@ -1000,12 +1040,15 @@ namespace ATL
         /// </summary>
         /// <param name="tagType">Tag type to remove</param>
         /// <param name="writeProgress">Callback that will be called multiple times when saving changes, as saving progresses (default : null = no callback)</param>
+        /// <param name="p">Parameters governing read/write behaviour</param>
         /// <see cref="MetaDataIOFactory"/>
         /// <returns>True if removal succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public async Task<bool> RemoveAsync(MetaDataIOFactory.TagType tagType = MetaDataIOFactory.TagType.ANY, IProgress<float> writeProgress = null)
+        public async Task<bool> RemoveAsync(MetaDataIOFactory.TagType tagType = MetaDataIOFactory.TagType.ANY, IProgress<float> writeProgress = null, Params p = null)
         {
-            bool result = await fileIO.RemoveAsync(tagType, new ProgressToken<float>(writeProgress));
+            if (p != null) parameters = p;
+
+            bool result = await fileIO.RemoveAsync(tagType, new ProgressToken<float>(writeProgress), parameters);
             if (result) Update();
 
             return result;
@@ -1079,9 +1122,9 @@ namespace ATL
 
         /// FORMATTING UTILITIES
 
-        private static string processString(string value)
+        private string processString(string value)
         {
-            return value.Replace(Settings.InternalValueSeparator, Settings.DisplayValueSeparator);
+            return value.Replace(Settings.InternalValueSeparator, parameters.DisplayValueSeparator);
         }
 
         private static DateTime? update(DateTime value)

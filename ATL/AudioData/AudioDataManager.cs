@@ -76,7 +76,7 @@ namespace ATL.AudioData
             /// <summary>
             /// Indicate wether the given TagType has been read with warnings
             /// </summary>
-            public bool HasWarning (TagType type)
+            public bool HasWarning(TagType type)
             {
                 return TagWarnings.ContainsKey(type) && TagWarnings[type];
             }
@@ -366,10 +366,10 @@ namespace ATL.AudioData
         /// <summary>
         /// Read all metadata from the current file
         /// </summary>
+        /// <param name="parameters">Parameters governing read/write behaviour</param>
         /// <param name="readEmbeddedPictures">True if embedded pictures should be read; false if not (faster, less memory)</param>
-        /// <param name="readAllMetaFrames">True if all frames, including "Additional fields" should be read; false if only fields published in IMetaDataIO should be read</param>
         /// <returns>True if the operation succeeds; false if an issue happened (in that case, the problem is logged on screen + in a Log)</returns>
-        public bool ReadFromFile(bool readEmbeddedPictures = false, bool readAllMetaFrames = false)
+        public bool ReadFromFile(Params parameters, bool readEmbeddedPictures = false)
         {
             bool result;
             LogDelegator.GetLocateDelegate()(fileName);
@@ -382,7 +382,7 @@ namespace ATL.AudioData
                 Stream s = stream ?? new FileStream(fileName, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize, fileOptions);
                 try
                 {
-                    result = read(s, readEmbeddedPictures, readAllMetaFrames);
+                    result = read(s, parameters, readEmbeddedPictures);
                 }
                 finally
                 {
@@ -404,6 +404,7 @@ namespace ATL.AudioData
         /// </summary>
         /// <param name="theTag">Metadata to save</param>
         /// <param name="tagType">TagType to save the given metadata with</param>
+        /// <param name="parameters">Parameters governing read/write behaviour</param>
         /// <param name="targetPath">Target path to save the data to (default : null = use current file)</param>
         /// <param name="targetStream">Target Stream to save the data to (default : null = use current Stream)</param>
         /// <param name="writeProgress">ProgressManager to report with (optional)</param>
@@ -412,6 +413,7 @@ namespace ATL.AudioData
         public async Task<bool> UpdateTagInFileAsync(
             TagData theTag,
             TagType tagType,
+            Params parameters,
             string targetPath = null,
             Stream targetStream = null,
             ProgressManager writeProgress = null)
@@ -436,10 +438,10 @@ namespace ATL.AudioData
                     try
                     {
                         // If current file can embed metadata, do a 1st pass to detect embedded metadata position
-                        handleEmbedder(s, metaIO);
+                        handleEmbedder(s, metaIO, parameters);
 
                         ProgressToken<float> progress = writeProgress?.CreateProgressToken();
-                        var args = new WriteTagParams
+                        var args = new WriteTagParams(parameters)
                         {
                             ExtraID3v2PaddingDetection = isMetaSupported(TagType.ID3V2)
                         };
@@ -465,16 +467,19 @@ namespace ATL.AudioData
             return result;
         }
 
-        private void handleEmbedder(Stream r, IMetaDataIO metaIO)
+        private void handleEmbedder(
+            Stream r,
+            IMetaDataIO metaIO,
+            Params parameters)
         {
             if (audioDataIO is not IMetaDataEmbedder embedder) return;
 
-            ReadTagParams readTagParams = new ReadTagParams
+            ReadTagParams readParams = new ReadTagParams(parameters)
             {
                 PrepareForWriting = true
             };
 
-            read(r, readTagParams);
+            read(r, readParams);
             metaIO.SetEmbedder(embedder);
 
             sizeInfo.IsID3v2Embedded = embedder.HasEmbeddedID3v2 > 0;
@@ -484,10 +489,11 @@ namespace ATL.AudioData
         /// Remove the tagging from the given type (i.e. the whole technical structure, not only values) from the current file
         /// </summary>
         /// <param name="tagType">Type of the tagging to be removed</param>
+        /// <param name="parameters">Parameters governing read/write behaviour</param>
         /// <param name="progressManager">ProgressManager to report with (optional)</param>
         /// <returns>True if the operation succeeds; false if an issue happened (in that case, the problem is logged on screen + in a Log)</returns>
         [Zomp.SyncMethodGenerator.CreateSyncVersion]
-        public async Task<bool> RemoveTagFromFileAsync(TagType tagType, ProgressManager progressManager = null)
+        public async Task<bool> RemoveTagFromFileAsync(TagType tagType, Params parameters, ProgressManager progressManager = null)
         {
             bool result;
             LogDelegator.GetLocateDelegate()(fileName);
@@ -497,7 +503,7 @@ namespace ATL.AudioData
                 var s = stream ?? new FileStream(fileName, FileMode.Open, FileAccess.ReadWrite, FileShare.None, bufferSize, fileOptions | FileOptions.Asynchronous);
                 try
                 {
-                    result = read(s, prepareForWriting: true, prepareForRemoving: true);
+                    result = read(s, parameters, prepareForWriting: true, prepareForRemoving: true);
 
                     IMetaDataIO metaIO = getMeta(tagType);
 
@@ -508,7 +514,7 @@ namespace ATL.AudioData
                         sizeInfo.IsID3v2Embedded = embedder.HasEmbeddedID3v2 > 0;
                     }
 
-                    var args = new WriteTagParams
+                    var args = new WriteTagParams(parameters)
                     {
                         ExtraID3v2PaddingDetection = isMetaSupported(TagType.ID3V2)
                     };
@@ -530,26 +536,26 @@ namespace ATL.AudioData
 
         private bool read(
             Stream source,
+            Params parameters,
             bool readEmbeddedPictures = false,
-            bool readAllMetaFrames = false,
             bool prepareForWriting = false,
             bool prepareForRemoving = false)
         {
-            ReadTagParams readTagParams = new ReadTagParams(readEmbeddedPictures, readAllMetaFrames)
+            ReadTagParams readParams = new ReadTagParams(parameters, readEmbeddedPictures)
             {
                 PrepareForWriting = prepareForWriting,
                 PrepareForRemoving = prepareForRemoving
             };
 
-            return read(source, readTagParams);
+            return read(source, readParams);
         }
 
-        private bool read(Stream source, ReadTagParams readTagParams)
+        private bool read(Stream source, ReadTagParams readParams)
         {
             sizeInfo.ResetData();
             sizeInfo.FileSize = source.Length;
 
-            if (isMetaSupported(TagType.ID3V1) && ID3v1.Read(source, readTagParams) != IMetaDataIO.ReadStatus.KO)
+            if (isMetaSupported(TagType.ID3V1) && ID3v1.Read(source, readParams) != IMetaDataIO.ReadStatus.KO)
             {
                 sizeInfo.SetSize(TagType.ID3V1, ID3v1.Size);
             }
@@ -563,14 +569,14 @@ namespace ATL.AudioData
             if (32 == source.Read(data) && IO.ID3v2.IsValidHeader(data))
             {
                 source.Position = 0;
-                readTagParams.ExtraID3v2PaddingDetection = isMetaSupported(TagType.ID3V2);
-                var status = ID3v2.Read(source, readTagParams);
+                readParams.ExtraID3v2PaddingDetection = isMetaSupported(TagType.ID3V2);
+                var status = ID3v2.Read(source, readParams);
                 if (status != IMetaDataIO.ReadStatus.KO) sizeInfo.SetSize(TagType.ID3V2, ID3v2.Size);
                 sizeInfo.SetWarning(TagType.ID3V2, status == IMetaDataIO.ReadStatus.WARNING);
             }
             source.Position = 0;
 
-            if (isMetaSupported(TagType.APE) && APEtag.Read(source, readTagParams) != IMetaDataIO.ReadStatus.KO)
+            if (isMetaSupported(TagType.APE) && APEtag.Read(source, readParams) != IMetaDataIO.ReadStatus.KO)
             {
                 sizeInfo.SetSize(TagType.APE, APEtag.Size);
             }
@@ -579,21 +585,21 @@ namespace ATL.AudioData
             if (isMetaSupported(TagType.NATIVE) && audioDataIO is IMetaDataIO io)
             {
                 NativeTag = io;
-                result = audioDataIO.Read(source, sizeInfo, readTagParams);
+                result = audioDataIO.Read(source, sizeInfo, readParams);
 
                 if (result) sizeInfo.SetSize(TagType.NATIVE, NativeTag.Size);
             }
             else
             {
-                readTagParams.ReadTag = false;
-                result = audioDataIO.Read(source, sizeInfo, readTagParams);
+                readParams.ReadTag = false;
+                result = audioDataIO.Read(source, sizeInfo, readParams);
             }
 
             if (audioDataIO is IMetaDataEmbedder { HasEmbeddedID3v2: > 0 } embedder)
             {
                 // Embedded ID3v2 tag detected while reading
-                readTagParams.Offset = embedder.HasEmbeddedID3v2;
-                if (ID3v2.Read(source, readTagParams) != IMetaDataIO.ReadStatus.KO) sizeInfo.SetSize(TagType.ID3V2, ID3v2.Size);
+                readParams.Offset = embedder.HasEmbeddedID3v2;
+                if (ID3v2.Read(source, readParams) != IMetaDataIO.ReadStatus.KO) sizeInfo.SetSize(TagType.ID3V2, ID3v2.Size);
             }
 
             sizeInfo.AudioDataOffset = audioDataIO.AudioDataOffset;

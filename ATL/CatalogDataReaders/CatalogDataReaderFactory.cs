@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text;
 
 namespace ATL.CatalogDataReaders
 {
@@ -44,32 +45,34 @@ namespace ATL.CatalogDataReaders
         /// Get the GetCatalogDataReader for the file at the given path
         /// </summary>
         /// <param name="path">Path of the file to read</param>
+        /// <param name="fallbackEncoding">Fallback encoding to use if auto-detect fails (Default : UTF-8)</param>
         /// <returns></returns>
-        public ICatalogDataReader GetCatalogDataReader(string path)
+        public ICatalogDataReader GetCatalogDataReader(string path, Encoding? fallbackEncoding = null)
         {
             IList<Format> formats = getFormatsFromPath(path);
             ICatalogDataReader result;
+            Encoding actualFbEncoding = fallbackEncoding ?? Encoding.UTF8;
 
             if (formats != null && formats.Count > 0)
             {
-                result = GetCatalogDataReader(formats[0].MainID, path);
+                result = GetCatalogDataReader(formats[0].MainID, actualFbEncoding, path);
             }
             else
             {
-                result = GetCatalogDataReader(Format.UNKNOWN_FORMAT.MainID);
+                result = GetCatalogDataReader(Format.UNKNOWN_FORMAT.MainID, actualFbEncoding);
             }
 
             result.Path = path;
             return result;
         }
 
-        private static ICatalogDataReader GetCatalogDataReader(int formatId, string path = "")
+        private static ICatalogDataReader GetCatalogDataReader(int formatId, Encoding fallbackEncoding, string path = "")
         {
             ICatalogDataReader theReader = null;
 
             if (CR_CUE == formatId)
             {
-                theReader = new BinaryLogic.Cue(path);
+                theReader = new BinaryLogic.Cue(path, fallbackEncoding);
             }
 
             if (null == theReader) theReader = new BinaryLogic.DummyReader();

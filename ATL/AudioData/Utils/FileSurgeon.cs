@@ -102,7 +102,7 @@ namespace ATL.AudioData.IO
 
         private readonly ProgressManager writeProgress;
 
-        public delegate WriteResult WriteDelegate(Stream w, TagData tag, Zone zone);
+        public delegate WriteResult WriteDelegate(Stream w, TagData tag, Zone zone, Params parameters);
 
 
         public class WriteResult
@@ -137,13 +137,14 @@ namespace ATL.AudioData.IO
             WriteDelegate write,
             ICollection<Zone> zones,
             TagData dataToWrite,
+            Params parameters,
             bool tagExists)
         {
             ZoneManagement mode;
             if (1 == zones.Count || Settings.ForceDiskIO) mode = ZoneManagement.ON_DISK;
             else mode = ZoneManagement.BUFFERED;
 
-            return await RewriteZonesAsync(w, write, zones, dataToWrite, tagExists, mode == ZoneManagement.BUFFERED);
+            return await RewriteZonesAsync(w, write, zones, dataToWrite, parameters, tagExists, mode == ZoneManagement.BUFFERED);
         }
 
         /// <summary>
@@ -156,6 +157,7 @@ namespace ATL.AudioData.IO
         /// <param name="write">Delegate to the write method of the <see cref="IMetaDataIO"/> to be used to update the data stream</param>
         /// <param name="zones">Zones to rewrite</param>
         /// <param name="dataToWrite">Metadata to update the zones with</param>
+        /// <param name="parameters">Parameters governing read/write behaviour</param>
         /// <param name="tagExists">True if the tag already exists on the current data stream; false if not</param>
         /// <param name="useBuffer">True if I/O has to be buffered. Makes I/O faster but consumes more RAM.</param>
         /// <returns>True if the operation succeeded; false if it something unexpected happened during the processing</returns>
@@ -166,6 +168,7 @@ namespace ATL.AudioData.IO
             WriteDelegate write,
             ICollection<Zone> zones,
             TagData dataToWrite,
+            Params parameters,
             bool tagExists,
             bool useBuffer)
         {
@@ -233,7 +236,7 @@ namespace ATL.AudioData.IO
                             {
                                 // DataSizeDelta needs to be incremented to be used by classes that don't use FileStructureHelper (e.g. FLAC)
                                 dataToWrite.DataSizeDelta = globalCumulativeDelta;
-                                writeResult = write(memStream, dataToWrite, zone);
+                                writeResult = write(memStream, dataToWrite, zone, parameters);
 
                                 if (WriteMode.REPLACE == writeResult.RequiredMode)
                                 {

@@ -78,14 +78,17 @@ namespace ATL.benchmark
         {
             DirectoryInfo dirInfo = new DirectoryInfo(dirName);
 
-            ATL.Settings.ID3v2_tagSubVersion = 3;
-            ATL.Settings.MP4_createNeroChapters = true;
-            ATL.Settings.MP4_createQuicktimeChapters = true;
+            Params parameters = new Params()
+            {
+                ID3v2_tagSubVersion = 3,
+                MP4_createNeroChapters = true,
+                MP4_createQuicktimeChapters = true
+            };
 
             int nb = 0;
             foreach (FileInfo f in dirInfo.EnumerateFiles(filter, SearchOption.TopDirectoryOnly))
             {
-                WriteThread thread = new WriteThread(f.FullName);
+                WriteThread thread = new WriteThread(f.FullName, parameters);
                 Thread t = new Thread(new ThreadStart(thread.ThreadProc));
                 t.Start();
                 nb++;
@@ -170,16 +173,18 @@ namespace ATL.benchmark
 
     public class WriteThread
     {
-        private string fileName;
+        private readonly string fileName;
+        private readonly Params parameters;
 
-        public WriteThread(string fileName)
+        public WriteThread(string fileName, Params parameters)
         {
             this.fileName = fileName;
+            this.parameters = parameters;
         }
 
         public void ThreadProc()
         {
-            Track t = new Track(fileName);
+            Track t = new Track(fileName, parameters);
             System.Console.WriteLine(t.Title + "[" + Utils.EncodeTimecode_s(t.Duration) + "]");
 
             t.Chapters.Clear();

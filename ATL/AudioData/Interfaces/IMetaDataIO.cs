@@ -72,9 +72,9 @@ namespace ATL.AudioData
         /// Parse binary data read from the given stream
         /// </summary>
         /// <param name="source">Stream to parse data from</param>
-        /// <param name="readTagParams">Tag reading parameters</param>
+        /// <param name="readParams">Tag reading parameters</param>
         /// <returns>Status</returns>
-        ReadStatus Read(Stream source, ReadTagParams readTagParams);
+        ReadStatus Read(Stream source, ReadTagParams readParams);
 
         /// <summary>
         /// Add the specified information to current tag information (direct call variant)

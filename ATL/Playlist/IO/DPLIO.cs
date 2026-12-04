@@ -16,14 +16,15 @@ namespace ATL.Playlist.IO
         /// Constructor
         /// </summary>
         /// <param name="filePath">Path of playlist file to load</param>
-        public DPLIO(string filePath) : base(filePath)
+        /// <param name="fallbackEncoding">Encoding to use when auto-detection fails</param>
+        public DPLIO(string filePath, Encoding fallbackEncoding) : base(filePath, fallbackEncoding)
         {
         }
 
         /// <inheritdoc/>
         protected override void load(FileStream fs, IList<FileLocation> locations, IList<Track> tracks)
         {
-            Encoding encoding = StreamUtils.GetEncodingFromFileBOM(fs);
+            Encoding encoding = StreamUtils.GetEncodingFromFileBOM(fs, fallbackEncoding);
 
             int currentIndex = -1;
             string title = "";
@@ -64,7 +65,7 @@ namespace ATL.Playlist.IO
         }
 
         /// <inheritdoc/>
-        protected override void save(FileStream fs, IList<Track> tracks)
+        protected override void save(FileStream fs, IList<Track> tracks, Params? parameters = null)
         {
             Encoding encoding = System.Text.Encoding.UTF8;
 
@@ -82,7 +83,7 @@ namespace ATL.Playlist.IO
             {
                 w.Write(counter);
                 w.Write("*file*");
-                w.WriteLine(encodeLocation(t.Path)); // Can be rooted or not
+                w.WriteLine(encodeLocation(t.Path, parameters?.PlaylistWriteAbsolutePath ?? false)); // Can be rooted or not
 
                 if (!string.IsNullOrEmpty(t.Title))
                 {

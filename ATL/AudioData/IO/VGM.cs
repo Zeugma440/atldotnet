@@ -125,7 +125,7 @@ namespace ATL.AudioData.IO
 
         // === PRIVATE METHODS ===
 
-        private bool readHeader(BufferedBinaryReader source, ReadTagParams readTagParams)
+        private bool readHeader(BufferedBinaryReader source, ReadTagParams readParams)
         {
             int nbLoops = LOOP_COUNT_DEFAULT;
             int recordingRate = RECORDING_RATE_DEFAULT;
@@ -148,7 +148,7 @@ namespace ATL.AudioData.IO
                 else
                     AudioDataSize = sizeInfo.FileSize;
 
-                if (/*gd3TagOffset > 0 && */readTagParams.PrepareForWriting)
+                if (/*gd3TagOffset > 0 && */readParams.PrepareForWriting)
                 {
                     if (gd3TagOffset > VGM_HEADER_SIZE)
                     {
@@ -183,9 +183,9 @@ namespace ATL.AudioData.IO
                 }
 
                 Duration = nbSamples * 1000.0 / SampleRate + nbLoops * (loopNbSamples * 1000.0 / SampleRate);
-                if (Settings.GYM_VGM_playbackRate > 0)
+                if (readParams.Params.GYM_VGM_playbackRate > 0)
                 {
-                    Duration *= Settings.GYM_VGM_playbackRate / (double)recordingRate;
+                    Duration *= readParams.Params.GYM_VGM_playbackRate / (double)recordingRate;
                 }
                 if (nbLoops > 0) Duration += FADEOUT_DURATION_DEFAULT;
 
@@ -246,14 +246,14 @@ namespace ATL.AudioData.IO
 
         // === PUBLIC METHODS ===
 
-        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, ReadTagParams readParams)
         {
             this.sizeInfo = sizeNfo;
 
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             resetData();
 
@@ -266,7 +266,7 @@ namespace ATL.AudioData.IO
             reader.Seek(0, SeekOrigin.Begin);
             if (headerSignature[0] == 0x1f && headerSignature[1] == 0x8b) // File is GZIP-compressed
             {
-                if (readTagParams.PrepareForWriting)
+                if (readParams.PrepareForWriting)
                 {
                     LogDelegator.GetLogDelegate()(Log.LV_ERROR, "Writing metadata to gzipped VGM files is not supported yet.");
                     return IMetaDataIO.ReadStatus.KO;
@@ -279,13 +279,13 @@ namespace ATL.AudioData.IO
                 usedSource = new BufferedBinaryReader(memStream);
             }
 
-            if (readHeader(usedSource, readTagParams) && gd3TagOffset > VGM_HEADER_SIZE) readGd3Tag(usedSource, gd3TagOffset);
+            if (readHeader(usedSource, readParams) && gd3TagOffset > VGM_HEADER_SIZE) readGd3Tag(usedSource, gd3TagOffset);
 
             return IMetaDataIO.ReadStatus.OK;
         }
 
         // Write GD3 tag
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             using (BinaryWriter w = new BinaryWriter(s, Encoding.UTF8, true)) return write(tag, w);
         }

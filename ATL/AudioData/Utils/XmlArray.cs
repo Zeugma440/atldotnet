@@ -74,7 +74,7 @@ namespace ATL.AudioData
         public void FromStream(
             Stream source,
             MetaDataIO meta,
-            MetaDataIO.ReadTagParams readTagParams,
+            MetaDataIO.ReadTagParams readParams,
             IDictionary<string, string> customNamespaces,
             long chunkSize)
         {
@@ -94,7 +94,7 @@ namespace ATL.AudioData
             try
             {
                 // Try using the declared encoding
-                readXml(mem, null, position, meta, readTagParams, customNamespaces);
+                readXml(mem, null, position, meta, readParams, customNamespaces);
             }
             catch (Exception e) // Fallback to forcing UTF-8 when the declared encoding is invalid (e.g. "UTF - 8")
             {
@@ -102,7 +102,7 @@ namespace ATL.AudioData
                 mem.Seek(0, SeekOrigin.Begin);
                 position = new Stack<string>();
                 position.Push(displayPrefix);
-                readXml(mem, Encoding.UTF8, position, meta, readTagParams, customNamespaces);
+                readXml(mem, Encoding.UTF8, position, meta, readParams, customNamespaces);
             }
         }
 
@@ -111,7 +111,7 @@ namespace ATL.AudioData
             Encoding encoding,
             Stack<string> position,
             MetaDataIO meta,
-            MetaDataIO.ReadTagParams readTagParams,
+            MetaDataIO.ReadTagParams readParams,
             IDictionary<string, string> customNamespaces)
         {
             Stack<int> listDepth = new Stack<int>();
@@ -155,7 +155,7 @@ namespace ATL.AudioData
                                     {
                                         meta.SetMetaField(
                                             string.Join(".", position.ToArray().Reverse()) + here + "." + reader.Name,
-                                            reader.Value, readTagParams.ReadAllMetaFrames);
+                                            reader.Value, readParams.ReadAllMetaFrames);
                                     }
                                 }
                             }
@@ -165,7 +165,7 @@ namespace ATL.AudioData
                     case XmlNodeType.Text:
                         if (!string.IsNullOrEmpty(reader.Value))
                         {
-                            meta.SetMetaField(string.Join(".", position.ToArray().Reverse()), reader.Value, readTagParams.ReadAllMetaFrames);
+                            meta.SetMetaField(string.Join(".", position.ToArray().Reverse()), reader.Value, readParams.ReadAllMetaFrames);
                         }
                         break;
 

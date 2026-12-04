@@ -765,7 +765,7 @@ namespace ATL.AudioData
         public bool IsEmbedded => throw new NotImplementedException();
 
         /// <inheritdoc/>
-        public IMetaDataIO.ReadStatus Read(Stream source, ReadTagParams readTagParams) { throw new NotImplementedException(); }
+        public IMetaDataIO.ReadStatus Read(Stream source, ReadTagParams readParams) { throw new NotImplementedException(); }
 
         /// <inheritdoc/>
         [Zomp.SyncMethodGenerator.CreateSyncVersion]

@@ -186,7 +186,7 @@ namespace ATL.AudioData.IO
             return data.StartsWith(WAVPACK_HEADER); // No auto-detection for V3
         }
 
-        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readTagParams)
+        public bool Read(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams)
         {
             bool result = false;
 

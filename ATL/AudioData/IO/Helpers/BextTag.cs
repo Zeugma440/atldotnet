@@ -27,37 +27,37 @@ namespace ATL.AudioData.IO
         /// </summary>
         /// <param name="source">Stream to read data from</param>
         /// <param name="meta">Metadata I/O to copy metadata to</param>
-        /// <param name="readTagParams">Read parameters to use</param>
+        /// <param name="readParams">Read parameters to use</param>
         /// <param name="chunkSize">Total size of the BEXT chunk</param>
-        public static void FromStream(Stream source, MetaDataIO meta, ReadTagParams readTagParams, long chunkSize)
+        public static void FromStream(Stream source, MetaDataIO meta, ReadTagParams readParams, long chunkSize)
         {
             byte[] data = new byte[256];
             long initialPos = source.Position;
 
             // Description
-            WavHelper.Utf8FromStream(source, 256, meta, "bext.description", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Utf8FromStream(source, 256, meta, "bext.description", data, readParams.ReadAllMetaFrames);
 
             // Originator
-            WavHelper.Utf8FromStream(source, 32, meta, "bext.originator", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Utf8FromStream(source, 32, meta, "bext.originator", data, readParams.ReadAllMetaFrames);
 
             // OriginatorReference
-            WavHelper.Utf8FromStream(source, 32, meta, "bext.originatorReference", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Utf8FromStream(source, 32, meta, "bext.originatorReference", data, readParams.ReadAllMetaFrames);
 
             // OriginationDate
-            WavHelper.Utf8FromStream(source, 10, meta, "bext.originationDate", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Utf8FromStream(source, 10, meta, "bext.originationDate", data, readParams.ReadAllMetaFrames);
 
             // OriginationTime
-            WavHelper.Utf8FromStream(source, 8, meta, "bext.originationTime", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.Utf8FromStream(source, 8, meta, "bext.originationTime", data, readParams.ReadAllMetaFrames);
 
             // TimeReference
             if (source.Read(data, 0, 8) < 8) return;
             ulong timeReference = BinaryPrimitives.ReadUInt64LittleEndian(data);
-            meta.SetMetaField("bext.timeReference", timeReference.ToString(), readTagParams.ReadAllMetaFrames);
+            meta.SetMetaField("bext.timeReference", timeReference.ToString(), readParams.ReadAllMetaFrames);
 
             // BEXT version
             if (source.Read(data, 0, 2) < 2) return;
             int intData = BinaryPrimitives.ReadUInt16LittleEndian(data);
-            meta.SetMetaField("bext.version", intData.ToString(), readTagParams.ReadAllMetaFrames);
+            meta.SetMetaField("bext.version", intData.ToString(), readParams.ReadAllMetaFrames);
 
             // UMID
             if (source.Read(data, 0, 64) < 64) return;
@@ -66,22 +66,22 @@ namespace ATL.AudioData.IO
             StringBuilder sbr = new StringBuilder();
             for (int i = 0; i < usefulLength; i++) sbr.Append(data[i].ToString("X2"));
 
-            meta.SetMetaField("bext.UMID", sbr.ToString(), readTagParams.ReadAllMetaFrames);
+            meta.SetMetaField("bext.UMID", sbr.ToString(), readParams.ReadAllMetaFrames);
 
             // LoudnessValue
-            percent16FromStream(source, data, meta, "bext.loudnessValue", readTagParams.ReadAllMetaFrames);
+            percent16FromStream(source, data, meta, "bext.loudnessValue", readParams.ReadAllMetaFrames);
 
             // LoudnessRange
-            percent16FromStream(source, data, meta, "bext.loudnessRange", readTagParams.ReadAllMetaFrames);
+            percent16FromStream(source, data, meta, "bext.loudnessRange", readParams.ReadAllMetaFrames);
 
             // MaxTruePeakLevel
-            percent16FromStream(source, data, meta, "bext.maxTruePeakLevel", readTagParams.ReadAllMetaFrames);
+            percent16FromStream(source, data, meta, "bext.maxTruePeakLevel", readParams.ReadAllMetaFrames);
 
             // MaxMomentaryLoudness
-            percent16FromStream(source, data, meta, "bext.maxMomentaryLoudness", readTagParams.ReadAllMetaFrames);
+            percent16FromStream(source, data, meta, "bext.maxMomentaryLoudness", readParams.ReadAllMetaFrames);
 
             // MaxShortTermLoudness
-            percent16FromStream(source, data, meta, "bext.maxShortTermLoudness", readTagParams.ReadAllMetaFrames);
+            percent16FromStream(source, data, meta, "bext.maxShortTermLoudness", readParams.ReadAllMetaFrames);
 
             // Reserved
             source.Seek(180, SeekOrigin.Current);
@@ -96,7 +96,7 @@ namespace ATL.AudioData.IO
             string str = Utils.StripEndingZeroChars(Utils.Latin1Encoding.GetString(data, 0, size).Trim());
             // Strip ending CR LF
             foreach (var c in Utils.CR_LF.Reverse()) if (str.EndsWith((char)c)) str = str[..^2];
-            if (str.Length > 0) meta.SetMetaField("bext.codingHistory", str, readTagParams.ReadAllMetaFrames);
+            if (str.Length > 0) meta.SetMetaField("bext.codingHistory", str, readParams.ReadAllMetaFrames);
         }
 
         private static void percent16FromStream(

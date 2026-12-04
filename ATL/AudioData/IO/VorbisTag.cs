@@ -225,7 +225,7 @@ namespace ATL.AudioData.IO
         }
 
         // Reads large data chunks by streaming
-        private void SetPictureItem(Stream source, string tagId, int size, ReadTagParams readTagParams)
+        private void SetPictureItem(Stream source, string tagId, int size, ReadTagParams readParams)
         {
             if (tagId.Equals(PICTURE_METADATA_ID_NEW))
             {
@@ -244,14 +244,14 @@ namespace ATL.AudioData.IO
 
                 using MemoryStream mem = new MemoryStream(Utils.DecodeFrom64(encodedData));
                 mem.Seek(0, SeekOrigin.Begin);
-                ReadPicture(mem, readTagParams);
+                ReadPicture(mem, readParams);
             }
             else if (tagId.Equals(PICTURE_METADATA_ID_OLD)) // Deprecated picture info
             {
                 const PictureInfo.PIC_TYPE picType = PictureInfo.PIC_TYPE.Generic;
                 int picturePosition = takePicturePosition(picType);
 
-                if (!readTagParams.ReadPictures) return;
+                if (!readParams.ReadPictures) return;
 
                 size = size - 1 - PICTURE_METADATA_ID_OLD.Length;
                 // Make sure total size is a multiple of 4
@@ -266,14 +266,14 @@ namespace ATL.AudioData.IO
             }
         }
 
-        public void ReadPicture(Stream s, ReadTagParams readTagParams)
+        public void ReadPicture(Stream s, ReadTagParams readParams)
         {
             long initPosition = s.Position;
             VorbisMetaDataBlockPicture block = ReadMetadataBlockPicture(s);
 
             var picturePosition = block.picType.Equals(PictureInfo.PIC_TYPE.Unsupported) ? takePicturePosition(getImplementedTagType(), (byte)block.nativePicCode) : takePicturePosition(block.picType);
 
-            if (!readTagParams.ReadPictures) return;
+            if (!readParams.ReadPictures) return;
 
             s.Seek(initPosition + block.picDataOffset, SeekOrigin.Begin);
             PictureInfo picInfo = PictureInfo.fromBinaryData(s, block.picDataLength, block.picType, getImplementedTagType(), block.nativePicCode, picturePosition);
@@ -307,7 +307,7 @@ namespace ATL.AudioData.IO
             }
             else if (readAllMetaFrames && ID.Length > 0) // ...else store it in the additional fields Dictionary
             {
-                MetaFieldInfo fieldInfo = new MetaFieldInfo(getImplementedTagType(), ID, data, streamNumber, language, zone : zone);
+                MetaFieldInfo fieldInfo = new MetaFieldInfo(getImplementedTagType(), ID, data, streamNumber, language, zone: zone);
                 if (tagData.AdditionalFields.Contains(fieldInfo)) // Prevent duplicates
                 {
                     // If the value already exists, concatenate it with the new one (stores multiple values when implemented as successive additional fields)
@@ -323,12 +323,12 @@ namespace ATL.AudioData.IO
             }
         }
 
-        public bool Read(Stream source, ReadTagParams readTagParams, long endOffset)
+        public bool Read(Stream source, ReadTagParams readParams, long endOffset)
         {
             readEndOffset = endOffset;
             try
             {
-                return Read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+                return Read(source, readParams) != IMetaDataIO.ReadStatus.KO;
             }
             finally
             {
@@ -336,7 +336,7 @@ namespace ATL.AudioData.IO
             }
         }
 
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             // ResetData(); <-- no; that calls resets image data when VorbisTag is managed by FLAC. ResetData has to be called manually by using Clear
             // Resets stuff anyway
@@ -344,9 +344,9 @@ namespace ATL.AudioData.IO
             initialPaddingSize = 0;
 
             // TODO - check if still useful
-            if (readTagParams.PrepareForWriting && !readTagParams.ReadPictures)
+            if (readParams.PrepareForWriting && !readParams.ReadPictures)
             {
-                readTagParams.ReadPictures = true;
+                readParams.ReadPictures = true;
             }
 
             BufferedBinaryReader reader = new BufferedBinaryReader(source);
@@ -379,7 +379,7 @@ namespace ATL.AudioData.IO
             if (reader.Read(span) != vendorLength) return IMetaDataIO.ReadStatus.KO;
 
             var vendorString = Encoding.UTF8.GetString(span).Trim();
-            if (vendorString.Length > 0) SetMetaField(VENDOR_METADATA_ID, vendorString, readTagParams.ReadAllMetaFrames);
+            if (vendorString.Length > 0) SetMetaField(VENDOR_METADATA_ID, vendorString, readParams.ReadAllMetaFrames);
 
             var tagIdBuilder = new StringBuilder();
             var userCommentListLength = reader.ReadInt32();
@@ -419,7 +419,7 @@ namespace ATL.AudioData.IO
 
                 if (tagId.Equals(PICTURE_METADATA_ID_NEW) || tagId.Equals(PICTURE_METADATA_ID_OLD))
                 {
-                    SetPictureItem(reader, tagId, size, readTagParams);
+                    SetPictureItem(reader, tagId, size, readParams);
                 }
                 else
                 {
@@ -438,7 +438,7 @@ namespace ATL.AudioData.IO
                     }
                     else // Standard textual field
                     {
-                        SetMetaField(tagId, strData, readTagParams.ReadAllMetaFrames);
+                        SetMetaField(tagId, strData, readParams.ReadAllMetaFrames);
                     }
                 }
 
@@ -447,7 +447,7 @@ namespace ATL.AudioData.IO
 
             structureHelper.AddZone(initialTagOffset, (int)(reader.Position - initialTagOffset), hasCoreSignature ? OGG_CORE_SIGNATURE : Array.Empty<byte>());
 
-            if (!readTagParams.PrepareForWriting) return IMetaDataIO.ReadStatus.OK;
+            if (!readParams.PrepareForWriting) return IMetaDataIO.ReadStatus.OK;
 
             // Skip framing bit
             if (reader.PeekChar()) reader.Seek(1, SeekOrigin.Current);
@@ -483,17 +483,17 @@ namespace ATL.AudioData.IO
             dataToWrite.Cleanup();
 
             // Write new tag to a MemoryStream
-            var result = write(s, dataToWrite);
+            var result = write(s, dataToWrite, args.Params);
             if (result > -1) tagData.IntegrateValues(dataToWrite); // TODO - Isn't that a bit too soon ?
             return Task.FromResult(result);
         }
 
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
-            return write(s, tag);
+            return write(s, tag, writeParams.Params);
         }
 
-        private int write(Stream w, TagData tag)
+        private int write(Stream w, TagData tag, Params parameters)
         {
             long initialWriteOffset = w.Position;
 
@@ -507,7 +507,7 @@ namespace ATL.AudioData.IO
             var counterPos = w.Position;
             w.Write(StreamUtils.EncodeUInt32(0)); // Tag counter placeholder to be rewritten in a few lines
 
-            var counter = writeFrames(w, tag);
+            var counter = writeFrames(w, tag, parameters);
 
             if (writeMetadataFramingBit) w.WriteByte(1); // Framing bit (mandatory for OGG container)
 
@@ -517,7 +517,7 @@ namespace ATL.AudioData.IO
             {
                 long paddingSizeToWrite;
                 if (tag.PaddingSize > -1) paddingSizeToWrite = tag.PaddingSize;
-                else paddingSizeToWrite = TrackUtils.ComputePaddingSize(initialPaddingOffset, initialPaddingSize, initialPaddingOffset - initialTagOffset, w.Position - initialWriteOffset);
+                else paddingSizeToWrite = TrackUtils.ComputePaddingSize(initialPaddingOffset, initialPaddingSize, initialPaddingOffset - initialTagOffset, w.Position - initialWriteOffset, parameters);
                 if (paddingSizeToWrite > 0)
                     for (int i = 0; i < paddingSizeToWrite; i++) w.WriteByte(0);
             }
@@ -530,7 +530,7 @@ namespace ATL.AudioData.IO
             return (int)counter;
         }
 
-        private uint writeFrames(Stream w, TagData tag)
+        private uint writeFrames(Stream w, TagData tag, Params parameters)
         {
             uint nbFrames = 0;
 
@@ -547,11 +547,11 @@ namespace ATL.AudioData.IO
                     {
                         if (map[frameType].Length > 0) // Don't write frames with empty values
                         {
-                            string value = formatBeforeWriting(frameType, tag, map);
-                            if (value.Contains(Settings.DisplayValueSeparator + ""))
+                            string value = formatBeforeWriting(frameType, tag, map, parameters);
+                            if (value.Contains(parameters.DisplayValueSeparator + ""))
                             {
                                 // Write multiple fields when there are multiple values (specific to VorbisTag)
-                                string[] valueParts = value.Split(Settings.DisplayValueSeparator);
+                                string[] valueParts = value.Split(parameters.DisplayValueSeparator);
                                 foreach (string valuePart in valueParts) writeTextFrame(w, s, valuePart);
                                 nbFrames += (uint)valueParts.Length;
                             }
@@ -576,11 +576,11 @@ namespace ATL.AudioData.IO
                 if (fieldInfo.NativeFieldCode.Equals(VENDOR_METADATA_ID)
                     || writtenFieldCodes.Contains(fieldInfo.NativeFieldCode)) continue;
 
-                string value = FormatBeforeWriting(fieldInfo.Value);
-                if (value.Contains(Settings.DisplayValueSeparator + ""))
+                string value = FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates);
+                if (value.Contains(parameters.DisplayValueSeparator + ""))
                 {
                     // Write multiple fields when there are multiple values (specific to VorbisTag)
-                    string[] valueParts = value.Split(Settings.DisplayValueSeparator);
+                    string[] valueParts = value.Split(parameters.DisplayValueSeparator);
                     foreach (string valuePart in valueParts) writeTextFrame(w, fieldInfo.NativeFieldCode, valuePart);
                     nbFrames += (uint)valueParts.Length;
                 }

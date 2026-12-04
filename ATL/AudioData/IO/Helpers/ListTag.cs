@@ -23,7 +23,7 @@ namespace ATL.AudioData.IO
         private const string CHUNK_NOTE = "note";
         private const string CHUNK_LABELED_TEXT = "ltxt";
 
-        public static string FromStream(Stream source, MetaDataIO meta, ReadTagParams readTagParams, long chunkSize)
+        public static string FromStream(Stream source, MetaDataIO meta, ReadTagParams readParams, long chunkSize)
         {
             long position = source.Position;
             long initialPos = position;
@@ -35,13 +35,13 @@ namespace ATL.AudioData.IO
 
             long maxPos = initialPos + chunkSize - 4; // 4 being the purpose 32bits tag that belongs to the chunk
 
-            if (typeId.Equals(PURPOSE_INFO, StringComparison.OrdinalIgnoreCase)) readInfoPurpose(source, meta, readTagParams, chunkSize, maxPos);
-            else if (typeId.Equals(PURPOSE_ADTL, StringComparison.OrdinalIgnoreCase)) readDataListPurpose(source, meta, readTagParams, maxPos);
+            if (typeId.Equals(PURPOSE_INFO, StringComparison.OrdinalIgnoreCase)) readInfoPurpose(source, meta, readParams, chunkSize, maxPos);
+            else if (typeId.Equals(PURPOSE_ADTL, StringComparison.OrdinalIgnoreCase)) readDataListPurpose(source, meta, readParams, maxPos);
 
             return typeId;
         }
 
-        private static void readInfoPurpose(Stream source, MetaDataIO meta, ReadTagParams readTagParams, long chunkSize, long maxPos)
+        private static void readInfoPurpose(Stream source, MetaDataIO meta, ReadTagParams readParams, long chunkSize, long maxPos)
         {
             if (!Utils.CheckAlloc(chunkSize, source)) return;
             byte[] data = new byte[chunkSize];
@@ -61,14 +61,14 @@ namespace ATL.AudioData.IO
                     // Manage parasite zeroes at the end of data
                     if (source.Position < maxPos && source.ReadByte() != 0) source.Seek(-1, SeekOrigin.Current);
                     var value = Encoding.UTF8.GetString(data, 0, size);
-                    meta.SetMetaField($"info.{key}", Utils.StripEndingZeroChars(value), readTagParams.ReadAllMetaFrames);
+                    meta.SetMetaField($"info.{key}", Utils.StripEndingZeroChars(value), readParams.ReadAllMetaFrames);
 
                     WavHelper.SkipEndPadding(source, maxPos);
                 }
             }
         }
 
-        private static void readDataListPurpose(Stream source, MetaDataIO meta, ReadTagParams readTagParams, long maxPos)
+        private static void readDataListPurpose(Stream source, MetaDataIO meta, ReadTagParams readParams, long maxPos)
         {
             int position = 0;
             Span<byte> data = stackalloc byte[4];
@@ -83,50 +83,50 @@ namespace ATL.AudioData.IO
                 var size = BinaryPrimitives.ReadInt32LittleEndian(data);
                 if (size <= 0) continue;
 
-                meta.SetMetaField($"adtl.Labels[{position}].Type", id, readTagParams.ReadAllMetaFrames);
-                if (id.Equals(CHUNK_LABEL, StringComparison.OrdinalIgnoreCase)) readLabelSubChunk(source, meta, position, size, readTagParams);
-                else if (id.Equals(CHUNK_NOTE, StringComparison.OrdinalIgnoreCase)) readLabelSubChunk(source, meta, position, size, readTagParams);
-                else if (id.Equals(CHUNK_LABELED_TEXT, StringComparison.OrdinalIgnoreCase)) readLabeledTextSubChunk(source, meta, position, size, readTagParams);
+                meta.SetMetaField($"adtl.Labels[{position}].Type", id, readParams.ReadAllMetaFrames);
+                if (id.Equals(CHUNK_LABEL, StringComparison.OrdinalIgnoreCase)) readLabelSubChunk(source, meta, position, size, readParams);
+                else if (id.Equals(CHUNK_NOTE, StringComparison.OrdinalIgnoreCase)) readLabelSubChunk(source, meta, position, size, readParams);
+                else if (id.Equals(CHUNK_LABELED_TEXT, StringComparison.OrdinalIgnoreCase)) readLabeledTextSubChunk(source, meta, position, size, readParams);
 
                 WavHelper.SkipEndPadding(source, maxPos);
                 position++;
             }
         }
 
-        private static void readLabelSubChunk(Stream source, MetaDataIO meta, int position, int size, ReadTagParams readTagParams)
+        private static void readLabelSubChunk(Stream source, MetaDataIO meta, int position, int size, ReadTagParams readParams)
         {
             int alloc = Math.Max(4, size - 4);
             if (!Utils.CheckAlloc(alloc, source)) return;
 
             byte[] data = new byte[alloc];
-            WavHelper.ReadInt32(source, meta, $"adtl.Labels[{position}].CuePointId", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.ReadInt32(source, meta, $"adtl.Labels[{position}].CuePointId", data, readParams.ReadAllMetaFrames);
 
             if (source.Read(data, 0, size - 4) < size - 4) return;
             string value = Encoding.UTF8.GetString(data, 0, size - 4);
             value = Utils.StripEndingZeroChars(value); // Not ideal but effortslessly handles the ending zero
 
-            meta.SetMetaField($"adtl.Labels[{position}].Text", value, readTagParams.ReadAllMetaFrames);
+            meta.SetMetaField($"adtl.Labels[{position}].Text", value, readParams.ReadAllMetaFrames);
         }
 
-        private static void readLabeledTextSubChunk(Stream source, MetaDataIO meta, int position, int size, ReadTagParams readTagParams)
+        private static void readLabeledTextSubChunk(Stream source, MetaDataIO meta, int position, int size, ReadTagParams readParams)
         {
             int alloc = Math.Max(4, size - 4);
             if (!Utils.CheckAlloc(alloc, source)) return;
 
             byte[] data = new byte[alloc];
-            WavHelper.ReadInt32(source, meta, $"adtl.Labels[{position}].CuePointId", data, readTagParams.ReadAllMetaFrames);
-            WavHelper.ReadInt32(source, meta, $"adtl.Labels[{position}].SampleLength", data, readTagParams.ReadAllMetaFrames);
-            WavHelper.ReadInt32(source, meta, $"adtl.Labels[{position}].PurposeId", data, readTagParams.ReadAllMetaFrames);
-            WavHelper.ReadInt16(source, meta, $"adtl.Labels[{position}].Country", data, readTagParams.ReadAllMetaFrames);
-            WavHelper.ReadInt16(source, meta, $"adtl.Labels[{position}].Language", data, readTagParams.ReadAllMetaFrames);
-            WavHelper.ReadInt16(source, meta, $"adtl.Labels[{position}].Dialect", data, readTagParams.ReadAllMetaFrames);
-            WavHelper.ReadInt16(source, meta, $"adtl.Labels[{position}].CodePage", data, readTagParams.ReadAllMetaFrames);
+            WavHelper.ReadInt32(source, meta, $"adtl.Labels[{position}].CuePointId", data, readParams.ReadAllMetaFrames);
+            WavHelper.ReadInt32(source, meta, $"adtl.Labels[{position}].SampleLength", data, readParams.ReadAllMetaFrames);
+            WavHelper.ReadInt32(source, meta, $"adtl.Labels[{position}].PurposeId", data, readParams.ReadAllMetaFrames);
+            WavHelper.ReadInt16(source, meta, $"adtl.Labels[{position}].Country", data, readParams.ReadAllMetaFrames);
+            WavHelper.ReadInt16(source, meta, $"adtl.Labels[{position}].Language", data, readParams.ReadAllMetaFrames);
+            WavHelper.ReadInt16(source, meta, $"adtl.Labels[{position}].Dialect", data, readParams.ReadAllMetaFrames);
+            WavHelper.ReadInt16(source, meta, $"adtl.Labels[{position}].CodePage", data, readParams.ReadAllMetaFrames);
 
             if (source.Read(data, 0, size - 20) < size - 20) return;
             string value = Encoding.UTF8.GetString(data, 0, size - 20);
             value = Utils.StripEndingZeroChars(value); // Not ideal but effortslessly handles the ending zero
 
-            meta.SetMetaField($"adtl.Labels[{position}].Text", value, readTagParams.ReadAllMetaFrames);
+            meta.SetMetaField($"adtl.Labels[{position}].Text", value, readParams.ReadAllMetaFrames);
         }
 
         public static bool IsDataEligible(MetaDataHolder meta, string purpose)
@@ -153,7 +153,7 @@ namespace ATL.AudioData.IO
             return purpose.Equals(PURPOSE_ADTL, StringComparison.InvariantCultureIgnoreCase) && WavHelper.IsDataEligible(meta, "adtl.");
         }
 
-        public static int ToStream(BinaryWriter w, bool isLittleEndian, string purpose, MetaDataHolder tag, MetaDataIO metaIO)
+        public static int ToStream(BinaryWriter w, bool isLittleEndian, string purpose, MetaDataHolder tag, MetaDataIO metaIO, Params parameters)
         {
             IDictionary<string, string> additionalFields = tag.AdditionalFields;
             w.Write(Utils.Latin1Encoding.GetBytes(CHUNK_LIST));
@@ -163,7 +163,7 @@ namespace ATL.AudioData.IO
 
             w.Write(Utils.Latin1Encoding.GetBytes(purpose));
 
-            if (purpose.Equals(PURPOSE_INFO, StringComparison.OrdinalIgnoreCase)) writeInfoPurpose(w, tag, metaIO);
+            if (purpose.Equals(PURPOSE_INFO, StringComparison.OrdinalIgnoreCase)) writeInfoPurpose(w, tag, metaIO, parameters);
             else if (purpose.Equals(PURPOSE_ADTL, StringComparison.OrdinalIgnoreCase)) writeDataListPurpose(w, isLittleEndian, additionalFields);
 
             long finalPos = w.BaseStream.Position;
@@ -180,7 +180,7 @@ namespace ATL.AudioData.IO
             return 14;
         }
 
-        private static void writeInfoPurpose(BinaryWriter w, MetaDataHolder meta, MetaDataIO metaIO)
+        private static void writeInfoPurpose(BinaryWriter w, MetaDataHolder meta, MetaDataIO metaIO, Params parameters)
         {
             IDictionary<string, string> additionalFields = meta.AdditionalFields;
 
@@ -249,7 +249,7 @@ namespace ATL.AudioData.IO
             {
                 var shortKey = key.Substring(5, key.Length - 5).ToUpper();
                 if (!writtenFields.ContainsKey(key) && additionalFields[key].Length > 0)
-                    writeSizeAndNullTerminatedString(shortKey, metaIO.FormatBeforeWriting(additionalFields[key]), w, writtenFields);
+                    writeSizeAndNullTerminatedString(shortKey, metaIO.FormatBeforeWriting(additionalFields[key], parameters.AutoFormatAdditionalDates), w, writtenFields);
             }
         }
 

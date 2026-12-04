@@ -331,7 +331,7 @@ namespace ATL.AudioData.IO
             return "";
         }
 
-        private void readContentDescription(BufferedBinaryReader source, ReadTagParams readTagParams)
+        private void readContentDescription(BufferedBinaryReader source, ReadTagParams readParams)
         {
             ushort[] fieldSize = new ushort[5];
 
@@ -349,17 +349,17 @@ namespace ATL.AudioData.IO
                     // Set corresponding tag field if supported
                     switch (i)
                     {
-                        case 0: SetMetaField("WM/TITLE", fieldValue, readTagParams.ReadAllMetaFrames, ZONE_CONTENT_DESCRIPTION); break;
-                        case 1: SetMetaField("WM/AUTHOR", fieldValue, readTagParams.ReadAllMetaFrames, ZONE_CONTENT_DESCRIPTION); break;
-                        case 2: SetMetaField("WM/COPYRIGHT", fieldValue, readTagParams.ReadAllMetaFrames, ZONE_CONTENT_DESCRIPTION); break;
-                        case 3: SetMetaField("WM/DESCRIPTION", fieldValue, readTagParams.ReadAllMetaFrames, ZONE_CONTENT_DESCRIPTION); break;
-                        case 4: SetMetaField("WM/RATING", fieldValue, readTagParams.ReadAllMetaFrames, ZONE_CONTENT_DESCRIPTION); break;
+                        case 0: SetMetaField("WM/TITLE", fieldValue, readParams.ReadAllMetaFrames, ZONE_CONTENT_DESCRIPTION); break;
+                        case 1: SetMetaField("WM/AUTHOR", fieldValue, readParams.ReadAllMetaFrames, ZONE_CONTENT_DESCRIPTION); break;
+                        case 2: SetMetaField("WM/COPYRIGHT", fieldValue, readParams.ReadAllMetaFrames, ZONE_CONTENT_DESCRIPTION); break;
+                        case 3: SetMetaField("WM/DESCRIPTION", fieldValue, readParams.ReadAllMetaFrames, ZONE_CONTENT_DESCRIPTION); break;
+                        case 4: SetMetaField("WM/RATING", fieldValue, readParams.ReadAllMetaFrames, ZONE_CONTENT_DESCRIPTION); break;
                     }
                 }
             }
         }
 
-        private void readHeaderExtended(BufferedBinaryReader source, long sizePosition1, ulong size1, long sizePosition2, ulong size2, ReadTagParams readTagParams)
+        private void readHeaderExtended(BufferedBinaryReader source, long sizePosition1, ulong size1, long sizePosition2, ulong size2, ReadTagParams readParams)
         {
             source.Seek(16, SeekOrigin.Current); // Reserved field 1
             source.Seek(2, SeekOrigin.Current); // Reserved field 2
@@ -386,7 +386,7 @@ namespace ATL.AudioData.IO
 
                     structureHelper.AddZone(framePosition, (int)headerExtensionObjectSize, zoneCode);
                     // Store frame information for future editing, since current frame is optional
-                    if (readTagParams.PrepareForWriting)
+                    if (readParams.PrepareForWriting)
                     {
                         structureHelper.AddSize(sizePosition1, size1, zoneCode);
                         structureHelper.AddSize(sizePosition2, size2, zoneCode);
@@ -407,7 +407,7 @@ namespace ATL.AudioData.IO
                         var fieldName = Utils.StripEndingZeroChars(Encoding.Unicode.GetString(source.ReadBytes(nameSize)));
 
                         var dataPosition = source.Position;
-                        readTagField(source, zoneCode, fieldName, fieldDataType, fieldDataSize, readTagParams, true, languageIndex, streamNumber);
+                        readTagField(source, zoneCode, fieldName, fieldDataType, fieldDataSize, readParams, true, languageIndex, streamNumber);
 
                         source.Seek(dataPosition + fieldDataSize, SeekOrigin.Begin);
                     }
@@ -418,7 +418,7 @@ namespace ATL.AudioData.IO
             }
 
             // Add absent zone definitions for further editing
-            if (readTagParams.PrepareForWriting)
+            if (readParams.PrepareForWriting)
             {
                 if (!structureHelper.ZoneNames.Contains(ZONE_EXTENDED_HEADER_METADATA))
                 {
@@ -437,7 +437,7 @@ namespace ATL.AudioData.IO
             }
         }
 
-        private void readExtendedContentDescription(BufferedBinaryReader source, ReadTagParams readTagParams)
+        private void readExtendedContentDescription(BufferedBinaryReader source, ReadTagParams readParams)
         {
             // Read extended tag data
             var fieldCount = source.ReadUInt16();
@@ -451,13 +451,13 @@ namespace ATL.AudioData.IO
                 dataSize = source.ReadUInt16();
 
                 var dataPosition = source.Position;
-                readTagField(source, ZONE_EXTENDED_CONTENT_DESCRIPTION, fieldName, dataType, dataSize, readTagParams);
+                readTagField(source, ZONE_EXTENDED_CONTENT_DESCRIPTION, fieldName, dataType, dataSize, readParams);
 
                 source.Seek(dataPosition + dataSize, SeekOrigin.Begin);
             }
         }
 
-        public void readTagField(BufferedBinaryReader source, string zoneCode, string fieldName, ushort fieldDataType, int fieldDataSize, ReadTagParams readTagParams, bool isExtendedHeader = false, ushort languageIndex = 0, ushort streamNumber = 0)
+        public void readTagField(BufferedBinaryReader source, string zoneCode, string fieldName, ushort fieldDataType, int fieldDataSize, ReadTagParams readParams, bool isExtendedHeader = false, ushort languageIndex = 0, ushort streamNumber = 0)
         {
             string fieldValue = "";
             bool setMeta = true;
@@ -487,7 +487,7 @@ namespace ATL.AudioData.IO
                             picturePosition = takePicturePosition(picType);
                         }
 
-                        if (readTagParams.ReadPictures)
+                        if (readParams.ReadPictures)
                         {
                             int picSize = source.ReadInt32();
                             StreamUtils.ReadNullTerminatedString(source, Encoding.Unicode); // MIME type
@@ -530,7 +530,7 @@ namespace ATL.AudioData.IO
                     break;
             }
 
-            if (setMeta) SetMetaField(fieldName.Trim(), fieldValue, readTagParams.ReadAllMetaFrames, zoneCode, 0, streamNumber, decodeLanguage(source, languageIndex));
+            if (setMeta) SetMetaField(fieldName.Trim(), fieldValue, readParams.ReadAllMetaFrames, zoneCode, 0, streamNumber, decodeLanguage(source, languageIndex));
         }
 
         public static bool IsValidHeader(ReadOnlySpan<byte> data)
@@ -538,7 +538,7 @@ namespace ATL.AudioData.IO
             return data.StartsWith(WMA_HEADER_ID);
         }
 
-        private IMetaDataIO.ReadStatus readData(Stream source, ReadTagParams readTagParams)
+        private IMetaDataIO.ReadStatus readData(Stream source, ReadTagParams readParams)
         {
             var result = IMetaDataIO.ReadStatus.KO;
 
@@ -590,42 +590,42 @@ namespace ATL.AudioData.IO
                     }
                     // Content description (optional; one only)
                     // -> standard, pre-defined metadata
-                    else if (WMA_CONTENT_DESCRIPTION_ID.SequenceEqual(ID) && readTagParams.ReadTag)
+                    else if (WMA_CONTENT_DESCRIPTION_ID.SequenceEqual(ID) && readParams.ReadTag)
                     {
                         structureHelper.AddZone(position, (int)objectSize, ZONE_CONTENT_DESCRIPTION);
                         // Store frame information for future editing, since current frame is optional
-                        if (readTagParams.PrepareForWriting)
+                        if (readParams.PrepareForWriting)
                         {
                             structureHelper.AddSize(sizePosition1, headerSize, ZONE_CONTENT_DESCRIPTION);
                             structureHelper.AddCounter(countPosition, objectCount, ZONE_CONTENT_DESCRIPTION);
                         }
-                        readContentDescription(reader, readTagParams);
+                        readContentDescription(reader, readParams);
                     }
                     // Extended content description (optional; one only)
                     // -> extended, dynamic metadata
-                    else if (WMA_EXTENDED_CONTENT_DESCRIPTION_ID.SequenceEqual(ID) && readTagParams.ReadTag)
+                    else if (WMA_EXTENDED_CONTENT_DESCRIPTION_ID.SequenceEqual(ID) && readParams.ReadTag)
                     {
                         structureHelper.AddZone(position, (int)objectSize, ZONE_EXTENDED_CONTENT_DESCRIPTION);
                         // Store frame information for future editing, since current frame is optional
-                        if (readTagParams.PrepareForWriting)
+                        if (readParams.PrepareForWriting)
                         {
                             structureHelper.AddSize(sizePosition1, headerSize, ZONE_EXTENDED_CONTENT_DESCRIPTION);
                             structureHelper.AddCounter(countPosition, objectCount, ZONE_EXTENDED_CONTENT_DESCRIPTION);
                         }
-                        readExtendedContentDescription(reader, readTagParams);
+                        readExtendedContentDescription(reader, readParams);
                     }
                     // Header extension (mandatory; one only)
                     // -> extended, dynamic additional metadata such as additional embedded pictures (any picture after the 1st one stored in extended content)
-                    else if (WMA_HEADER_EXTENSION_ID.SequenceEqual(ID) && readTagParams.ReadTag)
+                    else if (WMA_HEADER_EXTENSION_ID.SequenceEqual(ID) && readParams.ReadTag)
                     {
-                        readHeaderExtended(reader, sizePosition1, headerSize, sizePosition2, objectSize, readTagParams);
+                        readHeaderExtended(reader, sizePosition1, headerSize, sizePosition2, objectSize, readParams);
                     }
 
                     reader.Seek(position + (long)objectSize, SeekOrigin.Begin);
                 }
 
                 // Add absent zone definitions for further editing
-                if (readTagParams.PrepareForWriting)
+                if (readParams.PrepareForWriting)
                 {
                     if (!structureHelper.ZoneNames.Contains(ZONE_CONTENT_DESCRIPTION))
                     {
@@ -658,20 +658,20 @@ namespace ATL.AudioData.IO
         }
 
         /// <inheritdoc/>
-        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readTagParams)
+        public bool Read(Stream source, AudioDataManager.SizeInfo sizeNfo, ReadTagParams readParams)
         {
             m_sizeInfo = sizeNfo;
 
-            return read(source, readTagParams) != IMetaDataIO.ReadStatus.KO;
+            return read(source, readParams) != IMetaDataIO.ReadStatus.KO;
         }
 
         /// <inheritdoc/>
-        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readTagParams)
+        protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             fileData = new FileData();
 
             resetData();
-            var result = readData(source, readTagParams);
+            var result = readData(source, readParams);
 
             // Process data if loaded and valid
             if (IMetaDataIO.ReadStatus.OK == result && isValid(fileData))
@@ -693,13 +693,13 @@ namespace ATL.AudioData.IO
         }
 
         /// <inheritdoc/>
-        protected override int write(TagData tag, Stream s, string zone)
+        protected override int write(TagData tag, Stream s, string zone, WriteTagParams writeParams)
         {
             using BinaryWriter w = new BinaryWriter(s, Encoding.UTF8, true);
-            return write(tag, w, zone);
+            return write(tag, w, zone, writeParams.Params);
         }
 
-        private int write(TagData tag, BinaryWriter w, string zone)
+        private int write(TagData tag, BinaryWriter w, string zone, Params parameters)
         {
             computePicturesDestination(tag.Pictures);
 
@@ -708,7 +708,7 @@ namespace ATL.AudioData.IO
                 ZONE_CONTENT_DESCRIPTION => writeContentDescription(tag, m_writtenFieldCodes, w),
                 ZONE_EXTENDED_HEADER_METADATA => writeExtendedHeaderMeta(tag, w),
                 ZONE_EXTENDED_HEADER_METADATA_LIBRARY => writeExtendedHeaderMetaLibrary(tag, w),
-                ZONE_EXTENDED_CONTENT_DESCRIPTION => writeExtendedContentDescription(tag, m_writtenFieldCodes, w),
+                ZONE_EXTENDED_CONTENT_DESCRIPTION => writeExtendedContentDescription(tag, m_writtenFieldCodes, parameters, w),
                 _ => 0
             };
         }
@@ -787,7 +787,7 @@ namespace ATL.AudioData.IO
             return (title.Length > 0 ? 1 : 0) + (author.Length > 0 ? 1 : 0) + (copyright.Length > 0 ? 1 : 0) + (comment.Length > 0 ? 1 : 0) + (rating.Length > 0 ? 1 : 0);
         }
 
-        private int writeExtendedContentDescription(TagData tag, ISet<string> writtenFieldCodes, BinaryWriter w)
+        private int writeExtendedContentDescription(TagData tag, ISet<string> writtenFieldCodes, Params parameters, BinaryWriter w)
         {
             ushort counter = 0;
 
@@ -809,7 +809,7 @@ namespace ATL.AudioData.IO
                     {
                         if (map[frameType].Length > 0) // No frame with empty value
                         {
-                            string value = formatBeforeWriting(frameType, tag, map);
+                            string value = formatBeforeWriting(frameType, tag, map, parameters);
 
                             writeTextFrame(w, s, value);
                             writtenFieldCodes.Add(s.ToLower());
@@ -827,7 +827,7 @@ namespace ATL.AudioData.IO
                     && !writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToLower())
                     )
                 {
-                    writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value));
+                    writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates));
                     counter++;
                 }
             }
@@ -1069,7 +1069,7 @@ namespace ATL.AudioData.IO
         [Zomp.SyncMethodGenerator.CreateSyncVersion]
         public override async Task<bool> RemoveAsync(Stream s, WriteTagParams args)
         {
-            if (Settings.ASF_keepNonWMFieldsWhenRemovingTag)
+            if (args.Params.ASF_keepNonWMFieldsWhenRemovingTag)
             {
                 TagData tag = prepareRemove();
                 return await WriteAsync(s, tag, args);
