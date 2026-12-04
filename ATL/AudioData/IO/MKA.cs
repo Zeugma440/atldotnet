@@ -730,7 +730,7 @@ namespace ATL.AudioData.IO
                 picType = PictureInfo.PIC_TYPE.Front;
             else
             {
-                foreach (PictureInfo.PIC_TYPE type in Enum.GetValues(typeof(PictureInfo.PIC_TYPE)))
+                foreach (PictureInfo.PIC_TYPE type in Enum.GetValues<PictureInfo.PIC_TYPE>())
                 {
                     if (name.StartsWith(type.ToString(), StringComparison.InvariantCultureIgnoreCase))
                     {
