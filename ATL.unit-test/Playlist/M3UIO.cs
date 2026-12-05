@@ -48,7 +48,7 @@ namespace ATL.test.IO.Playlist
                 {
                     // Test if the default UTF-8 BOM has been written at the beginning of the file
                     byte[] bom = new byte[3];
-                    fs.Read(bom, 0, 3);
+                    Assert.AreEqual(3, fs.Read(bom, 0, 3));
                     Assert.IsTrue(bom.SequenceEqual(PlaylistIO.BOM_UTF8));
                     fs.Seek(0, SeekOrigin.Begin);
 
@@ -184,10 +184,10 @@ namespace ATL.test.IO.Playlist
 
                     for (int i = 0; i < 4; i++)
                     {
-                        var title = sr.ReadLine();
+                        var title = sr.ReadLine() ?? "";
                         if (2 == nbEntries) Assert.IsTrue(title.EndsWith(NEW_TITLE));
 
-                        string path;
+                        string? path;
                         switch (nbEntries)
                         {
                             case 1:

@@ -163,7 +163,7 @@ namespace ATL.test.IO.MetaData
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
-        private new void readExistingTagsOnFile(AudioDataManager theFile, int year = 1992)
+        private new static void readExistingTagsOnFile(AudioDataManager theFile, int year = 1992)
         {
             Params parameters = new Params();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));

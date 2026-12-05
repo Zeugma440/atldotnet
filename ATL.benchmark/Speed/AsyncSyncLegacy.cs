@@ -15,7 +15,7 @@ namespace ATL.benchmark
         [Params(@"FLAC/flac.flac", @"MP4/mp4.m4a", @"MP3/id3v2.4_UTF8.mp3", @"WAV/wav.wav")]
         public string initialFileLocation;
 
-        private IList<string> tempFiles = new List<string>();
+        private readonly IList<string> tempFiles = new List<string>();
 
 
         [IterationSetup]

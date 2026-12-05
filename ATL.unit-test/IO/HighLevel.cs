@@ -1378,38 +1378,38 @@ namespace ATL.test.IO
             }
 
             s.Seek(0, SeekOrigin.Begin);
-            Assert.AreEqual(true, StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("DATE=")));
-            if (s.Position == origDateOffset) Assert.AreEqual(true, StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("DATE=")));
+            Assert.IsTrue(StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("DATE=")));
+            if (s.Position == origDateOffset) Assert.IsTrue(StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("DATE=")));
 
             s.Seek(-9, SeekOrigin.Current);
             byte[] buffer = new byte[4];
-            s.Read(buffer, 0, 4);
+            Assert.AreEqual(4, s.Read(buffer, 0, 4));
             return BinaryPrimitives.ReadInt32LittleEndian(buffer);
         }
 
         private int getMP4DateFieldLength(Stream s)
         {
-            Assert.AreEqual(true, StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("©day")));
+            Assert.IsTrue(StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("©day")));
             byte[] buffer = new byte[4];
-            s.Read(buffer, 0, 4);
+            Assert.AreEqual(4, s.Read(buffer, 0, 4));
             return BinaryPrimitives.ReadInt32BigEndian(buffer);
         }
 
         private int getApeDateFieldLength(Stream s)
         {
-            Assert.AreEqual(true, StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("YEAR")));
+            Assert.IsTrue(StreamUtils.FindSequence(s, Utils.Latin1Encoding.GetBytes("YEAR")));
             byte[] buffer = new byte[4];
             s.Seek(-12, SeekOrigin.Current);
-            s.Read(buffer, 0, 4);
+            Assert.AreEqual(4, s.Read(buffer, 0, 4));
             return BinaryPrimitives.ReadInt32LittleEndian(buffer);
         }
 
         private int getWmaDateFieldLength(Stream s)
         {
-            Assert.AreEqual(true, StreamUtils.FindSequence(s, Encoding.BigEndianUnicode.GetBytes("WM/Year")));
+            Assert.IsTrue(StreamUtils.FindSequence(s, Encoding.BigEndianUnicode.GetBytes("WM/Year")));
             byte[] buffer = new byte[4];
             s.Seek(2, SeekOrigin.Current);
-            s.Read(buffer, 0, 4);
+            Assert.AreEqual(4, s.Read(buffer, 0, 4));
             return BinaryPrimitives.ReadInt32BigEndian(buffer);
         }
 

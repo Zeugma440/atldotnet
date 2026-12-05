@@ -97,37 +97,33 @@ namespace ATL.test
             DateTime? date = null;
             Assert.IsTrue(Utils.TryExtractDateTimeFromDigits("1930", out date));
             Assert.IsTrue(date.HasValue);
-            Assert.AreEqual(date.Value.Year, 1930);
-            Assert.AreEqual(date.Value.Month, 1);
-            Assert.AreEqual(date.Value.Day, 1);
+            Assert.AreEqual(1930, date.Value.Year);
+            Assert.AreEqual(1, date.Value.Month);
+            Assert.AreEqual(1, date.Value.Day);
 
-            date = null;
             Assert.IsTrue(Utils.TryExtractDateTimeFromDigits("١٩٣٠", out date));
             Assert.IsTrue(date.HasValue);
-            Assert.AreEqual(date.Value.Year, 1930);
-            Assert.AreEqual(date.Value.Month, 1);
-            Assert.AreEqual(date.Value.Day, 1);
+            Assert.AreEqual(1930, date.Value.Year);
+            Assert.AreEqual(1, date.Value.Month);
+            Assert.AreEqual(1, date.Value.Day);
 
-            date = null;
             Assert.IsTrue(Utils.TryExtractDateTimeFromDigits("۱۹۳۰", out date));
             Assert.IsTrue(date.HasValue);
-            Assert.AreEqual(date.Value.Year, 1930);
-            Assert.AreEqual(date.Value.Month, 1);
-            Assert.AreEqual(date.Value.Day, 1);
+            Assert.AreEqual(1930, date.Value.Year);
+            Assert.AreEqual(1, date.Value.Month);
+            Assert.AreEqual(1, date.Value.Day);
 
-            date = null;
             Assert.IsTrue(Utils.TryExtractDateTimeFromDigits("193008", out date));
             Assert.IsTrue(date.HasValue);
-            Assert.AreEqual(date.Value.Year, 1930);
-            Assert.AreEqual(date.Value.Month, 8);
-            Assert.AreEqual(date.Value.Day, 1);
+            Assert.AreEqual(1930, date.Value.Year);
+            Assert.AreEqual(8, date.Value.Month);
+            Assert.AreEqual(1, date.Value.Day);
 
-            date = null;
             Assert.IsTrue(Utils.TryExtractDateTimeFromDigits("19300812", out date));
             Assert.IsTrue(date.HasValue);
-            Assert.AreEqual(date.Value.Year, 1930);
-            Assert.AreEqual(date.Value.Month, 8);
-            Assert.AreEqual(date.Value.Day, 12);
+            Assert.AreEqual(1930, date.Value.Year);
+            Assert.AreEqual(8, date.Value.Month);
+            Assert.AreEqual(12, date.Value.Day);
 
             // KO cases
             Assert.IsFalse(Utils.TryExtractDateTimeFromDigits("אבדד", out date));

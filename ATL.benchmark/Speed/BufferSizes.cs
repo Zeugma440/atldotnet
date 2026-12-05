@@ -12,14 +12,14 @@ namespace ATL.benchmark
         // (see http://stackoverflow.com/questions/29234340/filestream-setlength-the-parameter-is-incorrect)
         const FileOptions FILE_FLAG_NOBUFFERING = (FileOptions)0x20000000;
 
-        int nbCopies = 10;
+        private readonly int nbCopies = 10;
 
 
         //static string LOCATION = TestUtils.GetResourceLocationRoot()+"MP3/01 - Title Screen_pic.mp3";
         [Params("MP3/01 - Title Screen_pic.mp3", "OGG/bigPicture.ogg", "WAV/wav.wav", "FLAC/flac.flac", "WMA/wma.wma", "MP4/mp4.m4a")]
         public string initialFileLocation;
 
-        private IList<string> tempFiles = new List<string>();
+        private readonly IList<string> tempFiles = new List<string>();
 
         /*
         public void Perf_Method()

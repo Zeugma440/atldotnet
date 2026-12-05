@@ -68,7 +68,7 @@ namespace ATL.test.IO.MetaData
             testData.PublishingDate = DateTime.Parse("1998-07-21");
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("sine_1s_vendor_past_comment_block.flac")]
         [DataRow("sine_1s_invalid_vendor_length.flac")]
         [Timeout(5000)]

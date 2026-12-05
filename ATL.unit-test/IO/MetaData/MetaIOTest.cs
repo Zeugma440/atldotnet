@@ -58,27 +58,28 @@ namespace ATL.test.IO.MetaData
         protected MetaIOTest()
         {
             // Initialize default test data
-            testData = new TagHolder();
-
-            testData.Title = "aa父bb";
-            testData.Artist = "֎FATHER֎";
-            testData.Album = "Papa֍rules";
-            testData.AlbumArtist = "aaᱬbb";
-            testData.Comment = "父父!";
-            testData.Date = DateTime.Parse("1997-06-20T04:04:04");
-            testData.Genre = "House";
-            testData.Popularity = null;
-            testData.TrackNumber = "01";
-            testData.TrackTotal = 2;
-            testData.Composer = "ccᱬdd";
-            testData.Conductor = ""; // Empty string means "supported, but not valued in test sample"
-            testData.Publisher = "";
-            testData.PublishingDate = DateTime.MinValue;
-            testData.DiscNumber = 3;
-            testData.DiscTotal = 4;
-            testData.Copyright = "";
-            testData.GeneralDescription = "";
-            testData.BPM = 440;
+            testData = new TagHolder
+            {
+                Title = "aa父bb",
+                Artist = "֎FATHER֎",
+                Album = "Papa֍rules",
+                AlbumArtist = "aaᱬbb",
+                Comment = "父父!",
+                Date = DateTime.Parse("1997-06-20T04:04:04"),
+                Genre = "House",
+                Popularity = null,
+                TrackNumber = "01",
+                TrackTotal = 2,
+                Composer = "ccᱬdd",
+                Conductor = "", // Empty string means "supported, but not valued in test sample"
+                Publisher = "",
+                PublishingDate = DateTime.MinValue,
+                DiscNumber = 3,
+                DiscTotal = 4,
+                Copyright = "",
+                GeneralDescription = "",
+                BPM = 440
+            };
 
 
             var testAddFields = new Dictionary<string, string>();

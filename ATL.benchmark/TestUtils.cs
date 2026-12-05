@@ -1,14 +1,12 @@
-﻿using System;
-using System.IO;
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 
 namespace ATL.benchmark
 {
-    public class TestUtils
+    public static class TestUtils
     {
-        public static string REPO_NAME = "atldotnet";
-        private static string locationRoot = null;
+        public static readonly string REPO_NAME = "atldotnet";
+        private static string? locationRoot = null;
 
         public static string GetResourceLocationRoot(bool includeFinalSeparator = true)
         {
