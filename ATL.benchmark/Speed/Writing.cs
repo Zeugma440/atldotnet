@@ -15,7 +15,6 @@ namespace ATL.benchmark
         //static string LOCATION = TestUtils.GetResourceLocationRoot()+"MP3/01 - Title Screen_pic.mp3";
         [Params(@"FLAC/flac.flac")] public string initialFileLocation;
 
-        private IList<string> tempFiles = new List<string>();
 
 
         private readonly IList<string> tempFiles = new List<string>();
