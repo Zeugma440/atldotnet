@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -36,7 +37,7 @@ namespace ATL.Playlist.IO
                         if (source.Name.Equals("audio", StringComparison.OrdinalIgnoreCase)
                             || source.Name.Equals("media", StringComparison.OrdinalIgnoreCase))
                         {
-                            FileLocation resourceLocation = getResourceLocation(source);
+                            FileLocation? resourceLocation = getResourceLocation(source);
                             if (null != resourceLocation)
                             {
                                 tracks.Add(new Track(resourceLocation.Path));
@@ -55,7 +56,7 @@ namespace ATL.Playlist.IO
         }
 
         // Most SMIL sample playlists store resource location with a relative path
-        private FileLocation getResourceLocation(XmlReader source)
+        private FileLocation? getResourceLocation(XmlReader source)
         {
             while (source.MoveToNextAttribute()) // Read the attributes.
             {

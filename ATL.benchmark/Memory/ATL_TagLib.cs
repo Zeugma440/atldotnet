@@ -1,5 +1,4 @@
-﻿using System.IO;
-using BenchmarkDotNet.Attributes;
+﻿using BenchmarkDotNet.Attributes;
 
 namespace ATL.benchmark
 {

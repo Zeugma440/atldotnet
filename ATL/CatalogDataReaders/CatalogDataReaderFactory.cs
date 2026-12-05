@@ -1,5 +1,7 @@
+#nullable enable
 using System.Collections.Generic;
 using System.Text;
+using System.Threading;
 
 namespace ATL.CatalogDataReaders
 {
@@ -15,9 +17,9 @@ namespace ATL.CatalogDataReaders
         public const short CR_CUE = 1;
 
         // The instance of this factory
-        private static CatalogDataReaderFactory theFactory;
+        private static CatalogDataReaderFactory? theFactory;
 
-        private static readonly object _lockable = new object();
+        private static readonly Lock _lockable = new Lock();
 
         /// <summary>
         /// Get the instance of the Factory singleton
@@ -29,8 +31,10 @@ namespace ATL.CatalogDataReaders
             {
                 if (null == theFactory)
                 {
-                    theFactory = new CatalogDataReaderFactory();
-                    theFactory.formatListByExt = new Dictionary<string, IList<Format>>();
+                    theFactory = new CatalogDataReaderFactory
+                    {
+                        formatListByExt = new Dictionary<string, IList<Format>>()
+                    };
 
                     Format tempFmt = new Format(CR_CUE, "CUE sheet");
                     tempFmt.AddExtension(".cue");
@@ -68,7 +72,7 @@ namespace ATL.CatalogDataReaders
 
         private static ICatalogDataReader GetCatalogDataReader(int formatId, Encoding fallbackEncoding, string path = "")
         {
-            ICatalogDataReader theReader = null;
+            ICatalogDataReader? theReader = null;
 
             if (CR_CUE == formatId)
             {

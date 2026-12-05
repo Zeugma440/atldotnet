@@ -1,4 +1,5 @@
-﻿using ATL.Playlist.IO;
+﻿#nullable enable
+using ATL.Playlist.IO;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
@@ -15,38 +16,38 @@ namespace ATL.Playlist
         /// <summary>
         /// M3U format
         /// </summary>
-       public const short PL_M3U = 1;
+        public const short PL_M3U = 1;
         /// <summary>
         /// PLS format
         /// </summary>
-       public const short PL_PLS = 2;
+        public const short PL_PLS = 2;
         /// <summary>
         /// FPL format
         /// </summary>
-       public const short PL_FPL = 3;
+        public const short PL_FPL = 3;
         /// <summary>
         /// XSPF format
         /// </summary>
-       public const short PL_XSPF = 4;
+        public const short PL_XSPF = 4;
         /// <summary>
         /// SMIL format
         /// </summary>
-       public const short PL_SMIL = 5;
+        public const short PL_SMIL = 5;
         /// <summary>
         /// ASX format
         /// </summary>
-       public const short PL_ASX = 6;
+        public const short PL_ASX = 6;
         /// <summary>
         /// B4S format
         /// </summary>
-       public const short PL_B4S = 7;
+        public const short PL_B4S = 7;
         /// <summary>
         /// Daum Playlist (PotPlayer)
         /// </summary>
-       public const short PL_DPL = 8;
+        public const short PL_DPL = 8;
 
         // The instance of this factory
-        private static PlaylistIOFactory theFactory;
+        private static PlaylistIOFactory? theFactory;
 
         private static readonly Lock _lockable = new Lock();
 
@@ -174,7 +175,7 @@ namespace ATL.Playlist
         /// <returns>New playlist management object correspondingf to the given code</returns>
         public static IPlaylistIO GetPlaylistIO(int formatId, string path, Encoding fallbackEncoding)
         {
-            IPlaylistIO theReader = formatId switch
+            IPlaylistIO? theReader = formatId switch
             {
                 PL_M3U => new M3UIO(path, fallbackEncoding),
                 PL_PLS => new PLSIO(path, fallbackEncoding),

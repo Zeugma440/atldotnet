@@ -1,6 +1,5 @@
 ﻿using ATL.AudioData;
 using Commons;
-using System.Text;
 
 
 namespace ATL.benchmark

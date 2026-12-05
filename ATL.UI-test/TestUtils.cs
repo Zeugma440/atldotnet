@@ -1,12 +1,13 @@
-﻿using System.Security.Cryptography;
+﻿#nullable enable
+using System.Security.Cryptography;
 using System.Text;
 
 namespace ATL.UI_test
 {
-    public class TestUtils
+    public static class TestUtils
     {
-        public static string REPO_NAME = "atldotnet";
-        private static string locationRoot = null;
+        public static readonly string REPO_NAME = "atldotnet";
+        private static string? locationRoot = null;
 
         public static string GetResourceLocationRoot(bool includeFinalSeparator = true)
         {
@@ -69,6 +70,7 @@ namespace ATL.UI_test
 
         public static string GetFileMD5Hash(string filename)
         {
+#pragma warning disable S4790
             using (var md5 = MD5.Create())
             {
                 using (var stream = File.OpenRead(filename))
@@ -76,6 +78,7 @@ namespace ATL.UI_test
                     return Encoding.Default.GetString(md5.ComputeHash(stream));
                 }
             }
+#pragma warning restore S4790
         }
 
     }

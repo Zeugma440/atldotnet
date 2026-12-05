@@ -1,3 +1,4 @@
+#nullable enable
 using ATL.Logging;
 using Commons;
 using System;
@@ -231,12 +232,12 @@ namespace ATL
         /// Chapters 
         /// NB : The whole chapter list is processed as a whole
         /// </summary>
-        public IList<ChapterInfo> Chapters { get; set; }
+        public IList<ChapterInfo>? Chapters { get; set; }
 
         /// <summary>
         /// Lyrics
         /// </summary>
-        public IList<LyricsInfo> Lyrics { get; set; }
+        public IList<LyricsInfo>? Lyrics { get; set; }
 
 
         /// <summary>
@@ -518,7 +519,7 @@ namespace ATL
                 }
 
                 // Keep existing one and update description if needed
-                PictureInfo newPic = targetPictures.FirstOrDefault(tgt => existingPic.EqualsProper(tgt));
+                PictureInfo? newPic = targetPictures.FirstOrDefault(tgt => existingPic.EqualsProper(tgt));
 
                 if (newPic != null)
                 {
@@ -606,7 +607,7 @@ namespace ATL
         /// <returns>True if the current TagData stores a value for the given ATL field code; false if not</returns>
         public bool hasKey(Field id)
         {
-            if (0 == mapCache.Count) mapCache = ToMap().Keys.ToHashSet<Field>();
+            if (0 == mapCache.Count) mapCache = ToMap().Keys.ToHashSet();
             return mapCache.Contains(id);
         }
 
@@ -629,7 +630,7 @@ namespace ATL
 
         private string? getStrField(Field index)
         {
-            LiteFieldInfo result = getField(index);
+            LiteFieldInfo? result = getField(index);
             return (null == result) ? null : result.Value;
         }
 
@@ -755,7 +756,7 @@ namespace ATL
             if (Fields.ContainsKey(Field.TRACK_NUMBER))
             {
                 string trackNumber = Fields[Field.TRACK_NUMBER].Value;
-                string trackTotal = null;
+                string? trackTotal = null;
                 if (Fields.TryGetValue(Field.TRACK_TOTAL, out var field))
                 {
                     trackTotal = field.Value;
@@ -783,14 +784,14 @@ namespace ATL
                     else trackNumberTotal = "";
                 }
                 Fields[Field.TRACK_NUMBER] = new LiteFieldInfo(trackNumber);
-                IntegrateValue(Field.TRACK_TOTAL, trackTotal);
+                IntegrateValue(Field.TRACK_TOTAL, trackTotal ?? "");
                 Fields[Field.TRACK_NUMBER_TOTAL] = new LiteFieldInfo(trackNumberTotal);
             }
 
             if (Fields.ContainsKey(Field.DISC_NUMBER))
             {
                 string discNumber = Fields[Field.DISC_NUMBER].Value;
-                string discTotal = null;
+                string? discTotal = null;
                 if (Fields.TryGetValue(Field.DISC_TOTAL, out var field))
                 {
                     discTotal = field.Value;
@@ -819,7 +820,7 @@ namespace ATL
                     else discNumberTotal = "";
                 }
                 Fields[Field.DISC_NUMBER] = new LiteFieldInfo(discNumber);
-                IntegrateValue(Field.DISC_TOTAL, discTotal);
+                IntegrateValue(Field.DISC_TOTAL, discTotal ?? "");
                 Fields[Field.DISC_NUMBER_TOTAL] = new LiteFieldInfo(discNumberTotal);
             }
 
@@ -830,7 +831,7 @@ namespace ATL
                     Chapters.OrderBy(chapter => chapter.StartTime).ToList();
 
                 // Auto-fill end offsets or times except for final chapter
-                ChapterInfo previousChapter = null;
+                ChapterInfo? previousChapter = null;
                 foreach (ChapterInfo chapter in Chapters)
                 {
                     if (previousChapter != null)
@@ -866,7 +867,7 @@ namespace ATL
         }
 
         /// <inheritdoc />
-        public bool Equals(TagData other)
+        public bool Equals(TagData? other)
         {
             // TODO do better than that and compare all fields
             if (null == other) return false;
@@ -882,7 +883,7 @@ namespace ATL
         }
 
         /// <inheritdoc />
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (ReferenceEquals(obj, null) || obj.GetType() != this.GetType()) return false;
             return ((TagData)obj).Equals(this);

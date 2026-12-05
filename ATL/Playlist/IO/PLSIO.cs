@@ -1,3 +1,4 @@
+#nullable enable
 using System.IO;
 using System.Text;
 using System.Collections.Generic;
@@ -26,10 +27,10 @@ namespace ATL.Playlist.IO
 
             int currentIndex = -1;
             string title = "";
-            FileLocation location = null;
+            FileLocation? location = null;
 
             using TextReader source = new StreamReader(fs, encoding);
-            string s = source.ReadLine();
+            string? s = source.ReadLine();
             while (s != null)
             {
                 var parts = s.Split('=');

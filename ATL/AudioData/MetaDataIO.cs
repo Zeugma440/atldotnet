@@ -256,21 +256,33 @@ namespace ATL.AudioData.IO
 
         // ------ PICTURE HELPER METHODS -----------------------------------------------------
 
+        /// <summary>
+        /// Book and return 1-based position for the given picture type
+        /// </summary>
         protected int takePicturePosition(PictureInfo.PIC_TYPE picType)
         {
             return takePicturePosition(new PictureInfo(picType));
         }
 
+        /// <summary>
+        /// Book and return 1-based position for the given picture code for the given tag type
+        /// </summary>
         protected int takePicturePosition(MetaDataIOFactory.TagType tagType, byte nativePicCode)
         {
             return takePicturePosition(new PictureInfo(tagType, nativePicCode));
         }
 
+        /// <summary>
+        /// Book and return 1-based position for the given picture code for the given tag type
+        /// </summary>
         protected int takePicturePosition(MetaDataIOFactory.TagType tagType, string nativePicCode)
         {
             return takePicturePosition(new PictureInfo(tagType, nativePicCode));
         }
 
+        /// <summary>
+        /// Book and return 1-based position for the given picture info
+        /// </summary>
         protected int takePicturePosition(PictureInfo picInfo)
         {
             string picId = picInfo.ToString();
@@ -378,8 +390,7 @@ namespace ATL.AudioData.IO
             ushort streamNumber = 0,
             string language = "",
             string mimeType = "",
-            string fileName = ""
-            )
+            string fileName = "")
         {
             // Finds the ATL field identifier
             Field supportedMetaID = getFrameMapping(zone, ID, tagVersion);
@@ -470,6 +481,7 @@ namespace ATL.AudioData.IO
         /// <param name="frameType">Frame type</param>
         /// <param name="tag">TagData carrying formatting parameters</param>
         /// <param name="map">Metadata values</param>
+        /// <param name="parameters">Parameters governing read/write behaviour</param>
         /// <returns></returns>
         protected string formatBeforeWriting(Field frameType, TagData tag, IDictionary<Field, string> map, Params parameters)
         {

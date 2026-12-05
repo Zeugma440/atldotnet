@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.IO;
 using System.Text;
@@ -44,7 +45,7 @@ namespace ATL.Playlist.IO
             using TextReader source = new StreamReader(fs, encoding);
             string title = "";
             string artist = "";
-            string s = source.ReadLine();
+            string? s = source.ReadLine();
             while (s != null)
             {
                 if (0 == s.Length) continue;

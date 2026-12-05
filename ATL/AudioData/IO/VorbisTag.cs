@@ -282,7 +282,15 @@ namespace ATL.AudioData.IO
         }
 
         // FLAC-specific override to handle multiple tags being authorized (e.g. representing multiple artists with multiple ARTIST tags)
-        public new void SetMetaField(string ID, string data, bool readAllMetaFrames, string zone = DEFAULT_ZONE_NAME, byte tagVersion = 0, ushort streamNumber = 0, string language = "")
+        public new void SetMetaField(string ID,
+            string data,
+            bool readAllMetaFrames,
+            string zone = DEFAULT_ZONE_NAME,
+            byte tagVersion = 0,
+            ushort streamNumber = 0,
+            string language = "",
+            string mimeType = "",
+            string fileName = "")
         {
             // Finds the ATL field identifier
             Field supportedMetaID = getFrameMapping(zone, ID, tagVersion);
@@ -303,7 +311,7 @@ namespace ATL.AudioData.IO
                         targetData = tagData[supportedMetaID] + data;
                     }
                 }
-                base.SetMetaField(ID, targetData, readAllMetaFrames, zone, tagVersion, streamNumber, language);
+                base.SetMetaField(ID, targetData, readAllMetaFrames, zone, tagVersion, streamNumber, language, mimeType, fileName);
             }
             else if (readAllMetaFrames && ID.Length > 0) // ...else store it in the additional fields Dictionary
             {

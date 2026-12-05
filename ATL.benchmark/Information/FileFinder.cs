@@ -1,4 +1,5 @@
-﻿using ATL.Logging;
+﻿#nullable enable
+using ATL.Logging;
 using Commons;
 
 namespace ATL.benchmark
@@ -43,8 +44,9 @@ namespace ATL.benchmark
             foreach (FileInfo f in dirInfo.EnumerateFiles(filter, SearchOption.AllDirectories))
             {
                 Track t = new Track(f.FullName);
-                string found = "";
                 /*
+                string found = "";
+
                 if (t.AdditionalFields != null)
                 {
                     if (t.AdditionalFields.Keys.Contains("uslt")) found = lookForLyrics(t, "uslt");
@@ -107,7 +109,7 @@ namespace ATL.benchmark
             FF_BrowseATLAudioFiles(null);
         }
 
-        public void FF_BrowseATLAudioFiles(string path, bool fetchPicture = false, bool display = true)
+        public void FF_BrowseATLAudioFiles(string? path, bool fetchPicture = false, bool display = true)
         {
             //string folder = TestUtils.GetResourceLocationRoot();
             string folder = (null == path) ? @"E:\temp\wma" : path;

@@ -1,3 +1,4 @@
+#nullable enable
 using Commons;
 using System;
 using System.Collections.Generic;

@@ -701,8 +701,9 @@ namespace Commons
         /// Guess the given stream's encoding
         /// </summary>
         /// <param name="s">Stream to guess the encoding for</param>
+        /// <param name="fallbackEncoding">Encoding to fallback to if auto-detection fails</param>
         /// <returns>Guessed encoding, if any; else Settings.DefaultTextEncoding</returns>
-        public static Encoding GuessTextEncoding(Stream s, Encoding defaultEncoding)
+        public static Encoding GuessTextEncoding(Stream s, Encoding fallbackEncoding)
         {
             /*
             UtfUnknown.DetectionResult result = UtfUnknown.CharsetDetector.DetectFromStream(s);
@@ -713,7 +714,7 @@ namespace Commons
             cdet.DataEnd();
             if (cdet.Charset != null) return getEncodingCached(cdet.Charset);
 
-            return defaultEncoding;
+            return fallbackEncoding;
         }
 
         /// <summary>
