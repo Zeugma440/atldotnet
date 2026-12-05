@@ -369,7 +369,17 @@ namespace ATL.AudioData.IO
         /// <param name="language">Language</param>
         /// <param name="mimeType">MIME-type</param>
         /// <param name="fileName">File name</param>
-        public void SetMetaField(string ID, string data, bool readAllMetaFrames, string zone = DEFAULT_ZONE_NAME, byte tagVersion = 0, ushort streamNumber = 0, string language = "", string mimeType = "", string fileName = "")
+        public void SetMetaField(
+            string ID,
+            string data,
+            bool readAllMetaFrames,
+            string zone = DEFAULT_ZONE_NAME,
+            byte tagVersion = 0,
+            ushort streamNumber = 0,
+            string language = "",
+            string mimeType = "",
+            string fileName = ""
+            )
         {
             // Finds the ATL field identifier
             Field supportedMetaID = getFrameMapping(zone, ID, tagVersion);

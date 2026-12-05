@@ -270,7 +270,7 @@ namespace ATL.AudioData.IO
             var formats = AudioDataIOFactory.GetInstance().getFormats();
             foreach (var cmc in codecsMappingCodes)
             {
-                var format = formats.Where(f => f.ID == cmc.Value).ToList();
+                var format = formats.Where(f => f.MainID == cmc.Value).ToList();
                 if (format.Count > 0)
                 {
                     var formatFinal = format[0];

@@ -15,7 +15,8 @@ namespace ATL.test.IO.Playlist
             tempFmt.AddExtension(".m3u");
 
             PlaylistFormat testFmt = new PlaylistFormat(tempFmt);
-            Assert.AreEqual(tempFmt.ID, testFmt.ID);
+            Assert.AreEqual(tempFmt.MainID, testFmt.MainID);
+            Assert.AreEqual(tempFmt.SubID, testFmt.SubID);
             Assert.AreEqual(tempFmt.Name, testFmt.Name);
             Assert.AreEqual(tempFmt.LocationFormat, testFmt.LocationFormat);
             Assert.AreEqual(tempFmt.MimeList.Count, testFmt.MimeList.Count);

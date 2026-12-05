@@ -135,12 +135,6 @@ namespace ATL
         /// <summary>
         /// Unique ID
         /// </summary>
-        [Obsolete("Please use MainID (stable to recognize a given format) or UniqueID (unique but not stable)")]
-        public int ID => MainID;
-
-        /// <summary>
-        /// Unique ID
-        /// </summary>
         protected virtual int UniqueID => (MainID << 24) + SubID;
 
         /// <summary>

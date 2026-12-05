@@ -363,7 +363,6 @@ namespace ATL.AudioData.IO
 
         protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
-            bool result = true;
             int maxPatterns = -1;
             byte nbSamples;
 
