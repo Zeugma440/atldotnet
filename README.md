@@ -1,4 +1,4 @@
-# Audio Tools Library (ATL) for .NET ![.NET](https://img.shields.io/badge/.NET-6-lightgrey.svg)
+# Audio Tools Library (ATL) for .NET ![.NET](https://img.shields.io/badge/.NET-10-lightgrey.svg)
 
 __Latest stable version__ : [![NuGet](https://img.shields.io/nuget/v/z440.atl.core.svg)](https://www.nuget.org/packages/z440.atl.core/) [![Publish to NuGet Gallery](https://github.com/Zeugma440/atldotnet/actions/workflows/nuget_build_release.yml/badge.svg)](https://github.com/Zeugma440/atldotnet/actions/workflows/nuget_build_release.yml)
 
@@ -76,11 +76,11 @@ As a fellow audiophile and developer, I'm proudly extending and improving their 
 
 ## How to use it ?  Which platforms and .NET/Mono versions does ATL run on ?
 
-The ATL library runs on .NET Standard 2.1+ / .NET 6+
+The ATL library runs on .NET 10+
 
-ATL unit tests run on .NET 6+
+ATL unit tests run on .NET 10+
 
-The library and its tests have been maintained on Visual Studio Express and Community (currently on Community 2022)
+The library and its tests have been maintained on Visual Studio Express and Community (currently on Community 2026)
 
 Please refer to the [Code snippets section of the Documentation](https://github.com/Zeugma440/atldotnet/wiki/3.-Usage-_-Code-snippets) for quick usage
 
