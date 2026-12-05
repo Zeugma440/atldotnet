@@ -109,7 +109,7 @@ namespace ATL.Playlist.IO
                     if (!string.IsNullOrEmpty(t.Title)) label += t.Title;
                     if (0 == label.Length) label = System.IO.Path.GetFileNameWithoutExtension(t.Path);
                     w.WriteLine(label);
-                    w.WriteLine(encodeLocation(t.Path, parameters?.PlaylistWriteAbsolutePath ?? false)); // Can be rooted or not
+                    w.WriteLine(encodeLocation(t.Path, parameters.PlaylistWriteAbsolutePath)); // Can be rooted or not
                 }
                 else
                 {

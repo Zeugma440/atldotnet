@@ -2114,7 +2114,16 @@ namespace ATL.AudioData.IO
             writer.BaseStream.Seek(finalFramePos, SeekOrigin.Begin);
         }
 
-        private void writePictureFrame(BinaryWriter writer, byte[] pictureData, string mimeType, byte pictureTypeCode, string picDescription, Encoding tagEncoding, Params parameters, bool isInsideUnsynch = false)
+        private void writePictureFrame(
+            BinaryWriter writer,
+            byte[] pictureData,
+            string mimeType,
+            byte pictureTypeCode,
+            string picDescription,
+            Encoding tagEncoding,
+            Params parameters,
+            bool isInsideUnsynch = false
+            )
         {
             // Binary tag writing management
             long frameOffset;
@@ -2126,9 +2135,10 @@ namespace ATL.AudioData.IO
             // Unsynchronization management
             BinaryWriter w;
             MemoryStream s = null;
+            bool useMemoryStream = tagHeader.UsesUnsynchronisation && !isInsideUnsynch;
 
 
-            if (tagHeader.UsesUnsynchronisation && !isInsideUnsynch)
+            if (useMemoryStream)
             {
                 s = new MemoryStream((int)Size);
                 w = new BinaryWriter(s, usedTagEncoding);
@@ -2199,7 +2209,7 @@ namespace ATL.AudioData.IO
 
             var finalFramePosRaw = w.BaseStream.Position;
 
-            if (tagHeader.UsesUnsynchronisation && !isInsideUnsynch)
+            if (useMemoryStream)
             {
                 s.Seek(0, SeekOrigin.Begin);
                 encodeUnsynchronizedStreamTo(s, writer);
