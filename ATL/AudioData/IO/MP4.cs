@@ -311,7 +311,7 @@ namespace ATL.AudioData.IO
             return IsValidHeader(data);
         }
 
-        private void readQTChapters(Stream source, IList<MP4Sample> chapterTextTrackSamples, IList<MP4Sample> chapterPictureTrackSamples, Params parameters)
+        private void readQTChapters(Stream source, IList<MP4Sample> chapterTextTrackSamples, IList<MP4Sample> chapterPictureTrackSamples, ReadWriteOptions parameters)
         {
             if (3 == parameters.MP4_readChaptersFormat) return;
 
@@ -1921,7 +1921,7 @@ namespace ATL.AudioData.IO
             return write(tag, w, zone, writeParams.Params);
         }
 
-        private int write(TagData tag, BinaryWriter w, string zone, Params parameters)
+        private int write(TagData tag, BinaryWriter w, string zone, ReadWriteOptions parameters)
         {
             int result = 0;
 
@@ -2023,7 +2023,7 @@ namespace ATL.AudioData.IO
             return result;
         }
 
-        private int writeMeta(TagData tag, BinaryWriter w, Params parameters)
+        private int writeMeta(TagData tag, BinaryWriter w, ReadWriteOptions parameters)
         {
             // Keep position in mind to calculate final size and come back here to write it
             long metaSizePos = w.BaseStream.Position;
@@ -2066,7 +2066,7 @@ namespace ATL.AudioData.IO
             return result;
         }
 
-        private int writeFrames(TagData tag, BinaryWriter w, Params parameters)
+        private int writeFrames(TagData tag, BinaryWriter w, ReadWriteOptions parameters)
         {
             int counter = 0;
             // Keep these in memory to prevent setting them twice using AdditionalFields
@@ -2824,7 +2824,7 @@ namespace ATL.AudioData.IO
 
             return 1;
         }
-        private static int writeUuidFrame(TagData tag, string key, BinaryWriter w, IDictionary<string, string> customNamespaces, Params parameters)
+        private static int writeUuidFrame(TagData tag, string key, BinaryWriter w, IDictionary<string, string> customNamespaces, ReadWriteOptions parameters)
         {
             var keyNominal = key.Replace(" ", "");
             if (keyNominal.Length < 32)
@@ -2867,7 +2867,7 @@ namespace ATL.AudioData.IO
             return 1;
         }
 
-        private int writeUuidFrames(TagData tag, BinaryWriter w, Params parameters)
+        private int writeUuidFrames(TagData tag, BinaryWriter w, ReadWriteOptions parameters)
         {
             var existingUuids =
                 structureHelper.ZoneNames

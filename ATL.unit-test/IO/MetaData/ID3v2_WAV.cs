@@ -47,7 +47,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Remove the ID3v2 tag
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.RemoveTagFromFile(MetaDataIOFactory.TagType.ID3V2, parameters));
 
             // Check if the 'id3 ' chunk has been removed
@@ -75,7 +75,7 @@ namespace ATL.test.IO.MetaData
             // Source : file illegally tagged with ID3v2 tag (slapped at offset 0 instead of being embedded with an 'id3 ' chunk)
             string testFileLocation = TestUtils.CopyAsTempTestFile("WAV/illegal_id3v2.wav");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-            Assert.IsTrue(theFile.ReadFromFile(new Params()));
+            Assert.IsTrue(theFile.ReadFromFile(new ReadWriteOptions()));
 
             Assert.IsNotNull(theFile.getMeta(MetaDataIOFactory.TagType.ID3V2));
             var meta = theFile.getMeta(MetaDataIOFactory.TagType.ID3V2);
@@ -97,7 +97,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("WAV/illegal_id3v2.wav");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             var tag = new TagHolder();
@@ -130,7 +130,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("WAV/illegal_id3v2.wav");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsTrue(theFile.RemoveTagFromFile(MetaDataIOFactory.TagType.ID3V2, parameters));

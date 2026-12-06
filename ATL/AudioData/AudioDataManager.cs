@@ -369,7 +369,7 @@ namespace ATL.AudioData
         /// <param name="parameters">Parameters governing read/write behaviour</param>
         /// <param name="readEmbeddedPictures">True if embedded pictures should be read; false if not (faster, less memory)</param>
         /// <returns>True if the operation succeeds; false if an issue happened (in that case, the problem is logged on screen + in a Log)</returns>
-        public bool ReadFromFile(Params parameters, bool readEmbeddedPictures = false)
+        public bool ReadFromFile(ReadWriteOptions parameters, bool readEmbeddedPictures = false)
         {
             bool result;
             LogDelegator.GetLocateDelegate()(fileName);
@@ -413,7 +413,7 @@ namespace ATL.AudioData
         public async Task<bool> UpdateTagInFileAsync(
             TagData theTag,
             TagType tagType,
-            Params parameters,
+            ReadWriteOptions parameters,
             string targetPath = null,
             Stream targetStream = null,
             ProgressManager writeProgress = null)
@@ -470,7 +470,7 @@ namespace ATL.AudioData
         private void handleEmbedder(
             Stream r,
             IMetaDataIO metaIO,
-            Params parameters)
+            ReadWriteOptions parameters)
         {
             if (audioDataIO is not IMetaDataEmbedder embedder) return;
 
@@ -493,7 +493,7 @@ namespace ATL.AudioData
         /// <param name="progressManager">ProgressManager to report with (optional)</param>
         /// <returns>True if the operation succeeds; false if an issue happened (in that case, the problem is logged on screen + in a Log)</returns>
         [Zomp.SyncMethodGenerator.CreateSyncVersion]
-        public async Task<bool> RemoveTagFromFileAsync(TagType tagType, Params parameters, ProgressManager progressManager = null)
+        public async Task<bool> RemoveTagFromFileAsync(TagType tagType, ReadWriteOptions parameters, ProgressManager progressManager = null)
         {
             bool result;
             LogDelegator.GetLocateDelegate()(fileName);
@@ -536,7 +536,7 @@ namespace ATL.AudioData
 
         private bool read(
             Stream source,
-            Params parameters,
+            ReadWriteOptions parameters,
             bool readEmbeddedPictures = false,
             bool prepareForWriting = false,
             bool prepareForRemoving = false)

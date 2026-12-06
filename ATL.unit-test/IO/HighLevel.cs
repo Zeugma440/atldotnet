@@ -125,7 +125,7 @@ namespace ATL.test.IO
         private void testRemove(string fileName)
         {
             string testFileLocation = TestUtils.CopyAsTempTestFile(fileName);
-            Params parameters = new Params() { UseFileNameWhenNoTitle = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { UseFileNameWhenNoTitle = false };
             Track theTrack = new Track(testFileLocation, parameters);
 
             Assert.IsTrue(theTrack.Title.Length > 0);
@@ -155,7 +155,7 @@ namespace ATL.test.IO
         /// Check if the given file keeps its integrity after a no-op/neutral update
         /// </summary>
         /// <param name="resource"></param>
-        private void tagIO_RW_UpdateNeutral(string resource, Params parameters)
+        private void tagIO_RW_UpdateNeutral(string resource, ReadWriteOptions parameters)
         {
             string location = TestUtils.GetResourceLocationRoot() + resource;
             string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
@@ -180,7 +180,7 @@ namespace ATL.test.IO
         [TestMethod]
         public void TagIO_RW_UpdateNeutral()
         {
-            Params parameters = new Params()
+            ReadWriteOptions parameters = new ReadWriteOptions()
             {
                 MP4_createNeroChapters = false,
                 MP4_createQuicktimeChapters = false
@@ -251,7 +251,7 @@ namespace ATL.test.IO
 
         private void tagIO_RW_UpdateTagBaseField(
             string resource,
-            Params parameters,
+            ReadWriteOptions parameters,
             bool supportsDisc = true,
             bool supportsTotalTracksDiscs = true,
             bool supportsTrack = true
@@ -286,7 +286,7 @@ namespace ATL.test.IO
         [TestMethod]
         public void TagIO_RW_UpdateTagBaseField()
         {
-            Params parameters = new Params()
+            ReadWriteOptions parameters = new ReadWriteOptions()
             {
                 MP4_createNeroChapters = false,
                 MP4_createQuicktimeChapters = false
@@ -305,7 +305,7 @@ namespace ATL.test.IO
             tagIO_RW_UpdateTagBaseField("WMA/wma.wma", parameters);
         }
 
-        private void tagIO_RW_UpdatePadding(string resource, Params parameters)
+        private void tagIO_RW_UpdatePadding(string resource, ReadWriteOptions parameters)
         {
             ArrayLogger log = new ArrayLogger();
             string location = TestUtils.GetResourceLocationRoot() + resource;
@@ -360,7 +360,7 @@ namespace ATL.test.IO
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
-        private void tagIO_RW_AddPadding(string resource, Params parameters, int extraBytes = 0)
+        private void tagIO_RW_AddPadding(string resource, ReadWriteOptions parameters, int extraBytes = 0)
         {
             string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
             parameters.AddNewPadding = false;
@@ -386,7 +386,7 @@ namespace ATL.test.IO
         [TestMethod]
         public void TagIO_RW_Padding()
         {
-            Params parameters = new Params()
+            ReadWriteOptions parameters = new ReadWriteOptions()
             {
                 MP4_createNeroChapters = false,
                 MP4_createQuicktimeChapters = false
@@ -398,7 +398,7 @@ namespace ATL.test.IO
             parameters.PaddingSize = 4063;
             tagIO_RW_UpdatePadding("FLAC/flac.flac", parameters); // padded Vorbis-FLAC
 
-            parameters.PaddingSize = Params.DefaultPaddingSize;
+            parameters.PaddingSize = ReadWriteOptions.DefaultPaddingSize;
             tagIO_RW_AddPadding("MP3/empty.mp3", parameters);
             tagIO_RW_AddPadding("MP4/chapters_NERO.mp4", parameters);
             tagIO_RW_AddPadding("OGG/empty.ogg", parameters, 8); // 8 extra bytes for the segments table extension
@@ -922,7 +922,7 @@ namespace ATL.test.IO
             string resource = "OGG/ogg.ogg";
             string location = TestUtils.GetResourceLocationRoot() + resource;
             string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
-            Track theTrack = new Track(testFileLocation, new Params() { AddNewPadding = true });
+            Track theTrack = new Track(testFileLocation, new ReadWriteOptions() { AddNewPadding = true });
 
             string initialArtist = theTrack.Artist; // '֎FATHER֎'
             theTrack.Artist = "Hey ho";
@@ -1015,14 +1015,14 @@ namespace ATL.test.IO
             Track theTrack = new Track(testFileLocation);
 
             // Read
-            Assert.AreEqual("Kamome Sano" + ATL.Params.DefaultDisplayValueSeparator + "Punipuni Denki", theTrack.Artist);
+            Assert.AreEqual("Kamome Sano" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Punipuni Denki", theTrack.Artist);
 
             // Write
-            theTrack.Artist = "aaa" + ATL.Params.DefaultDisplayValueSeparator + "bbb" + ATL.Params.DefaultDisplayValueSeparator + "ccc";
+            theTrack.Artist = "aaa" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "bbb" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "ccc";
             theTrack.Save();
 
             Track theTrack2 = new Track(testFileLocation);
-            Assert.AreEqual("aaa" + ATL.Params.DefaultDisplayValueSeparator + "bbb" + ATL.Params.DefaultDisplayValueSeparator + "ccc", theTrack2.Artist);
+            Assert.AreEqual("aaa" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "bbb" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "ccc", theTrack2.Artist);
 
             // Get rid of the working copy
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
@@ -1068,7 +1068,7 @@ namespace ATL.test.IO
             string resource = "MP3/id3v1.mp3";
             string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
 
-            Params parameters = new Params() { EnrichID3v1 = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { EnrichID3v1 = true };
             Track theTrack = new Track(testFileLocation, parameters);
 
             theTrack.Artist = "bobTheBuilder";
@@ -1091,7 +1091,7 @@ namespace ATL.test.IO
             string resource = "MP3/id3v1.mp3";
             string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
 
-            Params parameters = new Params() { EnrichID3v1 = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { EnrichID3v1 = false };
             Track theTrack = new Track(testFileLocation, parameters);
 
             theTrack.Artist = "bobTheBuilder";
@@ -1240,7 +1240,7 @@ namespace ATL.test.IO
         [TestMethod]
         public void TagIO_RW_Year_or_Date_On_File()
         {
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
 
             tagIO_RW_Year_or_Date_On_File("MP4/empty.m4a", "MP4/mp4.m4a", "MP4/mp4_date_in_©day.m4a", 20, 26, parameters);
             tagIO_RW_Year_or_Date_On_File("OGG/empty.ogg", "OGG/chapters.ogg", "OGG/ogg.ogg", 9, 15, parameters);
@@ -1258,7 +1258,7 @@ namespace ATL.test.IO
             string dateFile,
             int yearTagLength,
             int dateTagLength,
-            Params parameters
+            ReadWriteOptions parameters
             )
         {
             // == 1a- Add a YEAR to an empty file
@@ -1477,7 +1477,7 @@ namespace ATL.test.IO
 
             AudioDataManager theFile =
                 new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-            theFile.ReadFromFile(new Params());
+            theFile.ReadFromFile(new ReadWriteOptions());
             Assert.IsTrue(theFile.HasMeta(MetaDataIOFactory.TagType.APE));
             Assert.IsFalse(theFile.HasMeta(MetaDataIOFactory.TagType.ID3V1));
             Assert.IsFalse(theFile.HasMeta(MetaDataIOFactory.TagType.ID3V2));
@@ -1496,7 +1496,7 @@ namespace ATL.test.IO
             Assert.IsTrue(theTrack.Save(MetaDataIOFactory.TagType.ID3V2));
 
             theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-            theFile.ReadFromFile(new Params());
+            theFile.ReadFromFile(new ReadWriteOptions());
             Assert.IsTrue(theFile.HasMeta(MetaDataIOFactory.TagType.APE));
             Assert.IsFalse(theFile.HasMeta(MetaDataIOFactory.TagType.ID3V1));
             Assert.IsTrue(theFile.HasMeta(MetaDataIOFactory.TagType.ID3V2));

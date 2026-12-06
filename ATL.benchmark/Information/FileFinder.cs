@@ -80,7 +80,7 @@ namespace ATL.benchmark
         {
             DirectoryInfo dirInfo = new DirectoryInfo(dirName);
 
-            Params parameters = new Params()
+            ReadWriteOptions parameters = new ReadWriteOptions()
             {
                 ID3v2_tagSubVersion = 3,
                 MP4_createNeroChapters = true,
@@ -176,9 +176,9 @@ namespace ATL.benchmark
     public class WriteThread
     {
         private readonly string fileName;
-        private readonly Params parameters;
+        private readonly ReadWriteOptions parameters;
 
-        public WriteThread(string fileName, Params parameters)
+        public WriteThread(string fileName, ReadWriteOptions parameters)
         {
             this.fileName = fileName;
             this.parameters = parameters;

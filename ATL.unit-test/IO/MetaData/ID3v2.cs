@@ -46,7 +46,7 @@ namespace ATL.test.IO.MetaData
             string location = TestUtils.GetResourceLocationRoot() + "MP3/ID3v2.2 ANSI charset only.mp3";
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.ID3v2);
@@ -93,7 +93,7 @@ namespace ATL.test.IO.MetaData
             String location = TestUtils.GetResourceLocationRoot() + "MP3/ID3v2.2 UTF16.mp3";
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             IMetaDataIO theMeta = theFile.ID3v2;
@@ -144,7 +144,7 @@ namespace ATL.test.IO.MetaData
             String location = TestUtils.GetResourceLocationRoot() + "MP3/ID3v2.2 3 pictures.mp3";
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.ID3v2);
@@ -226,7 +226,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
             // Check if the two fields are indeed accessible
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, false));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -243,7 +243,7 @@ namespace ATL.test.IO.MetaData
         {
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(TestUtils.GetResourceLocationRoot() + "MP3/id3v2.3_3lyrics_LRC_A2.mp3"));
 
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, false));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -288,7 +288,7 @@ namespace ATL.test.IO.MetaData
             new ConsoleLogger();
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(TestUtils.GetResourceLocationRoot() + "MP3/id3v2.3_3lyrics_LRC_A2.mp3"));
 
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, false));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -319,7 +319,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
             // Check if field and value are read properly
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -343,7 +343,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
             // Check if field and value are read properly
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -365,10 +365,10 @@ namespace ATL.test.IO.MetaData
             // 2- Add and read
             TagData theTag = new TagData();
             theTag.AdditionalFields = new List<MetaFieldInfo>();
-            MetaFieldInfo info = new MetaFieldInfo(MetaDataIOFactory.TagType.ID3V2, "MOOD", "a" + ATL.Params.DefaultDisplayValueSeparator + "b" + ATL.Params.DefaultDisplayValueSeparator + "c");
+            MetaFieldInfo info = new MetaFieldInfo(MetaDataIOFactory.TagType.ID3V2, "MOOD", "a" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "b" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "c");
             theTag.AdditionalFields.Add(info);
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, tagType, parameters).GetAwaiter().GetResult());
 
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
@@ -392,7 +392,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
             // Check if the two fields are indeed accessible
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -411,7 +411,7 @@ namespace ATL.test.IO.MetaData
             MetaFieldInfo info = new MetaFieldInfo(MetaDataIOFactory.TagType.ID3V2, "WXXX", "http://justtheurl.com");
             theTag.AdditionalFields.Add(info);
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, tagType, parameters).GetAwaiter().GetResult());
 
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
@@ -442,7 +442,7 @@ namespace ATL.test.IO.MetaData
                 // Check that the presence of an extended tag does not disrupt field reading
                 readExistingTagsOnFile(theFile);
 
-                Params parameters = new Params()
+                ReadWriteOptions parameters = new ReadWriteOptions()
                 {
                     ID3v2_useExtendedHeaderRestrictions = true
                 };
@@ -553,7 +553,7 @@ namespace ATL.test.IO.MetaData
             MetaFieldInfo info = new MetaFieldInfo(MetaDataIOFactory.TagType.ID3V2, "BLAHBLAH", "heyheyhey");
             theTag.AdditionalFields.Add(info);
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, tagType, parameters).GetAwaiter().GetResult());
 
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
@@ -585,7 +585,7 @@ namespace ATL.test.IO.MetaData
         public void TagIO_RW_ID3v2_UpdateKeepTrackDiscZeroes()
         {
             StreamDelegate dlg = checkTrackDiscZeroes;
-            test_RW_UpdateTrackDiscZeroes("MP3/id3v2.4_UTF8.mp3", dlg, new Params()
+            test_RW_UpdateTrackDiscZeroes("MP3/id3v2.4_UTF8.mp3", dlg, new ReadWriteOptions()
             {
                 UseLeadingZeroes = false,
                 OverrideExistingLeadingZeroesFormat = false
@@ -596,7 +596,7 @@ namespace ATL.test.IO.MetaData
         public void TagIO_RW_ID3v2_UpdateFormatTrackDiscZeroes()
         {
             StreamDelegate dlg = checkTrackDiscZeroes;
-            test_RW_UpdateTrackDiscZeroes("MP3/id3v2.4_UTF8_singleDigitTrackTags.mp3", dlg, new Params()
+            test_RW_UpdateTrackDiscZeroes("MP3/id3v2.4_UTF8_singleDigitTrackTags.mp3", dlg, new ReadWriteOptions()
             {
                 UseLeadingZeroes = true,
                 OverrideExistingLeadingZeroesFormat = true
@@ -613,7 +613,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check if the two fields are indeed accessible
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -673,7 +673,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check if the two fields are indeed accessible
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -759,7 +759,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile(emptyFile);
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params() { ReadAllMetaFrames = true, ID3v2_tagSubVersion = tagSubVersion };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true, ID3v2_tagSubVersion = tagSubVersion };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsFalse(theFile.ID3v2.Exists);
@@ -855,7 +855,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Case 1. Setting Track.ChaptersTableDescription alone without setting any chapter shouldn't write any CTOC frame
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsFalse(theFile.ID3v2.Exists);
@@ -918,7 +918,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check if the two fields are indeed accessible
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -1100,7 +1100,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check if the two fields are indeed accessible
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -1171,7 +1171,7 @@ namespace ATL.test.IO.MetaData
             String location = TestUtils.GetResourceLocationRoot() + "MP3/hugeAlbumTrackNumber.mp3";
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
-            Assert.IsTrue(theFile.ReadFromFile(new Params()));
+            Assert.IsTrue(theFile.ReadFromFile(new ReadWriteOptions()));
 
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -1188,7 +1188,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -1221,7 +1221,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -1274,7 +1274,7 @@ namespace ATL.test.IO.MetaData
             theTag.Lyrics = new List<LyricsInfo> { new() };
             theTag.Lyrics[0].UnsynchronizedLyrics = "[00:28.581]<00:28.581>I'm <00:28.981>wishing <00:29.797>on <00:30.190>a <00:30.629>star<00:31.575>\r\n[00:31.877]<00:31.877>And <00:32.245>trying <00:33.109>to <00:33.525>believe<00:34.845>\r\n";
 
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.ID3V2, parameters).GetAwaiter().GetResult());
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
@@ -1305,7 +1305,7 @@ namespace ATL.test.IO.MetaData
             theTag.Lyrics = new List<LyricsInfo>() { new LyricsInfo() };
             theTag.Lyrics[0].UnsynchronizedLyrics = "1\r\n00:00:16,612 --> 00:00:19,376\r\nSenator, we're making\r\nour final approach into Coruscant.\r\n\r\n2\r\n00:00:19,482 --> 00:00:21,609\r\nVery good, Lieutenant.\r\n";
 
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.ID3V2, parameters).GetAwaiter().GetResult());
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
@@ -1321,7 +1321,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP3/id3v2.3_USLT_srt.mp3");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -1362,7 +1362,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Blind update
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.UpdateTagInFileAsync(new TagData(), MetaDataIOFactory.TagType.ID3V2, parameters).GetAwaiter().GetResult());
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
@@ -1380,7 +1380,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
@@ -1401,7 +1401,7 @@ namespace ATL.test.IO.MetaData
                 AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
                 // Check if the two fields are indeed accessible
-                Params parameters = new Params() { ReadAllMetaFrames = true, ID3v2_tagSubVersion = 3 };
+                ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true, ID3v2_tagSubVersion = 3 };
                 Assert.IsTrue(theFile.ReadFromFile(parameters, true));
                 Assert.IsNotNull(theFile.ID3v2);
                 Assert.IsTrue(theFile.ID3v2.Exists);
@@ -1437,8 +1437,8 @@ namespace ATL.test.IO.MetaData
         [TestMethod]
         public void TagIO_RW_ID3v2_Multiple_Genres()
         {
-            string writtenGenre = "Rock" + ATL.Params.DefaultDisplayValueSeparator + "Pop" + ATL.Params.DefaultDisplayValueSeparator + "Country";
-            string expectedGenre = writtenGenre.Replace(ATL.Params.DefaultDisplayValueSeparator, ATL.Settings.InternalValueSeparator);
+            string writtenGenre = "Rock" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Pop" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Country";
+            string expectedGenre = writtenGenre.Replace(ATL.ReadWriteOptions.DefaultDisplayValueSeparator, ATL.Settings.InternalValueSeparator);
 
             new ConsoleLogger();
 
@@ -1446,7 +1446,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile(emptyFile);
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsFalse(theFile.ID3v2.Exists);
@@ -1472,8 +1472,8 @@ namespace ATL.test.IO.MetaData
         [TestMethod]
         public void TagIO_RW_ID3v24_Multiple_Values()
         {
-            string writtenValues = "AA" + ATL.Params.DefaultDisplayValueSeparator + "BB" + ATL.Params.DefaultDisplayValueSeparator + "CC";
-            string expectedValues = writtenValues.Replace(ATL.Params.DefaultDisplayValueSeparator, ATL.Settings.InternalValueSeparator);
+            string writtenValues = "AA" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "BB" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "CC";
+            string expectedValues = writtenValues.Replace(ATL.ReadWriteOptions.DefaultDisplayValueSeparator, ATL.Settings.InternalValueSeparator);
 
             new ConsoleLogger();
 
@@ -1490,8 +1490,8 @@ namespace ATL.test.IO.MetaData
         [TestMethod]
         public void TagIO_RW_ID3v23_Multiple_Values()
         {
-            string writtenValues = "AA" + ATL.Params.DefaultDisplayValueSeparator + "BB" + ATL.Params.DefaultDisplayValueSeparator + "CC";
-            string expectedValues = writtenValues.Replace(ATL.Params.DefaultDisplayValueSeparator, ATL.Settings.InternalValueSeparator);
+            string writtenValues = "AA" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "BB" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "CC";
+            string expectedValues = writtenValues.Replace(ATL.ReadWriteOptions.DefaultDisplayValueSeparator, ATL.Settings.InternalValueSeparator);
 
             new ConsoleLogger();
 
@@ -1507,7 +1507,7 @@ namespace ATL.test.IO.MetaData
 
         private void testMultipleValues(AudioDataManager theFile, string writtenValues, string expectedValues, byte tagSubVersion)
         {
-            Params parameters = new Params() { ReadAllMetaFrames = true, ID3v2_tagSubVersion = tagSubVersion };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true, ID3v2_tagSubVersion = tagSubVersion };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsFalse(theFile.ID3v2.Exists);
@@ -1545,7 +1545,7 @@ namespace ATL.test.IO.MetaData
             pic.Description = picDescription;
             theTag.Pictures.Add(pic);
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             theFile.UpdateTagInFileAsync(theTag, tagType, parameters).GetAwaiter().GetResult();
 
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
@@ -1592,7 +1592,7 @@ namespace ATL.test.IO.MetaData
             {
                 { "TEST", MetaDataHolder.DATETIME_PREFIX + now.ToFileTime() }
             };
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             theFile.UpdateTagInFileAsync(theTag.tagData, tagType, parameters).GetAwaiter().GetResult();
 
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
@@ -1617,7 +1617,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP3/id3v2.4_PRIV_multipleValues.mp3");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             AudioDataManager theFile2 = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
@@ -1645,7 +1645,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP3/GEOB_mime_fileName.mp3");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             AudioDataManager theFile2 = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
@@ -1677,7 +1677,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP3/comm_eng.mp3");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             AudioDataManager theFile2 = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
@@ -1706,7 +1706,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP3/id3v2.4_TDRC_arabic.mp3");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.AreEqual(theFile.ID3v2.Date.Year, 1441);
@@ -1723,7 +1723,7 @@ namespace ATL.test.IO.MetaData
             String location = TestUtils.GetResourceLocationRoot() + "MP3/extHeader_S5_v24_all.mp3";
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.ID3v2);
@@ -1753,7 +1753,7 @@ namespace ATL.test.IO.MetaData
             String location = TestUtils.GetResourceLocationRoot() + "FLAC/id3v2.3_unsynch_2pics.flac";
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.ID3v2);

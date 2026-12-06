@@ -32,7 +32,7 @@ namespace ATL.Playlist.IO
         }
 
         /// <inheritdoc/>
-        public bool Save(Params? parameters = null)
+        public bool Save(ReadWriteOptions? parameters = null)
         {
             return true;
         }

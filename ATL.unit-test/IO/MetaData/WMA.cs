@@ -92,7 +92,7 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed metadata-free
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
@@ -201,7 +201,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check that it is indeed tag-free
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
@@ -280,7 +280,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Add a new supported field and a new supported picture
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             TagHolder theTag = new TagHolder();
@@ -358,7 +358,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check that it is indeed tag-free
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
@@ -476,7 +476,7 @@ namespace ATL.test.IO.MetaData
             string mediaClassPrimaryIdValue64 = "vH1g0SPj4kuGoUikKihEHg==";
             string leakyValue64 = "AADAXQAAEY8kADB1AAB3mhwAyK8AAP/+EQCQ4gAAtz0NAADCAQBpEgUAgKkDAEbIAAAwVwUAzAAAACChBwCPAAAAkCMLAGIAAABAQg8ARwAAAMBcFQAzAAAAIAsgACIAAABAS0wADgAAAICWmAAHAAAA";
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);

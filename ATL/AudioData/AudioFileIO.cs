@@ -30,7 +30,7 @@ namespace ATL.AudioData
         /// <param name="path">Path of the file to be parsed</param>
         /// <param name="readEmbeddedPictures">Embedded pictures will be read if true; ignored if false</param>
         /// <param name="parameters">Parameters governing read/write behaviour</param>
-        public AudioFileIO(string path, bool readEmbeddedPictures, Params parameters)
+        public AudioFileIO(string path, bool readEmbeddedPictures, ReadWriteOptions parameters)
         {
             byte alternate = 0;
             bool found = false;
@@ -75,7 +75,7 @@ namespace ATL.AudioData
         /// <param name="mimeType">Mime-type of the stream to process</param>
         /// <param name="readEmbeddedPictures">Embedded pictures will be read if true; ignored if false</param>
         /// <param name="parameters">Parameters governing read/write behaviour</param>
-        public AudioFileIO(Stream stream, string mimeType, bool readEmbeddedPictures, Params parameters)
+        public AudioFileIO(Stream stream, string mimeType, bool readEmbeddedPictures, ReadWriteOptions parameters)
         {
             byte alternate = 0;
             bool found = false;
@@ -170,7 +170,7 @@ namespace ATL.AudioData
         public async Task<bool> SaveAsync(
             TagData data,
             TagType? tagType,
-            Params parameters,
+            ReadWriteOptions parameters,
             string targetPath = null,
             Stream targetStream = null,
             ProgressToken<float> writeProgress = null)
@@ -212,7 +212,7 @@ namespace ATL.AudioData
         public async Task<bool> RemoveAsync(
             TagType tagType,
             ProgressToken<float> writeProgress,
-            Params parameters
+            ReadWriteOptions parameters
             )
         {
             bool result = true;

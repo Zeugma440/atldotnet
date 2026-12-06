@@ -699,7 +699,7 @@ namespace ATL.AudioData.IO
             return write(tag, w, zone, writeParams.Params);
         }
 
-        private int write(TagData tag, BinaryWriter w, string zone, Params parameters)
+        private int write(TagData tag, BinaryWriter w, string zone, ReadWriteOptions parameters)
         {
             computePicturesDestination(tag.Pictures);
 
@@ -787,7 +787,7 @@ namespace ATL.AudioData.IO
             return (title.Length > 0 ? 1 : 0) + (author.Length > 0 ? 1 : 0) + (copyright.Length > 0 ? 1 : 0) + (comment.Length > 0 ? 1 : 0) + (rating.Length > 0 ? 1 : 0);
         }
 
-        private int writeExtendedContentDescription(TagData tag, ISet<string> writtenFieldCodes, Params parameters, BinaryWriter w)
+        private int writeExtendedContentDescription(TagData tag, ISet<string> writtenFieldCodes, ReadWriteOptions parameters, BinaryWriter w)
         {
             ushort counter = 0;
 

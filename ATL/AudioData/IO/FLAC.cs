@@ -282,7 +282,7 @@ namespace ATL.AudioData.IO
             return true;
         }
 
-        private Tuple<bool, TagData> prepareWrite(Stream r, TagData tag, Params parameters)
+        private Tuple<bool, TagData> prepareWrite(Stream r, TagData tag, ReadWriteOptions parameters)
         {
             // Read all the fields in the existing tag (including unsupported fields)
             ReadTagParams readParams = new ReadTagParams(parameters, true);
@@ -316,7 +316,7 @@ namespace ATL.AudioData.IO
             setIsLast(w);
         }
 
-        private WriteResult write(Stream s, TagData tag, Zone zone, Params parameters)
+        private WriteResult write(Stream s, TagData tag, Zone zone, ReadWriteOptions parameters)
         {
             WriteResult result;
 
@@ -369,7 +369,7 @@ namespace ATL.AudioData.IO
             }
         }
 
-        public static WriteResult writeVorbisCommentBlock(Stream w, TagData tag, VorbisTag vorbisTag, Params parameters, bool isLastMetaBlock = false)
+        public static WriteResult writeVorbisCommentBlock(Stream w, TagData tag, VorbisTag vorbisTag, ReadWriteOptions parameters, bool isLastMetaBlock = false)
         {
             byte toWrite = META_VORBIS_COMMENT;
             if (isLastMetaBlock) toWrite |= FLAG_LAST_METADATA_BLOCK;
@@ -388,7 +388,7 @@ namespace ATL.AudioData.IO
             return new WriteResult(WriteMode.REPLACE, writtenFields);
         }
 
-        private WriteResult writePaddingBlock(Stream w, long cumulativeDelta, Params parameters, bool isLastMetaBlock = false)
+        private WriteResult writePaddingBlock(Stream w, long cumulativeDelta, ReadWriteOptions parameters, bool isLastMetaBlock = false)
         {
             long paddingSizeToWrite = TrackUtils.ComputePaddingSize(initialPaddingOffset, initialPaddingSize, -cumulativeDelta, parameters);
             if (paddingSizeToWrite > 0)

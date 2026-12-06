@@ -69,7 +69,7 @@ namespace ATL.Playlist.IO
         }
 
         /// <inheritdoc/>
-        protected override void save(FileStream fs, IList<Track> tracks, Params? parameters = null)
+        protected override void save(FileStream fs, IList<Track> tracks, ReadWriteOptions? parameters = null)
         {
             XmlWriter writer = XmlWriter.Create(fs, generateWriterSettings());
             writer.WriteStartElement("smil");

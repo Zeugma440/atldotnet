@@ -85,7 +85,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("APE/GB18030_tags.ape");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params() { ReadAllMetaFrames = true, DefaultTextEncoding = Encoding.GetEncoding("GB18030") };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true, DefaultTextEncoding = Encoding.GetEncoding("GB18030") };
             // Check that it is indeed tag-free
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
@@ -131,7 +131,7 @@ namespace ATL.test.IO.MetaData
         public void TagIO_RW_APE_UpdateKeepTrackDiscZeroes()
         {
             StreamDelegate dlg = checkTrackDiscZeroes;
-            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new Params() {
+            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new ReadWriteOptions() {
                 UseLeadingZeroes = false,
                 OverrideExistingLeadingZeroesFormat = false
             });
@@ -141,7 +141,7 @@ namespace ATL.test.IO.MetaData
         public void TagIO_RW_APE_UpdateFormatTrackDiscZeroes()
         {
             StreamDelegate dlg = checkTrackDiscZeroes;
-            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new Params()
+            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new ReadWriteOptions()
             {
                 UseLeadingZeroes = true,
                 OverrideExistingLeadingZeroesFormat = true

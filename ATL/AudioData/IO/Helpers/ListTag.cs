@@ -153,7 +153,7 @@ namespace ATL.AudioData.IO
             return purpose.Equals(PURPOSE_ADTL, StringComparison.InvariantCultureIgnoreCase) && WavHelper.IsDataEligible(meta, "adtl.");
         }
 
-        public static int ToStream(BinaryWriter w, bool isLittleEndian, string purpose, MetaDataHolder tag, MetaDataIO metaIO, Params parameters)
+        public static int ToStream(BinaryWriter w, bool isLittleEndian, string purpose, MetaDataHolder tag, MetaDataIO metaIO, ReadWriteOptions parameters)
         {
             IDictionary<string, string> additionalFields = tag.AdditionalFields;
             w.Write(Utils.Latin1Encoding.GetBytes(CHUNK_LIST));
@@ -180,7 +180,7 @@ namespace ATL.AudioData.IO
             return 14;
         }
 
-        private static void writeInfoPurpose(BinaryWriter w, MetaDataHolder meta, MetaDataIO metaIO, Params parameters)
+        private static void writeInfoPurpose(BinaryWriter w, MetaDataHolder meta, MetaDataIO metaIO, ReadWriteOptions parameters)
         {
             IDictionary<string, string> additionalFields = meta.AdditionalFields;
 

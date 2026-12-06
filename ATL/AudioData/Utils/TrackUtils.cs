@@ -459,7 +459,7 @@ namespace ATL.AudioData
         /// <param name="currentTagSize">Current size of the tag area</param>
         /// <param name="parameters">Parameters governing read/write behaviour</param>
         /// <returns>New size to give to the padding area</returns>
-        public static long ComputePaddingSize(long initialPaddingOffset, long initialPaddingSize, long initialTagSize, long currentTagSize, Params parameters)
+        public static long ComputePaddingSize(long initialPaddingOffset, long initialPaddingSize, long initialTagSize, long currentTagSize, ReadWriteOptions parameters)
         {
             return ComputePaddingSize(initialPaddingOffset, initialPaddingSize, initialTagSize - currentTagSize, parameters);
         }
@@ -475,7 +475,7 @@ namespace ATL.AudioData
         /// </param>
         /// <param name="parameters">Parameters governing read/write behaviour</param>
         /// <returns>New size to give to the padding area</returns>
-        public static long ComputePaddingSize(long initialPaddingOffset, long initialPaddingSize, long deltaSize, Params parameters)
+        public static long ComputePaddingSize(long initialPaddingOffset, long initialPaddingSize, long deltaSize, ReadWriteOptions parameters)
         {
             long paddingSizeToWrite = parameters.AddNewPadding ? parameters.PaddingSize : 0;
             // Padding size is constrained by either its initial size or the max size defined in settings

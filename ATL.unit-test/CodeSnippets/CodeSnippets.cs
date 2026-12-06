@@ -67,7 +67,7 @@ namespace ATL.test.CodeSnippets
             System.Console.WriteLine("Comment : " + theTrack.Comment);
 
             // Display standard fields (multiple values)
-            var artists = theTrack.Artist.Split(ATL.Params.DefaultDisplayValueSeparator);
+            var artists = theTrack.Artist.Split(ATL.ReadWriteOptions.DefaultDisplayValueSeparator);
             foreach (var artist in artists) System.Console.WriteLine("Artist : " + artist);
 
             System.Console.WriteLine("Duration (s) : " + theTrack.Duration);
@@ -119,7 +119,7 @@ namespace ATL.test.CodeSnippets
             theTrack.Artist = "Hey ho";
             theTrack.Composer = "Oscar Wilde";
             // Set multiple standard values
-            theTrack.Genre = "Country" + ATL.Params.DefaultDisplayValueSeparator + "Disco";
+            theTrack.Genre = "Country" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Disco";
             // Set non-standard values
             theTrack.AdditionalFields["customField"] = "fancyValue";
 

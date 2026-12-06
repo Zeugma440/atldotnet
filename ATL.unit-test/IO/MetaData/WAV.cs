@@ -547,7 +547,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("WAV/id3v2_geob.wav");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params() { ID3v2_tagSubVersion = 3 };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ID3v2_tagSubVersion = 3 };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             AudioDataManager theFile2 = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
@@ -576,7 +576,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("WAV/id3v2_geob.wav");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             TagHolder theTag = new TagHolder();

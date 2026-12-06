@@ -1346,7 +1346,7 @@ namespace ATL.AudioData.IO
             return write(tag, w, writeParams.Params);
         }
 
-        private int write(TagData tag, BinaryWriter w, Params parameters)
+        private int write(TagData tag, BinaryWriter w, ReadWriteOptions parameters)
         {
             if (parameters.ID3v2_tagSubVersion < 3 || parameters.ID3v2_tagSubVersion > 4)
                 throw new NotImplementedException("Writing metadata with ID3v2." + parameters.ID3v2_tagSubVersion + " convention is not supported");
@@ -1458,7 +1458,7 @@ namespace ATL.AudioData.IO
             }
         }
 
-        private int writeFrames(TagData tag, BinaryWriter w, Encoding tagEncoding, Params parameters)
+        private int writeFrames(TagData tag, BinaryWriter w, Encoding tagEncoding, ReadWriteOptions parameters)
         {
             int nbFrames = 0;
 
@@ -1654,7 +1654,7 @@ namespace ATL.AudioData.IO
             w.Write(StreamUtils.EncodeBEInt16(flags));
         }
 
-        private int writeChapters(BinaryWriter writer, TagData tag, Encoding tagEncoding, Params parameters)
+        private int writeChapters(BinaryWriter writer, TagData tag, Encoding tagEncoding, ReadWriteOptions parameters)
         {
             int result;
 
@@ -1679,7 +1679,7 @@ namespace ATL.AudioData.IO
             BinaryWriter frameWriter,
             TagData tag,
             Encoding tagEncoding,
-            Params parameters,
+            ReadWriteOptions parameters,
             long frameOffset
             )
         {
@@ -1805,7 +1805,7 @@ namespace ATL.AudioData.IO
             return result;
         }
 
-        private int writeLyrics(BinaryWriter writer, LyricsInfo lyrics, Encoding tagEncoding, Params parameters)
+        private int writeLyrics(BinaryWriter writer, LyricsInfo lyrics, Encoding tagEncoding, ReadWriteOptions parameters)
         {
             int result = 0;
 
@@ -1873,7 +1873,7 @@ namespace ATL.AudioData.IO
             string frameCode,
             string value,
             Encoding tagEncoding,
-            Params parameters,
+            ReadWriteOptions parameters,
             string language = "",
             string description = "",
             string mimeType = "",
@@ -2121,7 +2121,7 @@ namespace ATL.AudioData.IO
             byte pictureTypeCode,
             string picDescription,
             Encoding tagEncoding,
-            Params parameters,
+            ReadWriteOptions parameters,
             bool isInsideUnsynch = false
             )
         {

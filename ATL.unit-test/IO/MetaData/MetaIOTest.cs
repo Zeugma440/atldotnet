@@ -116,7 +116,7 @@ namespace ATL.test.IO.MetaData
                 new AudioDataManager(ATL.AudioData.AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check that it is indeed tag-free
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             IMetaDataIO meta1 = theFile.getMeta(tagType1);
@@ -220,7 +220,7 @@ namespace ATL.test.IO.MetaData
                 new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Add a new supported field and a new supported picture
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             TagHolder theTag = new TagHolder();
@@ -352,7 +352,7 @@ namespace ATL.test.IO.MetaData
                 new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Add a new supported field and a new supported picture
-            Params parameters = new Params() { ReadAllMetaFrames = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = true };
             Assert.IsTrue(theFile.RemoveTagFromFileAsync(tagType, parameters).GetAwaiter().GetResult());
 
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
@@ -367,7 +367,7 @@ namespace ATL.test.IO.MetaData
         protected void test_RW_UpdateTrackDiscZeroes(
             string fileName,
             StreamDelegate checkDelegate,
-            Params parameters,
+            ReadWriteOptions parameters,
             bool deleteTempFile = true)
         {
             new ConsoleLogger();
@@ -423,7 +423,7 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed metadata-free
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
@@ -474,9 +474,9 @@ namespace ATL.test.IO.MetaData
             if (testData.AudioSourceUrl != "") theTag.AudioSourceUrl = "https://somewhere.out.the.re";
             if (testData.Lyricist != "") theTag.Lyricist = "Benjamin Zippy";
             if (testData.InvolvedPeople != "")
-                theTag.InvolvedPeople = "Producer" + ATL.Params.DefaultDisplayValueSeparator + "Paul Black" +
-                                        ATL.Params.DefaultDisplayValueSeparator + "Recording engineer" +
-                                        ATL.Params.DefaultDisplayValueSeparator + "Zack Parrish";
+                theTag.InvolvedPeople = "Producer" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Paul Black" +
+                                        ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Recording engineer" +
+                                        ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Zack Parrish";
 
             if (testData.AdditionalFields != null && testData.AdditionalFields.Count > 0)
             {
@@ -675,7 +675,7 @@ namespace ATL.test.IO.MetaData
                 new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check that it is indeed tag-free
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
@@ -854,7 +854,7 @@ namespace ATL.test.IO.MetaData
 
         protected void readExistingTagsOnFile(AudioDataManager theFile, int nbPictures = 2)
         {
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             IMetaDataIO meta = theFile.getMeta(tagType);
@@ -964,7 +964,7 @@ namespace ATL.test.IO.MetaData
             string location = TestUtils.GetResourceLocationRoot() + file;
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
-            Assert.IsTrue(theFile.ReadFromFile(new Params()));
+            Assert.IsTrue(theFile.ReadFromFile(new ReadWriteOptions()));
 
             IMetaDataIO meta = theFile.getMeta(tagType);
 
@@ -987,7 +987,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile =
                 new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             TagData theTag = new TagData();

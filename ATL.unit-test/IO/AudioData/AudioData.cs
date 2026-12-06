@@ -29,14 +29,14 @@ namespace ATL.test.IO
             string formatName,
             long audioDataOffset,
             long audioDataSize,
-            Params? parameters = null,
+            ReadWriteOptions? parameters = null,
             bool testStream = true,
             int alternate = 0)
         {
             new ConsoleLogger();
 
             string theResource = TestUtils.GetResourceLocationRoot() + resource;
-            Params parms = parameters ?? new Params();
+            ReadWriteOptions parms = parameters ?? new ReadWriteOptions();
 
             // Test detect format from file name
             testReader(GetInstance().GetFromPath(theResource, alternate), null, containerId, dataId, duration, bitrate, bitDepth, samplerate, isVbr, codecFamily, channelsArrangement, formatName, audioDataOffset, audioDataSize, parms);
@@ -63,7 +63,7 @@ namespace ATL.test.IO
             string formatName,
             long audioDataOffset,
             long audioDataSize,
-            Params parameters)
+            ReadWriteOptions parameters)
         {
             Assert.IsNotInstanceOfType(theReader, typeof(ATL.AudioData.IO.DummyReader));
 
@@ -89,7 +89,7 @@ namespace ATL.test.IO
         [TestMethod]
         public void Audio_Mpeg()
         {
-            Params parameters = new Params() { MP3_parseExactDuration = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { MP3_parseExactDuration = false };
             // MPEG1 Layer 1
             testGenericAudio("MP3/mp1Layer1.mp1", CID_MPEG, CID_MPEG, 522, 384, -1, 44100, false, CF_LOSSY, STEREO, "MPEG-1 Audio (Layer I)", 0, 25080, parameters);
             // MPEG1 Layer 2

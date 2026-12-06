@@ -67,7 +67,7 @@ namespace ATL.AudioData.IO
             /// <summary>
             /// Parameters that govern various behaviours of the library
             /// </summary>
-            public Params Params { get; set; }
+            public ReadWriteOptions Params { get; set; }
 
             /// <summary>
             /// True : read metadata; False : do not read metadata (only "physical" audio data)
@@ -110,7 +110,7 @@ namespace ATL.AudioData.IO
             /// <param name="parameters">Parameters governing read/write behaviour</param>
             /// <param name="readPictures">true if pictures have to be read</param>
             /// <param name="forceReadAllMetaFrames">true if all meta frames have to be read regardless of the value of parameters.ReadAllMetaFrames</param>
-            public ReadTagParams(Params parameters, bool readPictures = false, bool? forceReadAllMetaFrames = null)
+            public ReadTagParams(ReadWriteOptions parameters, bool readPictures = false, bool? forceReadAllMetaFrames = null)
             {
                 Params = parameters;
                 ReadAllMetaFrames = forceReadAllMetaFrames ?? parameters.ReadAllMetaFrames;
@@ -130,7 +130,7 @@ namespace ATL.AudioData.IO
             /// <summary>
             /// Parameters that govern various behaviours of the library
             /// </summary>
-            public Params Params { get; set; }
+            public ReadWriteOptions Params { get; set; }
 
             /// <summary>
             /// True : read extra padding bytes at the end of ID3v2 block
@@ -140,7 +140,7 @@ namespace ATL.AudioData.IO
             /// <summary>
             /// Create a new ReadTagParams
             /// </summary>
-            public WriteTagParams(Params parameters)
+            public WriteTagParams(ReadWriteOptions parameters)
             {
                 Params = parameters;
                 ExtraID3v2PaddingDetection = true;
@@ -483,7 +483,7 @@ namespace ATL.AudioData.IO
         /// <param name="map">Metadata values</param>
         /// <param name="parameters">Parameters governing read/write behaviour</param>
         /// <returns></returns>
-        protected string formatBeforeWriting(Field frameType, TagData tag, IDictionary<Field, string> map, Params parameters)
+        protected string formatBeforeWriting(Field frameType, TagData tag, IDictionary<Field, string> map, ReadWriteOptions parameters)
         {
             string total;
             DateTime dateTime;
@@ -580,7 +580,7 @@ namespace ATL.AudioData.IO
             return read(source, readParams);
         }
 
-        private FileSurgeon.WriteResult writeAdapter(Stream w, TagData tag, Zone zone, Params parameters)
+        private FileSurgeon.WriteResult writeAdapter(Stream w, TagData tag, Zone zone, ReadWriteOptions parameters)
         {
             int result = write(tag, w, zone.Name, new WriteTagParams(parameters));
             FileSurgeon.WriteMode writeMode = result > -1 ? FileSurgeon.WriteMode.REPLACE : FileSurgeon.WriteMode.OVERWRITE;

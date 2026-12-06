@@ -617,7 +617,7 @@ namespace ATL.AudioData.IO
             return write(w, new TagHolder(tag), zone, writeParams.Params);
         }
 
-        private int write(BinaryWriter w, MetaDataHolder tag, string zone, Params parameters)
+        private int write(BinaryWriter w, MetaDataHolder tag, string zone, ReadWriteOptions parameters)
         {
             int result = 0;
 

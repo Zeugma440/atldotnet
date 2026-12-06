@@ -7,7 +7,7 @@ namespace ATL
     /// <summary>
     /// Parameters for reading/writing behaviour
     /// </summary>
-    public sealed class Params
+    public sealed class ReadWriteOptions
     {
         /// <summary>
         /// Default display value separator

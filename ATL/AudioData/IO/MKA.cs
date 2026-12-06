@@ -479,7 +479,7 @@ namespace ATL.AudioData.IO
 
                         IAudioDataIO audioData = AudioDataIOFactory.GetInstance().GetFromStream(memStream);
                         if (audioData.AudioFormat.MainID != Format.UNKNOWN_FORMAT.MainID && audioData.Read(memStream,
-                                new AudioDataManager.SizeInfo(), new ReadTagParams(new Params())))
+                                new AudioDataManager.SizeInfo(), new ReadTagParams(new ReadWriteOptions())))
                         {
                             LogDelegator.GetLogDelegate()(Log.LV_INFO, "Reading physical attributes from audio data");
                             CodecFamily = audioData.CodecFamily;
@@ -1050,7 +1050,7 @@ namespace ATL.AudioData.IO
             EBMLHelper.WriteElt(w, ID_SEEK, memStream);
         }
 
-        private int writeTags(Stream w, TagData data, Params parameters)
+        private int writeTags(Stream w, TagData data, ReadWriteOptions parameters)
         {
             int result = 0;
 

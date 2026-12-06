@@ -62,7 +62,7 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed metadata-free
-            Params parameters = new Params() { ReadAllMetaFrames = false } ;
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false } ;
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
@@ -130,7 +130,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Add a new supported field and a new supported picture
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             TagHolder theTag = new TagHolder();
@@ -180,7 +180,7 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed tag-free
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
@@ -241,7 +241,7 @@ namespace ATL.test.IO.MetaData
             string location = TestUtils.GetResourceLocationRoot() + "SPC/binFadeVal.spc";
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
-            Assert.IsTrue(theFile.ReadFromFile(new Params(), true));
+            Assert.IsTrue(theFile.ReadFromFile(new ReadWriteOptions(), true));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -256,7 +256,7 @@ namespace ATL.test.IO.MetaData
 
         private void readExistingTagsOnFile(AudioDataManager theFile, string publisherStr = "Square")
         {
-            Assert.IsTrue(theFile.ReadFromFile(new Params(), true));
+            Assert.IsTrue(theFile.ReadFromFile(new ReadWriteOptions(), true));
 
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);

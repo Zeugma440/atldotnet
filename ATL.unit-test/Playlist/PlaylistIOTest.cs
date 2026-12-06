@@ -108,7 +108,7 @@ namespace ATL.test.IO.Playlist
 
             // == TEST
             // Add 1 local files and 1 remote files to playlist using absolute paths
-            Params parameters = new Params() { PlaylistWriteAbsolutePath = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { PlaylistWriteAbsolutePath = true };
             var playlistIO = PlaylistIOFactory.GetInstance().GetPlaylistIO(playlistPath);
             playlistIO.FilePaths.Add(remoteFilePath1);
             playlistIO.FilePaths.Add(localFilePath1);

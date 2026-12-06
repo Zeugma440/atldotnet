@@ -124,7 +124,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile(fileName);
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
@@ -140,10 +140,10 @@ namespace ATL.test.IO.MetaData
 
             // Write same data and keep initial format
             TagHolder theTag = new TagHolder();
-            theTag.Artist = "Kamome Sano" + ATL.Params.DefaultDisplayValueSeparator + "Punipuni Denki";
+            theTag.Artist = "Kamome Sano" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Punipuni Denki";
             var additionalFields = new Dictionary<string, string>
             {
-                { "CUSTOMSTUFF", "1" + ATL.Params.DefaultDisplayValueSeparator + "2" }
+                { "CUSTOMSTUFF", "1" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "2" }
             };
             theTag.AdditionalFields = additionalFields;
             Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
@@ -158,10 +158,10 @@ namespace ATL.test.IO.MetaData
 
             // Write and modify
             theTag = new TagHolder();
-            theTag.Artist = "aaa" + ATL.Params.DefaultDisplayValueSeparator + "bbb" + ATL.Params.DefaultDisplayValueSeparator + "ccc";
+            theTag.Artist = "aaa" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "bbb" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "ccc";
             additionalFields = new Dictionary<string, string>
             {
-                { "CUSTOMSTUFF", "1" + ATL.Params.DefaultDisplayValueSeparator + "2" + ATL.Params.DefaultDisplayValueSeparator + "3"}
+                { "CUSTOMSTUFF", "1" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "2" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "3"}
             };
             theTag.AdditionalFields = additionalFields;
             Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
@@ -194,7 +194,7 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed metadata-free
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
@@ -308,7 +308,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Add a new supported field and a new supported picture
-            Params parameters = new Params()
+            ReadWriteOptions parameters = new ReadWriteOptions()
             {
                 AddNewPadding = true,
                 PaddingSize = 4025// Default padding of the sample FLAC file
@@ -416,7 +416,7 @@ namespace ATL.test.IO.MetaData
         public void TagIO_RW_VorbisFLAC_UpdateKeepTrackDiscZeroes()
         {
             StreamDelegate dlg = checkTrackDiscZeroes;
-            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new Params()
+            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new ReadWriteOptions()
             {
                 UseLeadingZeroes = false,
                 OverrideExistingLeadingZeroesFormat = false
@@ -427,7 +427,7 @@ namespace ATL.test.IO.MetaData
         public void TagIO_RW_VorbisFLAC_UpdateFormatTrackDiscZeroes()
         {
             StreamDelegate dlg = checkTrackDiscZeroes;
-            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new Params()
+            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new ReadWriteOptions()
             {
                 UseLeadingZeroes = true,
                 OverrideExistingLeadingZeroesFormat = true
@@ -443,7 +443,7 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed tag-free
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
@@ -562,7 +562,7 @@ namespace ATL.test.IO.MetaData
         {
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(TestUtils.GetResourceLocationRoot() + "FLAC/vorbisTag_multiple_lyrics.flac"));
 
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, false));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);

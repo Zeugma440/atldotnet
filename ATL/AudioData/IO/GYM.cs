@@ -162,7 +162,7 @@ namespace ATL.AudioData.IO
             }
         }
 
-        private static uint calculateDuration(BufferedBinaryReader source, uint loopStart, uint nbLoops, Params parameters)
+        private static uint calculateDuration(BufferedBinaryReader source, uint loopStart, uint nbLoops, ReadWriteOptions parameters)
         {
             long streamSize = source.Length;
             uint frameIndex = 0;

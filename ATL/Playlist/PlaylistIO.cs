@@ -133,11 +133,11 @@ namespace ATL.Playlist
         /// <param name="parameters">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        protected abstract void save(FileStream fs, IList<Track> tracks, Params? parameters = null);
+        protected abstract void save(FileStream fs, IList<Track> tracks, ReadWriteOptions? parameters = null);
 
 
         /// <inheritdoc/>
-        public bool Save(Params? parameters = null)
+        public bool Save(ReadWriteOptions? parameters = null)
         {
             bool haveMetaChanged = !initialMetadata.SequenceEqual(Tracks.Select(t => new TagHolder(t.toTagData())));
 

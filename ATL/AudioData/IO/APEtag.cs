@@ -366,7 +366,7 @@ namespace ATL.AudioData.IO
             return write(tag, w, writeParams.Params);
         }
 
-        private int write(TagData tag, BinaryWriter w, Params parameters)
+        private int write(TagData tag, BinaryWriter w, ReadWriteOptions parameters)
         {
             uint flags = 0xA0000000; // Flag for "tag contains a footer, a header, and this is the header"
 
@@ -426,7 +426,7 @@ namespace ATL.AudioData.IO
             return itemCount;
         }
 
-        private int writeFrames(TagData tag, BinaryWriter w, Params parameters)
+        private int writeFrames(TagData tag, BinaryWriter w, ReadWriteOptions parameters)
         {
             int nbFrames = 0;
             // Keep these in memory to prevent setting them twice using AdditionalFields

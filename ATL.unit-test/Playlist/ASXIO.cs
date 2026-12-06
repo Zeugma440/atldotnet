@@ -17,7 +17,7 @@ namespace ATL.test.IO.Playlist
         public void PLIO_W_ASX()
         {
             string testFileLocation = TestUtils.CreateTempTestFile("test.asx");
-            Params parameters = new Params() { PlaylistWriteAbsolutePath = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { PlaylistWriteAbsolutePath = true };
 
             IPlaylistIO pls = PlaylistIOFactory.GetInstance().GetPlaylistIO(testFileLocation);
 

@@ -18,7 +18,7 @@ namespace ATL
     /// </summary>
     public class Track
     {
-        private static readonly Params defaultParams = new Params();
+        private static readonly ReadWriteOptions defaultParams = new ReadWriteOptions();
 
         /// <summary>
         /// Basic constructor; does nothing else than instanciating the Track object
@@ -32,12 +32,12 @@ namespace ATL
         /// <param name="path">Path of the local file to be loaded</param>
         /// <param name="p">Parameters governing read/write behaviour</param>
         /// <param name="load">True to load the file when running this constructor (default : true)</param>
-        public Track(string path, Params p = null, bool load = true)
+        public Track(string path, ReadWriteOptions p = null, bool load = true)
         {
             this.Path = path;
             stream = null;
             streamInitialPos = -1;
-            if (null == p) parameters = new Params();
+            if (null == p) parameters = new ReadWriteOptions();
             else parameters = p;
             if (load) Update();
         }
@@ -48,13 +48,13 @@ namespace ATL
         /// <param name="stream">Stream containing the raw data to be loaded</param>
         /// <param name="mimeType">MIME-type (e.g. "audio/mp3") or file extension (e.g. ".mp3") of the content</param>
         /// <param name="p">Parameters governing read/write behaviour</param>
-        public Track(Stream stream, string mimeType = "", Params p = null)
+        public Track(Stream stream, string mimeType = "", ReadWriteOptions p = null)
         {
             this.stream = stream;
             streamInitialPos = stream.Position;
             this.mimeType = mimeType;
             Path = AudioDataIOFactory.IN_MEMORY;
-            if (null == p) parameters = new Params();
+            if (null == p) parameters = new ReadWriteOptions();
             else parameters = p;
             Update();
         }
@@ -82,7 +82,7 @@ namespace ATL
         /// <summary>
         /// Parameters governing ATL's behaviour
         /// </summary>
-        private Params parameters;
+        private ReadWriteOptions parameters;
 
 
         private AudioFileIO fileIO;
@@ -765,7 +765,7 @@ namespace ATL
         /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public bool SaveTo(string target, Action<float> writeProgress = null, Params p = null)
+        public bool SaveTo(string target, Action<float> writeProgress = null, ReadWriteOptions p = null)
         {
             if (null == target || target == Path) return false;
 
@@ -809,7 +809,7 @@ namespace ATL
         /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public bool SaveTo(Stream target, Action<float> writeProgress = null, Params p = null)
+        public bool SaveTo(Stream target, Action<float> writeProgress = null, ReadWriteOptions p = null)
         {
             if (null == target || target == stream) return false;
 
@@ -854,7 +854,7 @@ namespace ATL
         /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public async Task<bool> SaveToAsync(string target, Action<float> writeProgress = null, Params p = null)
+        public async Task<bool> SaveToAsync(string target, Action<float> writeProgress = null, ReadWriteOptions p = null)
         {
             if (null == target || target == Path) return false;
 
@@ -899,7 +899,7 @@ namespace ATL
         /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public async Task<bool> SaveToAsync(Stream target, Action<float> writeProgress = null, Params p = null)
+        public async Task<bool> SaveToAsync(Stream target, Action<float> writeProgress = null, ReadWriteOptions p = null)
         {
             if (null == target || target == stream) return false;
 
@@ -939,7 +939,7 @@ namespace ATL
         /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public bool Save(Action<float> writeProgress = null, Params p = null)
+        public bool Save(Action<float> writeProgress = null, ReadWriteOptions p = null)
         {
             if (p != null) parameters = p;
 
@@ -961,7 +961,7 @@ namespace ATL
         /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public bool Save(MetaDataIOFactory.TagType tagType, Action<float> writeProgress = null, Params p = null)
+        public bool Save(MetaDataIOFactory.TagType tagType, Action<float> writeProgress = null, ReadWriteOptions p = null)
         {
             if (p != null) parameters = p;
 
@@ -980,7 +980,7 @@ namespace ATL
         /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public async Task<bool> SaveAsync(IProgress<float> writeProgress = null, Params p = null)
+        public async Task<bool> SaveAsync(IProgress<float> writeProgress = null, ReadWriteOptions p = null)
         {
             if (p != null) parameters = p;
 
@@ -1002,7 +1002,7 @@ namespace ATL
         /// <param name="p">Parameters governing read/write behaviour</param>
         /// <returns>True if save succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public async Task<bool> SaveAsync(MetaDataIOFactory.TagType tagType, IProgress<float> writeProgress = null, Params p = null)
+        public async Task<bool> SaveAsync(MetaDataIOFactory.TagType tagType, IProgress<float> writeProgress = null, ReadWriteOptions p = null)
         {
             if (p != null) parameters = p;
 
@@ -1023,7 +1023,7 @@ namespace ATL
         /// <see cref="MetaDataIOFactory"/>
         /// <returns>True if removal succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public bool Remove(MetaDataIOFactory.TagType tagType = MetaDataIOFactory.TagType.ANY, Action<float> writeProgress = null, Params p = null)
+        public bool Remove(MetaDataIOFactory.TagType tagType = MetaDataIOFactory.TagType.ANY, Action<float> writeProgress = null, ReadWriteOptions p = null)
         {
             if (p != null) parameters = p;
 
@@ -1044,7 +1044,7 @@ namespace ATL
         /// <see cref="MetaDataIOFactory"/>
         /// <returns>True if removal succeeds; false if it fails
         /// NB : Failure reason is saved to the ATL log</returns>
-        public async Task<bool> RemoveAsync(MetaDataIOFactory.TagType tagType = MetaDataIOFactory.TagType.ANY, IProgress<float> writeProgress = null, Params p = null)
+        public async Task<bool> RemoveAsync(MetaDataIOFactory.TagType tagType = MetaDataIOFactory.TagType.ANY, IProgress<float> writeProgress = null, ReadWriteOptions p = null)
         {
             if (p != null) parameters = p;
 

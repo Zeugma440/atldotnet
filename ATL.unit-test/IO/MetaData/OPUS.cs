@@ -36,7 +36,7 @@ namespace ATL.test.IO.MetaData
             string location = TestUtils.GetResourceLocationRoot() + "OPUS/malformedOggPage.opus";
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
-            Assert.IsTrue(theFile.ReadFromFile(new Params(), true));
+            Assert.IsTrue(theFile.ReadFromFile(new ReadWriteOptions(), true));
 
             IMetaDataIO meta = theFile.getMeta(tagType);
             Assert.IsNotNull(meta);

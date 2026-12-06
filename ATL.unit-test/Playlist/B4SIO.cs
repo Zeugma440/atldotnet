@@ -20,7 +20,7 @@ namespace ATL.test.IO.Playlist
             IPlaylistIO pls = PlaylistIOFactory.GetInstance().GetPlaylistIO(testFileLocation);
 
             // Test Path writing + absolute formatting
-            Params parameters = new Params() { PlaylistWriteAbsolutePath = true };
+            ReadWriteOptions parameters = new ReadWriteOptions() { PlaylistWriteAbsolutePath = true };
             pls.FilePaths = pathsToWrite;
             pls.Save(parameters);
 

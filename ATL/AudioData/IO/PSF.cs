@@ -403,7 +403,7 @@ namespace ATL.AudioData.IO
             return write(tag, w, writeParams.Params);
         }
 
-        private int write(TagData tag, BinaryWriter w, Params parameters)
+        private int write(TagData tag, BinaryWriter w, ReadWriteOptions parameters)
         {
             int result = 0;
             // Keep these in memory to prevent setting them twice using AdditionalFields

@@ -145,7 +145,7 @@ namespace ATL.test.IO.MetaData
             insertCustomFieldWithoutDataBeforeCover(testFileLocation);
 
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             Assert.IsNotNull(theFile.NativeTag);
@@ -163,7 +163,7 @@ namespace ATL.test.IO.MetaData
 
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP4/ilst_before_hdlr.mp4");
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
@@ -196,7 +196,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Add a new supported field and a new supported picture
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             TagHolder theTag = new TagHolder();
@@ -306,7 +306,7 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed tag-free
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
@@ -431,7 +431,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile(emptyFile);
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
 
             // Add a field outside Microsoft standards
@@ -470,7 +470,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check if the two fields are indeed accessible
-            Params parameters = new Params() { ReadAllMetaFrames = false, MP4_createQuicktimeChapters = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false, MP4_createQuicktimeChapters = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -577,7 +577,7 @@ namespace ATL.test.IO.MetaData
             String testFileLocation = TestUtils.CopyAsTempTestFile("MP4/empty.m4a");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params() { MP4_createQuicktimeChapters = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { MP4_createQuicktimeChapters = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
@@ -646,7 +646,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check if the two fields are indeed accessible
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -681,7 +681,7 @@ namespace ATL.test.IO.MetaData
                 convertChapterOffsetsToCo64(testFileLocation);
 
                 AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
-                Params parameters = new Params() { ReadAllMetaFrames = false };
+                ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
                 Assert.IsTrue(theFile.ReadFromFile(parameters, true));
                 var actual = new Track(testFileLocation);
                 Assert.AreEqual(original.Title, actual.Title);
@@ -711,7 +711,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // 1- Read / Check if both fields are indeed accessible
-            Params parameters = new Params() { ReadAllMetaFrames = false, MP4_createNeroChapters = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false, MP4_createNeroChapters = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -909,7 +909,7 @@ namespace ATL.test.IO.MetaData
             String testFileLocation = TestUtils.CopyAsTempTestFile("MP4/empty.m4a");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params() { MP4_createNeroChapters = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { MP4_createNeroChapters = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
@@ -980,7 +980,7 @@ namespace ATL.test.IO.MetaData
             String testFileLocation = TestUtils.CopyAsTempTestFile("MP4/empty.m4a");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params() { MP4_createNeroChapters = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { MP4_createNeroChapters = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
@@ -1056,7 +1056,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP4/empty.m4a");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
@@ -1117,7 +1117,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP4/empty.m4a");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.getMeta(tagType));
@@ -1281,7 +1281,7 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP4/chapters_260qt255nero.m4a");
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
-            Params parameters = new Params()
+            ReadWriteOptions parameters = new ReadWriteOptions()
             {
                 MP4_capNeroChapters = true,
                 MP4_readChaptersFormat = 0,
@@ -1332,7 +1332,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -1383,7 +1383,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -1413,7 +1413,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -1495,7 +1495,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -1535,7 +1535,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -1572,7 +1572,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsFalse(theFile.NativeTag.Exists);
@@ -1612,7 +1612,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -1657,7 +1657,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -1701,7 +1701,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read nothing
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsFalse(theFile.NativeTag.Exists);
@@ -1745,7 +1745,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Read
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);

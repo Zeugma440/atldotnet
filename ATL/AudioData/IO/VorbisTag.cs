@@ -501,7 +501,7 @@ namespace ATL.AudioData.IO
             return write(s, tag, writeParams.Params);
         }
 
-        private int write(Stream w, TagData tag, Params parameters)
+        private int write(Stream w, TagData tag, ReadWriteOptions parameters)
         {
             long initialWriteOffset = w.Position;
 
@@ -538,7 +538,7 @@ namespace ATL.AudioData.IO
             return (int)counter;
         }
 
-        private uint writeFrames(Stream w, TagData tag, Params parameters)
+        private uint writeFrames(Stream w, TagData tag, ReadWriteOptions parameters)
         {
             uint nbFrames = 0;
 

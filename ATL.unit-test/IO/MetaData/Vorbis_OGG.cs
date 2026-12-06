@@ -187,7 +187,7 @@ namespace ATL.test.IO.MetaData
                 testData.PublishingDate = DateTime.MinValue;
                 testData.EmbeddedPictures = new List<PictureInfo>();
                 testData.CatalogNumber = "";
-                tagIO_RW_VorbisOGG_Existing(location, 0, new Params());
+                tagIO_RW_VorbisOGG_Existing(location, 0, new ReadWriteOptions());
             }
             finally
             {
@@ -260,7 +260,7 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed metadata-free
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
@@ -352,7 +352,7 @@ namespace ATL.test.IO.MetaData
         [TestMethod]
         public void TagIO_RW_VorbisOGG_Existing_OnePager()
         {
-            Params parameters = new Params()
+            ReadWriteOptions parameters = new ReadWriteOptions()
             {
                 ReadAllMetaFrames = false,
                 AddNewPadding = true,
@@ -365,7 +365,7 @@ namespace ATL.test.IO.MetaData
         [TestMethod]
         public void TagIO_RW_VorbisOGG_Existing_MultiplePager()
         {
-            Params parameters = new Params()
+            ReadWriteOptions parameters = new ReadWriteOptions()
             {
                 ReadAllMetaFrames = false,
                 AddNewPadding = true,
@@ -374,7 +374,7 @@ namespace ATL.test.IO.MetaData
             tagIO_RW_VorbisOGG_Existing("OGG/bigPicture.ogg", 3, parameters);
         }
 
-        private void tagIO_RW_VorbisOGG_Existing(string fileName, int initialNbPictures, Params parameters, bool deleteTempFile = true)
+        private void tagIO_RW_VorbisOGG_Existing(string fileName, int initialNbPictures, ReadWriteOptions parameters, bool deleteTempFile = true)
         {
             new ConsoleLogger();
 
@@ -484,7 +484,7 @@ namespace ATL.test.IO.MetaData
         public void TagIO_RW_VorbisOGG_UpdateKeepTrackDiscZeroes()
         {
             StreamDelegate dlg = checkTrackDiscZeroes;
-            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new Params()
+            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new ReadWriteOptions()
             {
                 AddNewPadding = true,
                 UseLeadingZeroes = false,
@@ -496,7 +496,7 @@ namespace ATL.test.IO.MetaData
         public void TagIO_RW_VorbisOGG_UpdateFormatTrackDiscZeroes()
         {
             StreamDelegate dlg = checkTrackDiscZeroes;
-            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new Params()
+            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new ReadWriteOptions()
             {
                 UseLeadingZeroes = true,
                 OverrideExistingLeadingZeroesFormat = true
@@ -512,7 +512,7 @@ namespace ATL.test.IO.MetaData
 
 
             // Check that it is indeed tag-free
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters));
 
             Assert.IsNotNull(theFile.NativeTag);
@@ -635,7 +635,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(ATL.AudioData.AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check if the two fields are indeed accessible
-            Params parameters = new Params() { ReadAllMetaFrames = false };
+            ReadWriteOptions parameters = new ReadWriteOptions() { ReadAllMetaFrames = false };
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists);
@@ -814,7 +814,7 @@ namespace ATL.test.IO.MetaData
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
 
             // Check that it is indeed tag-free
-            Params parameters = new Params();
+            ReadWriteOptions parameters = new ReadWriteOptions();
             Assert.IsTrue(theFile.ReadFromFile(parameters, true));
             Assert.IsNotNull(theFile.NativeTag);
             Assert.IsTrue(theFile.NativeTag.Exists); // True because of the one VORBIS_VENDOR default metadata

@@ -34,7 +34,7 @@ namespace ATL.test.IO.Playlist
             string testFileLocation = TestUtils.CreateTempTestFile("test.m3u");
             try
             {
-                Params parameters = new Params()
+                ReadWriteOptions parameters = new ReadWriteOptions()
                 {
                     M3U_useExtendedFormat = false,
                     PlaylistWriteAbsolutePath = true
@@ -73,7 +73,7 @@ namespace ATL.test.IO.Playlist
         public void PLIO_W_M3U_Extended()
         {
             string testFileLocation = TestUtils.CreateTempTestFile("test.m3u");
-            Params parameters = new Params()
+            ReadWriteOptions parameters = new ReadWriteOptions()
             {
                 M3U_useExtendedFormat = true,
                 PlaylistWriteAbsolutePath = true

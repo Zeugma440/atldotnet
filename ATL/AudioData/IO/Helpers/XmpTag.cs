@@ -107,7 +107,7 @@ namespace ATL.AudioData.IO
         public static int ToStream(
             Stream w,
             MetaDataHolder meta,
-            Params parameters,
+            ReadWriteOptions parameters,
             IDictionary<string, string> customNamespaces = null,
             bool isLittleEndian = false,
             bool wavEmbed = false)

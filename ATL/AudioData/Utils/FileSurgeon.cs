@@ -102,7 +102,7 @@ namespace ATL.AudioData.IO
 
         private readonly ProgressManager writeProgress;
 
-        public delegate WriteResult WriteDelegate(Stream w, TagData tag, Zone zone, Params parameters);
+        public delegate WriteResult WriteDelegate(Stream w, TagData tag, Zone zone, ReadWriteOptions parameters);
 
 
         public class WriteResult
@@ -137,7 +137,7 @@ namespace ATL.AudioData.IO
             WriteDelegate write,
             ICollection<Zone> zones,
             TagData dataToWrite,
-            Params parameters,
+            ReadWriteOptions parameters,
             bool tagExists)
         {
             ZoneManagement mode;
@@ -168,7 +168,7 @@ namespace ATL.AudioData.IO
             WriteDelegate write,
             ICollection<Zone> zones,
             TagData dataToWrite,
-            Params parameters,
+            ReadWriteOptions parameters,
             bool tagExists,
             bool useBuffer)
         {
