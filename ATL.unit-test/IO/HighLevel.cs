@@ -1670,6 +1670,34 @@ namespace ATL.test.IO
         }
 
         [TestMethod]
+        public void TagIO_R_PictureOnDemand()
+        {
+            ArrayLogger log = new ArrayLogger();
+
+            string location = TestUtils.GetResourceLocationRoot() + "MKA/mka.mka"; // MKA's generate a log when reading audio properties
+
+            ReadWriteOptions parameters = new ReadWriteOptions()
+            {
+                LoadPicturesOnDemand = true
+            };
+            Track t = new Track(location, parameters);
+            var pics = t.EmbeddedPictures;
+
+            IList<LogItem> logItems = log.GetAllItems(LV_INFO);
+            Assert.AreEqual(2, logItems.Count); // 2 passes
+
+            log.ClearAll();
+            parameters.LoadPicturesOnDemand = false;
+            t = new Track(location, parameters);
+            pics = t.EmbeddedPictures;
+
+            logItems = log.GetAllItems(LV_INFO);
+            Assert.AreEqual(1, logItems.Count); // 1 pass
+        }
+
+
+
+        [TestMethod]
         public void VersionExists()
         {
             Assert.IsTrue(ATL.Version.getVersion().Length > 0);

@@ -491,8 +491,14 @@ namespace ATL
 
             mimeType = fileIO.AudioFormat.MimeList.FirstOrDefault();
 
-            if (onlyReadEmbeddedPictures)
+            if (onlyReadEmbeddedPictures || !parameters.LoadPicturesOnDemand)
             {
+                if (!onlyReadEmbeddedPictures)
+                {
+                    currentEmbeddedPictures = new List<PictureInfo>();
+                    initialEmbeddedPictures.Clear();
+                }
+
                 foreach (PictureInfo picInfo in metadata.EmbeddedPictures)
                 {
                     picInfo.ComputePicHash();
@@ -503,15 +509,17 @@ namespace ATL
                 }
                 // Don't overwrite all the other fields with their initial value 
                 // otherwise any value set by the user before calling EmbeddedPictures would be lost
-                return;
+                if (onlyReadEmbeddedPictures && parameters.LoadPicturesOnDemand) return;
             }
-
-            if (currentEmbeddedPictures != null)
+            else
             {
-                currentEmbeddedPictures.Clear();
-                currentEmbeddedPictures = null;
+                if (currentEmbeddedPictures != null)
+                {
+                    currentEmbeddedPictures.Clear();
+                    currentEmbeddedPictures = null;
+                }
+                initialEmbeddedPictures.Clear();
             }
-            initialEmbeddedPictures.Clear();
 
             Title = processString(metadata.Title);
             if (parameters.UseFileNameWhenNoTitle && string.IsNullOrEmpty(Title) && Path != AudioDataIOFactory.IN_MEMORY)
@@ -1116,7 +1124,7 @@ namespace ATL
             t.AdditionalFields.Clear();
             if (AdditionalFields == null) return;
 
-            foreach (var af in AdditionalFields) 
+            foreach (var af in AdditionalFields)
                 t.AdditionalFields[af.Key] = af.Value;
         }
 

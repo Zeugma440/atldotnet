@@ -2,13 +2,18 @@
 using System;
 using System.Text;
 
+#pragma warning disable S1104
 namespace ATL
 {
     /// <summary>
-    /// Parameters for reading/writing behaviour
+    /// Parameters governing read/write behaviour
     /// </summary>
     public sealed class ReadWriteOptions
     {
+        /*
+         * ========= DEFAULTS
+         */
+
         /// <summary>
         /// Default display value separator
         /// </summary>
@@ -19,6 +24,10 @@ namespace ATL
         /// </summary>
         public static readonly short DefaultPaddingSize = 2048;
 
+
+        /*
+         * ========= GLOBAL (CROSS-FORMATS) OPTIONS
+         */
 
         /// <summary>
         /// Add padding to files that don't have it
@@ -45,12 +54,11 @@ namespace ATL
         public bool ReadAllMetaFrames = true;
 
         /// <summary>
-        /// Determines the way ATL writes file paths in playlists
-        /// If true, use absolute file paths
-        /// If false, use relative file paths when track files are under the same folder as the playlist file
-        /// Default : false
+        /// Determine if embedded pictures are immediately loaded when loading a Track (false),
+        /// or if they are loaded on demand when calling EmbeddedPictures (true) which triggers a 2nd file read
+        /// Default : true
         /// </summary>
-        public bool PlaylistWriteAbsolutePath = false;
+        public bool LoadPicturesOnDemand = true;
 
         /// <summary>
         /// Text encoding to use to handle text data where official specs don't set any standard
@@ -81,6 +89,7 @@ namespace ATL
         /// </summary>
         public bool AutoFormatAdditionalDates = true;
 
+
         //
         // Behaviour related to leading zeroes when formatting Disc and Track fields (ID3v2, Vorbis, APE)
         //
@@ -100,7 +109,7 @@ namespace ATL
 
 
         /*
-         * ========= FORMAT-SPECIFIC SETTINGS
+         * ========= FORMAT-SPECIFIC OPTIONS
          */
 
         /// <summary>
@@ -229,5 +238,19 @@ namespace ATL
         ///   Item2 : namespace (e.g. "http://www.w3.org/XML/1998/namespace")
         /// </summary>
         public Tuple<string, string>[] XML_CustomNamespaces = { };
+
+
+        /*
+         * ========= PLAYLIST OPTIONS
+         */
+
+        /// <summary>
+        /// Determines the way ATL writes file paths in playlists
+        /// If true, use absolute file paths
+        /// If false, use relative file paths when track files are under the same folder as the playlist file
+        /// Default : false
+        /// </summary>
+        public bool PlaylistWriteAbsolutePath = false;
     }
 }
+#pragma warning restore S1104

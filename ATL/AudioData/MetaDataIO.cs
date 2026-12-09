@@ -108,13 +108,13 @@ namespace ATL.AudioData.IO
             /// Create a new ReadTagParams
             /// </summary>
             /// <param name="parameters">Parameters governing read/write behaviour</param>
-            /// <param name="readPictures">true if pictures have to be read</param>
+            /// <param name="forceReadPictures">true if pictures have to be read</param>
             /// <param name="forceReadAllMetaFrames">true if all meta frames have to be read regardless of the value of parameters.ReadAllMetaFrames</param>
-            public ReadTagParams(ReadWriteOptions parameters, bool readPictures = false, bool? forceReadAllMetaFrames = null)
+            public ReadTagParams(ReadWriteOptions parameters, bool forceReadPictures = false, bool? forceReadAllMetaFrames = null)
             {
                 Params = parameters;
                 ReadAllMetaFrames = forceReadAllMetaFrames ?? parameters.ReadAllMetaFrames;
-                ReadPictures = readPictures;
+                ReadPictures = forceReadPictures || !parameters.LoadPicturesOnDemand;
                 ReadTag = true;
                 PrepareForWriting = false;
                 ExtraID3v2PaddingDetection = true;

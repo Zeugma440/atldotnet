@@ -1,5 +1,4 @@
 ﻿using ATL.Logging;
-using System.Collections.Generic;
 using static ATL.Logging.Log;
 
 namespace ATL.test
@@ -24,6 +23,11 @@ namespace ATL.test
         public IList<LogItem> GetAllItems(int levelMask)
         {
             return theLog.GetAllItems(levelMask);
+        }
+
+        public void ClearAll()
+        {
+            theLog.ClearAll();
         }
     }
 }
