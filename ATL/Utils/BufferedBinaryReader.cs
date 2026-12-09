@@ -117,17 +117,14 @@ namespace ATL
         /// Mandatory override to Stream.Seek
         public override long Seek(long offset, SeekOrigin origin)
         {
-            long delta = 0; // Distance between absolute cursor position and specified position in bytes
-
-            if (origin.Equals(SeekOrigin.Current)) delta = offset;
-            else if (origin.Equals(SeekOrigin.Begin))
+            // Distance between absolute cursor position and specified position in bytes
+            long delta = origin switch
             {
-                delta = offset - Position;
-            }
-            else if (origin.Equals(SeekOrigin.End))
-            {
-                delta = streamSize + offset - Position;
-            }
+                SeekOrigin.Current => offset,
+                SeekOrigin.Begin => offset - Position,
+                SeekOrigin.End => streamSize + offset - Position,
+                _ => 0
+            };
 
             switch (delta)
             {
