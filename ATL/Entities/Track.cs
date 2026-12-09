@@ -322,8 +322,8 @@ namespace ATL
         {
             get
             {
-                var result = Utils.ParseFirstIntegerPart(TrackNumberStr);
-                if (-1 != result) return result;
+                var result = TrackUtils.ExtractTrackNumber(TrackNumberStr);
+                if (0 != result) return result;
                 if (Settings.NullAbsentValues) return null;
                 return 0;
             }

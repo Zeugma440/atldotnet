@@ -1168,7 +1168,7 @@ namespace ATL.test.IO.MetaData
         [TestMethod]
         public void TagIO_R_ID3v2_HugeTrackAlbumNum()
         {
-            String location = TestUtils.GetResourceLocationRoot() + "MP3/hugeAlbumTrackNumber.mp3";
+            string location = TestUtils.GetResourceLocationRoot() + "MP3/hugeAlbumTrackNumber.mp3";
             AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(location));
 
             Assert.IsTrue(theFile.ReadFromFile(new ReadWriteOptions()));
@@ -1176,9 +1176,15 @@ namespace ATL.test.IO.MetaData
             Assert.IsNotNull(theFile.ID3v2);
             Assert.IsTrue(theFile.ID3v2.Exists);
 
-            // Supported fields
-            Assert.AreEqual(0, theFile.ID3v2.DiscNumber);
+            Assert.AreEqual(0, theFile.ID3v2.DiscNumber); // Out of bounds
             Assert.AreEqual("90000A", theFile.ID3v2.TrackNumber);
+
+            location = TestUtils.GetResourceLocationRoot() + "MP3/hugeAlbumTrackNumber2.mp3";
+            Track t = new Track(location);
+
+            Assert.AreEqual(0, t.DiscNumber); // Out of bounds
+            Assert.AreEqual(0, t.TrackNumber); // Out of bounds
+            Assert.AreEqual("0912458947909354089479", t.TrackNumberStr);
         }
 
         [TestMethod]
