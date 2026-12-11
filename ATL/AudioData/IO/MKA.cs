@@ -474,7 +474,7 @@ namespace ATL.AudioData.IO
                         // TODO find a way to optimize memory by clamping the raw stream to the block's limits
                         reader.seek(AudioDataOffset);
                         using var memStream = new MemoryStream((int)blockAudioSize);
-                        StreamUtils.CopyStream(reader.BaseStream, memStream, blockAudioSize);
+                        StreamUtils.CopyStream(reader.BaseStream, memStream, (int)blockAudioSize);
                         memStream.Seek(0, SeekOrigin.Begin);
 
                         IAudioDataIO audioData = AudioDataIOFactory.GetInstance().GetFromStream(memStream);

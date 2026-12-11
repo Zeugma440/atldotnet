@@ -87,8 +87,9 @@ namespace ATL.AudioData
             int nbSkipEnd = StreamUtils.SkipValuesEnd(source, new[] { 10, 13, 32, 0, 0xFF }); // Ignore ending CR, LF, whitespace, null, 0xFF
             source.Seek(initialOffset + nbSkipBegin, SeekOrigin.Begin);
 
-            using MemoryStream mem = new MemoryStream((int)chunkSize - nbSkipBegin - nbSkipEnd);
-            StreamUtils.CopyStream(source, mem, chunkSize - nbSkipBegin - nbSkipEnd); // Isolate XML structure in a clean memory chunk
+            int memStreamSize = (int)chunkSize - nbSkipBegin - nbSkipEnd;
+            using MemoryStream mem = new MemoryStream(memStreamSize);
+            StreamUtils.CopyStream(source, mem, memStreamSize); // Isolate XML structure in a clean memory chunk
             mem.Seek(0, SeekOrigin.Begin);
 
             try
