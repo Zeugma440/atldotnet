@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers;
 using System.Buffers.Binary;
 using System.IO;
 using System.Linq;
@@ -531,21 +532,33 @@ namespace ATL
         /// <returns>Absolute offset of the end of the padding zone within the given Stream</returns>
         public static long TraversePadding(Stream source)
         {
-            byte[] data = new byte[Settings.FileBufferSize];
+            int bufferSize = Settings.FileBufferSize;
+            if (source.CanSeek)
+            {
+                long remaining = source.Length - source.Position;
+                if (remaining > 0) bufferSize = (int)Math.Min(bufferSize, remaining);
+            }
+
+            byte[] data = ArrayPool<byte>.Shared.Rent(bufferSize);
             long initialPos = source.Position;
             int readTotal = 0;
             int lastValue = -1;
-
-            int read = source.Read(data, 0, Settings.FileBufferSize);
-            while (read > 0)
+            try
             {
-                for (int i = 0; i < read; i++)
+                int read = source.Read(data, 0, bufferSize);
+                while (read > 0)
                 {
-                    if (-1 == lastValue) lastValue = data[i];
-                    if (data[i] != lastValue) return initialPos + readTotal + i;
+                    for (int i = 0; i < read; i++)
+                    {
+                        if (-1 == lastValue) lastValue = data[i];
+                        if (data[i] != lastValue) return initialPos + readTotal + i;
+                    }
+                    readTotal += read;
+                    read = source.Read(data, 0, bufferSize);
                 }
-                readTotal += read;
-                read = source.Read(data, 0, Settings.FileBufferSize);
+            } finally
+            {
+                ArrayPool<byte>.Shared.Return(data);
             }
 
             return initialPos + readTotal;
@@ -605,29 +618,42 @@ namespace ATL
         /// <param name="to">Stream to copy to</param>
         /// <param name="length">Number of bytes to copy (optional; default = 0 = all bytes until the end of the 'from' stream)</param>
         [Zomp.SyncMethodGenerator.CreateSyncVersion]
-        public static async Task CopyStreamAsync(Stream from, Stream to, long length = 0)
+        public static async Task CopyStreamAsync(Stream from, Stream to, int length = 0)
         {
-            byte[] data = new byte[Settings.FileBufferSize];
-            int totalBytesRead = 0;
-
-            while (true)
+            int bufferSize = Settings.FileBufferSize;
+            if (length > 0 && length < bufferSize) bufferSize = length;
+            if (from.CanSeek)
             {
-                int bytesToRead;
-                if (length > 0)
+                long remaining = from.Length - from.Position;
+                if (remaining > 0) bufferSize = (int)Math.Min(bufferSize, remaining);
+            }
+            
+            byte[] data = ArrayPool<byte>.Shared.Rent(bufferSize);
+            int totalBytesRead = 0;
+            try
+            {
+                while (true)
                 {
-                    bytesToRead = totalBytesRead + Settings.FileBufferSize < length ? Settings.FileBufferSize : toInt(length - totalBytesRead);
+                    int bytesToRead;
+                    if (length > 0)
+                    {
+                        bytesToRead = totalBytesRead + bufferSize < length ? bufferSize : toInt(length - totalBytesRead);
+                    }
+                    else // Read everything we can
+                    {
+                        bytesToRead = bufferSize;
+                    }
+                    int bytesRead = await from.ReadAsync(data, 0, bytesToRead);
+                    if (bytesRead == 0)
+                    {
+                        break;
+                    }
+                    await to.WriteAsync(data, 0, bytesRead);
+                    totalBytesRead += bytesRead;
                 }
-                else // Read everything we can
-                {
-                    bytesToRead = Settings.FileBufferSize;
-                }
-                int bytesRead = await from.ReadAsync(data, 0, bytesToRead);
-                if (bytesRead == 0)
-                {
-                    break;
-                }
-                await to.WriteAsync(data, 0, bytesRead);
-                totalBytesRead += bytesRead;
+            } finally
+            {
+                ArrayPool<byte>.Shared.Return(data);
             }
         }
 
