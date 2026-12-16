@@ -34,6 +34,9 @@ namespace ATL.AudioData.IO
         private const byte FLAG_LAST_METADATA_BLOCK = 0x80;
 
 
+        // Native is for VorbisTag
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V2 };
+
         private FlacHeader header;
 
         private AudioDataManager.SizeInfo sizeInfo;
@@ -97,9 +100,8 @@ namespace ATL.AudioData.IO
         public long AudioDataSize { get; set; }
 
         public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            // Native is for VorbisTag
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V2 };
+        {            
+            return SUPPORTED_METAS;
         }
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => true;

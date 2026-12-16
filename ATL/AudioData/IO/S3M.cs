@@ -35,6 +35,8 @@ namespace ATL.AudioData.IO
 
         private const byte EFFECT_EXTENDED_LOOP = 0xB;
 
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
+
 
         // Standard fields
         private IList<byte> FChannelTable;
@@ -74,10 +76,7 @@ namespace ATL.AudioData.IO
 
         public ChannelsArrangement ChannelsArrangement => STEREO;
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
-        }
+        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
         public long AudioDataOffset { get; set; }
         public long AudioDataSize { get; set; }
 

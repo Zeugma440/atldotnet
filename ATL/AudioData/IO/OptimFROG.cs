@@ -56,6 +56,8 @@ namespace ATL.AudioData.IO
             }
         }
 
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.ID3V1 };
+
 
         private readonly TOfrHeader header = new TOfrHeader();
 
@@ -134,30 +136,14 @@ namespace ATL.AudioData.IO
             return 0;
         }
 
-        private int getSampleRate()
-        {
-            return header.SampleRate;
-        }
-
-        private double getBitrate()
-        {
-            return (sizeInfo.FileSize - header.Size - sizeInfo.TotalTagSize) * 8 / Duration;
-        }
-
-        private sbyte getBits()
-        {
-            return OFR_BITS[header.SampleType];
-        }
-
-        public static bool IsValidHeader(ReadOnlySpan<byte> data)
-        {
-            return data.StartsWith(OFR_SIGNATURE);
-        }
-
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.ID3V1 };
-        }
+        private int getSampleRate() => header.SampleRate;
+        private double getBitrate() => (sizeInfo.FileSize - header.Size - sizeInfo.TotalTagSize) * 8 / Duration;
+        private sbyte getBits() => OFR_BITS[header.SampleType];
+        
+        /// <inheritdoc/>
+        public static bool IsValidHeader(ReadOnlySpan<byte> data) => data.StartsWith(OFR_SIGNATURE);
+        /// <inheritdoc/>
+        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
 

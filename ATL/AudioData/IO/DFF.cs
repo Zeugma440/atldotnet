@@ -29,6 +29,9 @@ namespace ATL.AudioData.IO
         private const string LFE_ID = "LFE ";
 
 
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2 };
+
+
         // Private declarations
         private ChannelsArrangement channelsArrangement;
         private uint bits;
@@ -62,7 +65,7 @@ namespace ATL.AudioData.IO
         public ChannelsArrangement ChannelsArrangement => channelsArrangement;
         public List<MetaDataIOFactory.TagType> GetSupportedMetas()
         {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2 };
+            return SUPPORTED_METAS;
         }
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;

@@ -87,6 +87,8 @@ namespace ATL.AudioData.IO
             { "9CHN", new ModFormat("TakeTracker", "9CHN", 31, 9)}
         };
 
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
+
         // Standard fields
         private IList<Sample> FSamples;
         private IList<IList<IList<int>>> FPatterns;
@@ -135,7 +137,7 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         public List<MetaDataIOFactory.TagType> GetSupportedMetas()
         {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
+            return SUPPORTED_METAS;
         }
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;

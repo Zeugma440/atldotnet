@@ -38,6 +38,8 @@ namespace ATL.AudioData.IO
         private static readonly byte[] FILE_HEADER = Utils.Latin1Encoding.GetBytes("MAC ");
         // ReSharper restore UnusedMember.Global
 
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.ID3V1 };
+
 
         readonly ApeHeader header = new ApeHeader();             // common header
 
@@ -139,7 +141,7 @@ namespace ATL.AudioData.IO
 
         public List<MetaDataIOFactory.TagType> GetSupportedMetas()
         {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.ID3V1 };
+            return SUPPORTED_METAS;
         }
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;

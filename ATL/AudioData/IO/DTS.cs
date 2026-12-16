@@ -18,6 +18,9 @@ namespace ATL.AudioData.IO
                                                  1024, 1152, 1280, 1344, 1408, 1411, 1472,
                                                  1536, 1920, 2048, 3072, 3840, 0, -1, 1 };
 
+        // No supported metas
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType>();
+
         // Private declarations
         private uint bits;
         private uint sampleRate;
@@ -40,7 +43,7 @@ namespace ATL.AudioData.IO
 
         public List<MetaDataIOFactory.TagType> GetSupportedMetas()
         {
-            return new List<MetaDataIOFactory.TagType>(); // No supported metas
+            return SUPPORTED_METAS;
         }
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;

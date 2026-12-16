@@ -74,6 +74,10 @@ namespace ATL.AudioData.IO
         // Speex identification packet (frame) ID
         private static readonly byte[] SPEEX_HEADER_ID = Utils.Latin1Encoding.GetBytes("Speex   ");
 
+        
+        // According to id3.org (FAQ), ID3 is not compatible with OGG. Hence ATL does not allow ID3 tags to be written on OGG files; native is for VorbisTag
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
+
 
         private readonly AudioFormat audioFormat;
 
@@ -482,11 +486,7 @@ namespace ATL.AudioData.IO
         public int CodecFamily => contents == Contents.FLAC ? AudioDataIOFactory.CF_LOSSLESS : AudioDataIOFactory.CF_LOSSY;
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            // According to id3.org (FAQ), ID3 is not compatible with OGG. Hence ATL does not allow ID3 tags to be written on OGG files; native is for VorbisTag
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
-        }
+        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => true;
 

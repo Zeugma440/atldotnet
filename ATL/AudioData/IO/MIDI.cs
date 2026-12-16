@@ -285,6 +285,9 @@ namespace ATL.AudioData.IO
         private StringBuilder comment;
 
         private SizeInfo sizeInfo;
+        
+        // Only for comments
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
 
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
@@ -313,10 +316,7 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         public ChannelsArrangement ChannelsArrangement => STEREO;
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE }; // Only for comments
-        }
+        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         /// <inheritdoc/>

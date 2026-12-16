@@ -17,6 +17,8 @@ namespace ATL.AudioData.IO
     {
         private static readonly byte[] TTA_SIGNATURE = Utils.Latin1Encoding.GetBytes("TTA1");
 
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1 };
+
         // Private declarations
         private uint bitsPerSample;
         private uint sampleRate;
@@ -27,29 +29,33 @@ namespace ATL.AudioData.IO
         public uint Samples => samplesSize;
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
-
+        
+        /// <inheritdoc/>
         public int SampleRate => (int)sampleRate;
+        /// <inheritdoc/>
         public bool IsVBR => false;
+        /// <inheritdoc/>
         public AudioFormat AudioFormat { get; }
+        /// <inheritdoc/>
         public int CodecFamily => AudioDataIOFactory.CF_LOSSY;
+        /// <inheritdoc/>
         public string FileName { get; }
-
+        /// <inheritdoc/>
         public double BitRate { get; private set; }
-
+        /// <inheritdoc/>
         public int BitDepth => (int)bitsPerSample;
+        /// <inheritdoc/>
         public double Duration { get; private set; }
-
+        /// <inheritdoc/>
         public ChannelsArrangement ChannelsArrangement { get; private set; }
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1 };
-        }
+        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
-
+        /// <inheritdoc/>
         public long AudioDataOffset { get; set; }
+        /// <inheritdoc/>
         public long AudioDataSize { get; set; }
 
 

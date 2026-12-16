@@ -35,6 +35,10 @@ namespace ATL.AudioData.IO
 
         private static readonly byte[] CORE_SIGNATURE = new byte[416];
 
+        
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
+
+
         // Standard fields
 
         uint m_loopStart;
@@ -45,28 +49,30 @@ namespace ATL.AudioData.IO
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
 
         // AudioDataIO
+        /// <inheritdoc/>
         public int SampleRate { get; private set; }
-
+        /// <inheritdoc/>
         public bool IsVBR => false;
-
+        /// <inheritdoc/>
         public AudioFormat AudioFormat { get; }
+        /// <inheritdoc/>
         public int CodecFamily => AudioDataIOFactory.CF_SEQ_WAV;
-
+        /// <inheritdoc/>
         public string FileName { get; }
-
+        /// <inheritdoc/>
         public double BitRate { get; private set; }
-
+        /// <inheritdoc/>
         public int BitDepth => -1; // Irrelevant for that format
+        /// <inheritdoc/>
         public double Duration { get; private set; }
-
+        /// <inheritdoc/>
         public ChannelsArrangement ChannelsArrangement => STEREO;
+        /// <inheritdoc/>
         public long AudioDataOffset { get; set; }
+        /// <inheritdoc/>
         public long AudioDataSize { get; set; }
-
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
-        }
+        /// <inheritdoc/>
+        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         /// <inheritdoc/>

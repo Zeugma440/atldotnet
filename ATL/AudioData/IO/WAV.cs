@@ -63,6 +63,9 @@ namespace ATL.AudioData.IO
             CHUNK_SAMPLE, CHUNK_CUE, CHUNK_LIST, CHUNK_DISP, CHUNK_BEXT, CHUNK_IXML, CHUNK_XMP, CHUNK_CART, CHUNK_ID3
         };
 
+        // Native for bext, info and iXML chunks
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.ID3V1 };
+
 
         private ushort formatId;
         private uint sampleRate;
@@ -128,11 +131,7 @@ namespace ATL.AudioData.IO
         public ChannelsArrangement ChannelsArrangement { get; private set; }
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            // Native for bext, info and iXML chunks
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.ID3V1 };
-        }
+        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         /// <inheritdoc/>

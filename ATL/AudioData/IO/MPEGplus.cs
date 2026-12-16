@@ -22,6 +22,8 @@ namespace ATL.AudioData.IO
         private const long STREAM_VERSION_8_ID = 0x4D50434B;  // 'MPCK'
 
 
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1 };
+
         private int frameCount;
 
         private SizeInfo sizeInfo;
@@ -79,13 +81,7 @@ namespace ATL.AudioData.IO
         public int SampleRate { get; private set; }
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return new List<MetaDataIOFactory.TagType>
-            {
-                MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1
-            };
-        }
+        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
 
@@ -218,7 +214,7 @@ namespace ATL.AudioData.IO
             else
                 // Get channel mode for stream version 4-6
                 if (0 == (header.ByteArray[2] % 128)) result = STEREO;
-            else result = JOINT_STEREO;
+                else result = JOINT_STEREO;
 
             return result;
         }

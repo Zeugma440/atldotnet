@@ -287,6 +287,8 @@ namespace ATL.AudioData.IO
             public int BitrateWeight; // Number of samples the average has been calculated against
         }
 
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1 };
+
         private VBRData vbrData = new();
         private FrameHeader FirstFrame = new();
         private readonly AudioFormat audioFormat;
@@ -319,10 +321,7 @@ namespace ATL.AudioData.IO
         public int CodecFamily => AudioDataIOFactory.CF_LOSSY;
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1 };
-        }
+        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
 
