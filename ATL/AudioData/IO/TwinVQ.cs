@@ -20,6 +20,8 @@ namespace ATL.AudioData.IO
         // Twin VQ header ID
         private static readonly byte[] TWIN_ID = Utils.Latin1Encoding.GetBytes("TWIN");
 
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V1 };
+
         // Mapping between TwinVQ frame codes and ATL frame codes
         private static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>
         {
@@ -83,34 +85,34 @@ namespace ATL.AudioData.IO
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
 
         // IAudioDataIO
+        /// <inheritdoc/>
         public int SampleRate { get; private set; }
-
+        /// <inheritdoc/>
         public bool IsVBR => false;
-
+        /// <inheritdoc/>
         public AudioFormat AudioFormat { get; }
-
+        /// <inheritdoc/>
         public int CodecFamily => AudioDataIOFactory.CF_LOSSY;
-
+        /// <inheritdoc/>
         public string FileName { get; }
-
+        /// <inheritdoc/>
         public double BitRate { get; private set; }
-
+        /// <inheritdoc/>
         public int BitDepth => -1; // Irrelevant for lossy formats
+        /// <inheritdoc/>
         public double Duration { get; private set; }
-
+        /// <inheritdoc/>
         public ChannelsArrangement ChannelsArrangement { get; private set; }
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V1 };
-        }
+        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         /// <inheritdoc/>
         protected override bool supportsAdditionalFields => true;
-
+        /// <inheritdoc/>
         public long AudioDataOffset { get; set; }
+        /// <inheritdoc/>
         public long AudioDataSize { get; set; }
 
 

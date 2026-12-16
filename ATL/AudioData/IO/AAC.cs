@@ -56,6 +56,8 @@ namespace ATL.AudioData.IO
                                                     24000, 22050, 16000, 12000, 11025, 8000,
                                                     7350, 0, 0, 0 };
 
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V1 };
+
         private byte headerTypeID;
         private byte bitrateTypeID;
         private double bitrate;
@@ -91,7 +93,7 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         public List<MetaDataIOFactory.TagType> GetSupportedMetas()
         {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V1 };
+            return SUPPORTED_METAS;
         }
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;

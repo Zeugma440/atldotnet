@@ -33,6 +33,8 @@ namespace ATL.AudioData.IO
         public const byte MP4_BITRATE_TYPE_CBR = 1;                          // CBR
         public const byte MP4_BITRATE_TYPE_VBR = 2;                          // VBR
 
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1 };
+
         // de facto default namespace for custom fields
         private const string DEFAULT_NAMESPACE = "com.apple.iTunes";
 
@@ -204,7 +206,7 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         public List<MetaDataIOFactory.TagType> GetSupportedMetas()
         {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1 };
+            return SUPPORTED_METAS;
         }
 
         /// <inheritdoc/>
@@ -1971,8 +1973,8 @@ namespace ATL.AudioData.IO
             {
                 long paddingSizeToWrite;
                 if (tag.PaddingSize > -1) paddingSizeToWrite = tag.PaddingSize;
-                else paddingSizeToWrite = TrackUtils.ComputePaddingSize(initialPaddingOffset, 
-                    initialPaddingSize, 
+                else paddingSizeToWrite = TrackUtils.ComputePaddingSize(initialPaddingOffset,
+                    initialPaddingSize,
                     structureHelper.GetZone(zone).Offset - structureHelper.getCorrectedOffset(zone),
                     parameters);
 
@@ -3039,7 +3041,7 @@ namespace ATL.AudioData.IO
                     {
                         var dataSize = atomSize - headerSize;
                         if (!TryParseBtrtAtom(source1, dataSize)) return false;
-                    }                
+                    }
                 }
 
                 return true;
@@ -3204,7 +3206,7 @@ namespace ATL.AudioData.IO
         {
             // BufferSizeDB, MaxBitrate, AvgBitrate
             if (dataSize < 12) return false;
-            
+
             Span<byte> span = stackalloc byte[(int)dataSize];
             if (source.Read(span) != dataSize) return false;
 
@@ -3219,8 +3221,8 @@ namespace ATL.AudioData.IO
             return true;
         }
 
-        private static readonly int[] Ac3Channels = {2, 1, 2, 3, 3, 4, 4, 5};
-        
+        private static readonly int[] Ac3Channels = { 2, 1, 2, 3, 3, 4, 4, 5 };
+
         private bool TryParseDac3Atom(Stream source, long dataSize)
         {
             Span<byte> span = stackalloc byte[(int)dataSize];
@@ -3243,8 +3245,8 @@ namespace ATL.AudioData.IO
                 1 => 44100,
                 2 => 32000,
                 _ => 0
-            };           
-            
+            };
+
             return true;
         }
 

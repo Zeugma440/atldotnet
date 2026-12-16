@@ -15,6 +15,8 @@ namespace ATL.AudioData.IO
     {
         public static readonly byte[] TAK_ID = Utils.Latin1Encoding.GetBytes("tBaK");
 
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.APE };
+
         // Private declarations
         private uint bits;
         private uint sampleRate;
@@ -36,10 +38,7 @@ namespace ATL.AudioData.IO
         public ChannelsArrangement ChannelsArrangement { get; private set; }
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.APE };
-        }
+        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         public long AudioDataOffset { get; set; }

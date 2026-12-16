@@ -24,7 +24,6 @@ namespace ATL.AudioData.IO
     /// </summary>
 	partial class AA : MetaDataIO, IAudioDataIO
     {
-
         public const int AA_MAGIC_NUMBER = 1469084982;
 
         public const int TOC_HEADER_TERMINATOR = 1;
@@ -39,6 +38,8 @@ namespace ATL.AudioData.IO
         public const string ZONE_TOC = "toc";
         public const string ZONE_TAGS = "2";
         public const string ZONE_IMAGE = "11";
+
+        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
 
 
         // Mapping between MP4 frame codes and ATL frame codes
@@ -142,7 +143,7 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         public List<MetaDataIOFactory.TagType> GetSupportedMetas()
         {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
+            return SUPPORTED_METAS;
         }
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
