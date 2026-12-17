@@ -93,7 +93,7 @@ namespace ATL.AudioData
         /// Indicate which metadata types are supported by the present audio format, ordered by most recommended
         /// </summary>
         /// <returns>Metadata type supported by the present audio format</returns>
-        List<MetaDataIOFactory.TagType> GetSupportedMetas();
+        MetaDataIOFactory.TagType[] GetSupportedMetas();
 
         /// <summary>
         /// True if the native tagging system contains a wide array of fields

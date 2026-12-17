@@ -50,7 +50,7 @@ namespace ATL.AudioData.IO
 #pragma warning restore IDE0051 // Remove unused private members
 #pragma warning restore S1144 // Unused private types or members should be removed
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.NATIVE };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.NATIVE];
 
 
         // AIFx timestamp are defined as "the number of seconds since January 1, 1904"
@@ -91,36 +91,39 @@ namespace ATL.AudioData.IO
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
 
         // IAudioDataIO
+        /// <inheritdoc/>
         public bool IsVBR => false;
 
+        /// <inheritdoc/>
         public AudioFormat AudioFormat
         {
             get;
         }
+        /// <inheritdoc/>
         public int CodecFamily => compression.Equals(COMPRESSION_NONE) || compression.Equals(COMPRESSION_NONE_LE) ? AudioDataIOFactory.CF_LOSSLESS : AudioDataIOFactory.CF_LOSSY;
 
+        /// <inheritdoc/>
         public string FileName { get; }
-
+        /// <inheritdoc/>
         public int SampleRate { get; private set; }
-
+        /// <inheritdoc/>
         public double BitRate { get; private set; }
-
+        /// <inheritdoc/>
         public int BitDepth => bits > 0 ? bits : -1;
-
+        /// <inheritdoc/>
         public double Duration { get; private set; }
-
+        /// <inheritdoc/>
         public ChannelsArrangement ChannelsArrangement { get; private set; }
 
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return SUPPORTED_METAS;
-        }
+        /// <inheritdoc/>
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         /// <inheritdoc/>
         protected override bool supportsAdditionalFields => true;
-
+        /// <inheritdoc/>
         public long AudioDataOffset { get; set; }
+        /// <inheritdoc/>
         public long AudioDataSize { get; set; }
 
 

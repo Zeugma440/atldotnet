@@ -69,7 +69,7 @@ namespace ATL.AudioData.IO
             "fileext"
         };
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
@@ -97,7 +97,7 @@ namespace ATL.AudioData.IO
 
         public ChannelsArrangement ChannelsArrangement => STEREO;
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         /// <inheritdoc/>

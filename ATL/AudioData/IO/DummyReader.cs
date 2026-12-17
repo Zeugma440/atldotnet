@@ -50,9 +50,9 @@ namespace ATL.AudioData.IO
         public ChannelsArrangements.ChannelsArrangement ChannelsArrangement => ChannelsArrangements.UNKNOWN;
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
+        public MetaDataIOFactory.TagType[] GetSupportedMetas()
         {
-            return new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1 };
+            return [MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1];
         }
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;

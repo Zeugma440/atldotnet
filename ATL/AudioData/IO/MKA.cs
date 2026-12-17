@@ -201,7 +201,7 @@ namespace ATL.AudioData.IO
         private const string ZONE_CHAPTERS = "chapters";
 
         
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
 
         // == Private declarations
@@ -232,7 +232,7 @@ namespace ATL.AudioData.IO
         public int SampleRate { get; private set; }
         public ChannelsArrangement ChannelsArrangement { get; private set; }
 
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
 
         protected override int getDefaultTagOffset() => TO_BUILTIN;
 

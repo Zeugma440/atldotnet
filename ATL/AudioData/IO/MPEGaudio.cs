@@ -81,7 +81,7 @@ namespace ATL.AudioData.IO
         private const byte MPEG_LAYER_I = 3;                                 // Layer I
 
         // MPEG layer names
-        private static readonly string[] MPEG_LAYER = { "Layer ?", "Layer III", "Layer II", "Layer I" };
+        private static readonly string[] MPEG_LAYER = ["Layer ?", "Layer III", "Layer II", "Layer I"];
 
         // Channel mode codes
         private const byte MPEG_CM_STEREO = 0;                                // Stereo
@@ -104,7 +104,7 @@ namespace ATL.AudioData.IO
         private const byte MPEG_EMPHASIS_CCIT = 3;                         // CCIT J.17
 
         // Emphasis names
-        private static readonly string[] MPEG_EMPHASIS = { "None", "50/15 ms", "Unknown", "CCIT J.17" };
+        private static readonly string[] MPEG_EMPHASIS = ["None", "50/15 ms", "Unknown", "CCIT J.17"];
 
         // Encoder codes
         private const byte MPEG_ENCODER_UNKNOWN = 0;                // Unknown encoder
@@ -117,7 +117,7 @@ namespace ATL.AudioData.IO
         private const byte MPEG_ENCODER_QDESIGN = 7;                        // QDesign
 
         // Encoder names
-        private static readonly string[] MPEG_ENCODER = { "Unknown", "Xing", "FhG", "LAME", "Blade", "GoGo", "Shine", "QDesign" };
+        private static readonly string[] MPEG_ENCODER = ["Unknown", "Xing", "FhG", "LAME", "Blade", "GoGo", "Shine", "QDesign"];
 
 #pragma warning restore S1144 // Unused private types or members should be removed
         // ReSharper restore UnusedMember.Local
@@ -287,7 +287,7 @@ namespace ATL.AudioData.IO
             public int BitrateWeight; // Number of samples the average has been calculated against
         }
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1 };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1];
 
         private VBRData vbrData = new();
         private FrameHeader FirstFrame = new();
@@ -321,7 +321,7 @@ namespace ATL.AudioData.IO
         public int CodecFamily => AudioDataIOFactory.CF_LOSSY;
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
 

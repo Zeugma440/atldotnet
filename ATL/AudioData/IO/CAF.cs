@@ -118,7 +118,7 @@ namespace ATL.AudioData.IO
             { "copyright", Field.COPYRIGHT }
         };
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
 
         // Private declarations
@@ -152,10 +152,7 @@ namespace ATL.AudioData.IO
 
         public ChannelsArrangement ChannelsArrangement { get; private set; }
 
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return SUPPORTED_METAS;
-        }
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
 
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;

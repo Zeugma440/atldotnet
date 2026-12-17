@@ -245,7 +245,7 @@ namespace ATL.AudioData.IO
             {
                 Format subformat = new Format(MetaDataIOFactory.GetInstance().getFormatsFromPath("id3v1")[0]);
                 subformat.MakeSubformat("." + (m_tagVersion - 1), (byte)(m_tagVersion - 1));
-                return new List<Format>(new[] { subformat });
+                return [subformat];
             }
         }
 

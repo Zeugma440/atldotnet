@@ -29,7 +29,7 @@ namespace ATL.AudioData.IO
         private const string LFE_ID = "LFE ";
 
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2 };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.ID3V2];
 
 
         // Private declarations
@@ -50,25 +50,32 @@ namespace ATL.AudioData.IO
 
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
-
+        /// <inheritdoc/>
         public int SampleRate => (int)sampleRate;
+        /// <inheritdoc/>
         public bool IsVBR => false;
+        /// <inheritdoc/>
         public AudioFormat AudioFormat { get; }
+        /// <inheritdoc/>
         public int CodecFamily => AudioDataIOFactory.CF_LOSSLESS;
+        /// <inheritdoc/>
         public string FileName { get; }
-
+        
+        /// <inheritdoc/>
         public double BitRate { get; private set; }
 
+        /// <inheritdoc/>
         public int BitDepth => (int)bits;
+        /// <inheritdoc/>
         public double Duration { get; private set; }
 
+        /// <inheritdoc/>
         public ChannelsArrangement ChannelsArrangement => channelsArrangement;
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return SUPPORTED_METAS;
-        }
+        /// <inheritdoc/>
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
+
         // IMetaDataEmbedder
         public long HasEmbeddedID3v2 => id3v2Offset;
         public uint ID3v2EmbeddingHeaderSize => 12;

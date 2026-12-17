@@ -22,7 +22,7 @@ namespace ATL.AudioData.IO
         public const int MONKEY_COMPRESSION_BRAINDEAD = 6000;  // BrainDead
 
         // Compression level names
-        public static readonly string[] MONKEY_COMPRESSION = { "Unknown", "Fast", "Normal", "High", "Extra High", "Insane", "BrainDead" };
+        public static readonly string[] MONKEY_COMPRESSION = ["Unknown", "Fast", "Normal", "High", "Extra High", "Insane", "BrainDead"];
 
         // Format flags, only for Monkey's Audio <= 3.97
         public const byte MONKEY_FLAG_8_BIT = 1;  // Audio 8-bit
@@ -33,12 +33,12 @@ namespace ATL.AudioData.IO
         public const byte MONKEY_FLAG_WAV_NOT_STORED = 32; // WAV header not stored
 
         // Channel mode names
-        public static readonly string[] MONKEY_MODE = { "Unknown", "Mono", "Stereo" };
+        public static readonly string[] MONKEY_MODE = ["Unknown", "Mono", "Stereo"];
 
         private static readonly byte[] FILE_HEADER = Utils.Latin1Encoding.GetBytes("MAC ");
         // ReSharper restore UnusedMember.Global
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.ID3V1 };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.ID3V1];
 
 
         readonly ApeHeader header = new ApeHeader();             // common header
@@ -124,28 +124,29 @@ namespace ATL.AudioData.IO
         public bool WavNotStored { get; private set; }
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
+        /// <inheritdoc/>
         public int SampleRate { get; private set; }
-
+        /// <inheritdoc/>
         public bool IsVBR => false;
-
+        /// <inheritdoc/>
         public AudioFormat AudioFormat { get; }
+        /// <inheritdoc/>
         public int CodecFamily => AudioDataIOFactory.CF_LOSSLESS;
-
+        /// <inheritdoc/>
         public string FileName { get; }
-
+        /// <inheritdoc/>
         public double BitRate { get; private set; }
-
+        /// <inheritdoc/>
         public double Duration { get; private set; }
-
+        /// <inheritdoc/>
         public int BitDepth { get; private set; }
-
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return SUPPORTED_METAS;
-        }
+        /// <inheritdoc/>
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
+        /// <inheritdoc/>
         public long AudioDataOffset { get; set; }
+        /// <inheritdoc/>
         public long AudioDataSize { get; set; }
 
 

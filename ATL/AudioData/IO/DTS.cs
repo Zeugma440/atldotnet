@@ -1,6 +1,5 @@
 using System;
 using System.Buffers.Binary;
-using System.Collections.Generic;
 using System.IO;
 using static ATL.AudioData.AudioDataManager;
 using static ATL.ChannelsArrangements;
@@ -13,13 +12,13 @@ namespace ATL.AudioData.IO
 	class DTS : IAudioDataIO
     {
         // Standard bitrates (KBit/s)
-        private static readonly int[] BITRATES = { 32, 56, 64, 96, 112, 128, 192, 224, 256,
+        private static readonly int[] BITRATES = [ 32, 56, 64, 96, 112, 128, 192, 224, 256,
                                                  320, 384, 448, 512, 576, 640, 768, 960,
                                                  1024, 1152, 1280, 1344, 1408, 1411, 1472,
-                                                 1536, 1920, 2048, 3072, 3840, 0, -1, 1 };
+                                                 1536, 1920, 2048, 3072, 3840, 0, -1, 1 ];
 
         // No supported metas
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType>();
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [];
 
         // Private declarations
         private uint bits;
@@ -41,10 +40,7 @@ namespace ATL.AudioData.IO
 
         public ChannelsArrangement ChannelsArrangement { get; private set; }
 
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return SUPPORTED_METAS;
-        }
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
 

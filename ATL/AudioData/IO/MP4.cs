@@ -33,7 +33,7 @@ namespace ATL.AudioData.IO
         public const byte MP4_BITRATE_TYPE_CBR = 1;                          // CBR
         public const byte MP4_BITRATE_TYPE_VBR = 2;                          // VBR
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1 };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1];
 
         // de facto default namespace for custom fields
         private const string DEFAULT_NAMESPACE = "com.apple.iTunes";
@@ -42,7 +42,7 @@ namespace ATL.AudioData.IO
 
         private static readonly byte[] FILE_HEADER = Utils.Latin1Encoding.GetBytes("ftyp");
 
-        private static readonly byte[] ILST_CORE_SIGNATURE = { 0, 0, 0, 8, 105, 108, 115, 116 }; // (int32)8 followed by "ilst" field code
+        private static readonly byte[] ILST_CORE_SIGNATURE = [0, 0, 0, 8, 105, 108, 115, 116]; // (int32)8 followed by "ilst" field code
 
         // https://mp4ra.org/registered-types/codecs
         // Plus ".mp3" that is found in the wild
@@ -204,10 +204,7 @@ namespace ATL.AudioData.IO
         public string FileName { get; }
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return SUPPORTED_METAS;
-        }
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
 
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => true;

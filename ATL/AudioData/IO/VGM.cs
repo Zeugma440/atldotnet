@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using ATL.Logging;
 using static ATL.AudioData.AudioDataManager;
@@ -33,7 +32,7 @@ namespace ATL.AudioData.IO
         private const int FADEOUT_DURATION_DEFAULT = 10000; // Default fadeout duration, in milliseconds (10s)
         private const int RECORDING_RATE_DEFAULT = 60; // Default playback rate for v1.00 files
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
         // Standard fields
 
@@ -60,7 +59,7 @@ namespace ATL.AudioData.IO
         public ChannelsArrangement ChannelsArrangement => STEREO;
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         /// <inheritdoc/>

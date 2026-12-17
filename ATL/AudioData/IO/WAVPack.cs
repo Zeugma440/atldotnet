@@ -1,6 +1,5 @@
 using Commons;
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -121,10 +120,10 @@ namespace ATL.AudioData.IO
                                                     //private const 	int 	JOINT_STEREO_v3		= 0x4000;	// joint stereo (lossy and high lossless)
         private const int EXTREME_DECORR_v3 = 0x8000;   // extra decorrelation (+ enables other flags)
 
-        private static readonly int[] sample_rates = {  6000, 8000, 9600, 11025, 12000, 16000, 22050,
-                                                     24000, 32000, 44100, 48000, 64000, 88200, 96000, 192000 };
+        private static readonly int[] sample_rates = [  6000, 8000, 9600, 11025, 12000, 16000, 22050,
+                                                     24000, 32000, 44100, 48000, 64000, 88200, 96000, 192000 ];
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.APE };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.APE];
 
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
@@ -147,7 +146,7 @@ namespace ATL.AudioData.IO
         public ChannelsArrangement ChannelsArrangement { get; private set; }
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
 

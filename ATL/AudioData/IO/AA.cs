@@ -39,7 +39,7 @@ namespace ATL.AudioData.IO
         public const string ZONE_TAGS = "2";
         public const string ZONE_IMAGE = "11";
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
 
         // Mapping between MP4 frame codes and ATL frame codes
@@ -141,10 +141,7 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         public string FileName { get; }
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return SUPPORTED_METAS;
-        }
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         /// <inheritdoc/>
