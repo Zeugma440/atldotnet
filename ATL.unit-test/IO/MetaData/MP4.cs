@@ -95,7 +95,6 @@ namespace ATL.test.IO.MetaData
             };
 
             PictureInfo pic = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"), PIC_TYPE.Unsupported, MetaDataIOFactory.TagType.ANY, 13);
-            pic.ComputePicHash();
             testData.EmbeddedPictures = new List<PictureInfo> { pic };
 
             supportsDateOrYear = true;
@@ -796,13 +795,11 @@ namespace ATL.test.IO.MetaData
 
             ch = new ChapterInfo(0, "aaa");
             ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"));
-            ch.Picture.ComputePicHash();
             theTag.Chapters.Add(ch);
             expectedChaps.Add(ch.StartTime, ch);
 
             ch = new ChapterInfo(1230, "aaa0四");
             ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpeg"));
-            ch.Picture.ComputePicHash();
             theTag.Chapters.Add(ch);
             expectedChaps.Add(ch.StartTime, ch);
 
@@ -825,7 +822,6 @@ namespace ATL.test.IO.MetaData
                     Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
                     Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
                     Assert.IsNotNull(chap.Picture);
-                    chap.Picture.ComputePicHash();
                     Assert.AreEqual(chap.Picture.PictureHash, expectedChaps[chap.StartTime].Picture.PictureHash);
                 }
                 else
@@ -843,13 +839,11 @@ namespace ATL.test.IO.MetaData
 
             ch = new ChapterInfo(0, "aaa");
             ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"));
-            ch.Picture.ComputePicHash();
             theTag.Chapters.Add(ch);
             expectedChaps.Add(ch.StartTime, ch);
 
             ch = new ChapterInfo(1230, "aaa0四");
             ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpg")); // <-- modified compared to 3-
-            ch.Picture.ComputePicHash();
             theTag.Chapters.Add(ch);
             expectedChaps.Add(ch.StartTime, ch);
 
@@ -872,7 +866,6 @@ namespace ATL.test.IO.MetaData
                     Assert.AreEqual(chap.StartTime, expectedChaps[chap.StartTime].StartTime);
                     Assert.AreEqual(chap.Title, expectedChaps[chap.StartTime].Title);
                     Assert.IsNotNull(chap.Picture);
-                    chap.Picture.ComputePicHash();
                     Assert.AreEqual(chap.Picture.PictureHash, expectedChaps[chap.StartTime].Picture.PictureHash);
                 }
                 else
@@ -993,20 +986,22 @@ namespace ATL.test.IO.MetaData
 
             theTag.Chapters = new List<ChapterInfo>();
 
-            ChapterInfo ch = new ChapterInfo();
-            ch.StartTime = 0;
-            ch.Title = "aaa";
-            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"));
-            ch.Picture.ComputePicHash();
+            ChapterInfo ch = new ChapterInfo
+            {
+                StartTime = 0,
+                Title = "aaa",
+                Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"))
+            };
 
             theTag.Chapters.Add(ch);
             expectedChaps.Add(ch.StartTime, ch);
 
-            ch = new ChapterInfo();
-            ch.StartTime = 10000;
-            ch.Title = "aaa0";
-            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpg"));
-            ch.Picture.ComputePicHash();
+            ch = new ChapterInfo
+            {
+                StartTime = 10000,
+                Title = "aaa0",
+                Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpg"))
+            };
 
             theTag.Chapters.Add(ch);
             expectedChaps.Add(ch.StartTime, ch);
@@ -1069,18 +1064,21 @@ namespace ATL.test.IO.MetaData
 
             theTag.Chapters = new List<ChapterInfo>();
 
-            ChapterInfo ch = new ChapterInfo();
-            ch.StartTime = 111;
-            ch.Title = "aaa";
+            ChapterInfo ch = new ChapterInfo
+            {
+                StartTime = 111,
+                Title = "aaa"
+            };
 
             theTag.Chapters.Add(ch);
             expectedChaps.Add(ch.StartTime, ch);
 
-            ch = new ChapterInfo();
-            ch.StartTime = 10000;
-            ch.Title = "aaa0";
-            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpg"));
-            ch.Picture.ComputePicHash();
+            ch = new ChapterInfo
+            {
+                StartTime = 10000,
+                Title = "aaa0",
+                Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpg"))
+            };
 
             theTag.Chapters.Add(ch);
             expectedChaps.Add(ch.StartTime, ch);
@@ -1157,19 +1155,21 @@ namespace ATL.test.IO.MetaData
 
             theTag.Chapters = new List<ChapterInfo>();
 
-            ch = new ChapterInfo();
-            ch.StartTime = 111;
-            ch.Title = "aaa";
-            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"));
-            ch.Picture.ComputePicHash();
+            ch = new ChapterInfo
+            {
+                StartTime = 111,
+                Title = "aaa",
+                Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"))
+            };
 
             theTag.Chapters.Add(ch);
 
-            ch = new ChapterInfo();
-            ch.StartTime = 222;
-            ch.Title = "bbb";
-            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpeg"));
-            ch.Picture.ComputePicHash();
+            ch = new ChapterInfo
+            {
+                StartTime = 222,
+                Title = "bbb",
+                Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpeg"))
+            };
 
             theTag.Chapters.Add(ch);
 
@@ -1184,9 +1184,11 @@ namespace ATL.test.IO.MetaData
                 Assert.IsFalse(StreamUtils.FindSequence(s, dynamicPicSegment));
             }
 
-            ch = new ChapterInfo();
-            ch.StartTime = 333;
-            ch.Title = "ccc";
+            ch = new ChapterInfo
+            {
+                StartTime = 333,
+                Title = "ccc"
+            };
             theTag.Chapters.Add(ch);
 
             // Three chapters; the first two with pictures => Shouldn't create a dynamic pic
@@ -1205,17 +1207,20 @@ namespace ATL.test.IO.MetaData
 
             theTag.Chapters = new List<ChapterInfo>();
 
-            ch = new ChapterInfo();
-            ch.StartTime = 111;
-            ch.Title = "aaa";
+            ch = new ChapterInfo
+            {
+                StartTime = 111,
+                Title = "aaa"
+            };
 
             theTag.Chapters.Add(ch);
 
-            ch = new ChapterInfo();
-            ch.StartTime = 222;
-            ch.Title = "bbb";
-            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpeg"));
-            ch.Picture.ComputePicHash();
+            ch = new ChapterInfo
+            {
+                StartTime = 222,
+                Title = "bbb",
+                Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpeg"))
+            };
 
             theTag.Chapters.Add(ch);
 
@@ -1235,25 +1240,29 @@ namespace ATL.test.IO.MetaData
 
             theTag.Chapters = new List<ChapterInfo>();
 
-            ch = new ChapterInfo();
-            ch.StartTime = 111;
-            ch.Title = "aaa";
-            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"));
-            ch.Picture.ComputePicHash();
+            ch = new ChapterInfo
+            {
+                StartTime = 111,
+                Title = "aaa",
+                Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"))
+            };
 
             theTag.Chapters.Add(ch);
 
-            ch = new ChapterInfo();
-            ch.StartTime = 222;
-            ch.Title = "bbb";
+            ch = new ChapterInfo
+            {
+                StartTime = 222,
+                Title = "bbb"
+            };
 
             theTag.Chapters.Add(ch);
 
-            ch = new ChapterInfo();
-            ch.StartTime = 333;
-            ch.Title = "ccc";
-            ch.Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpeg"));
-            ch.Picture.ComputePicHash();
+            ch = new ChapterInfo
+            {
+                StartTime = 333,
+                Title = "ccc",
+                Picture = fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic2.jpeg"))
+            };
 
             theTag.Chapters.Add(ch);
 

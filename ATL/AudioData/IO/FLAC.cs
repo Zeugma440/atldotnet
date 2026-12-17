@@ -437,7 +437,7 @@ namespace ATL.AudioData.IO
                 if (existingPictures.Count > existingPictureIndex)
                 {
                     PictureInfo existingPic = existingPictures[existingPictureIndex++];
-                    pictureExists = existingPic.ComputePicHash() == pictureToWrite.ComputePicHash(); // No need to rewrite an identical pic
+                    pictureExists = existingPic.PictureHash == pictureToWrite.PictureHash; // No need to rewrite an identical pic
                 }
                 if (!pictureExists) return new WriteResult(WriteMode.REPLACE, writePictureBlock(w, pictureToWrite));
                 else
