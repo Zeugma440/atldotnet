@@ -1329,7 +1329,7 @@ namespace ATL.AudioData.IO
 
             foreach (PictureInfo picInfo in EmbeddedPictures)
             {
-                PictureInfo emptyPicInfo = new PictureInfo(picInfo)
+                PictureInfo emptyPicInfo = new PictureInfo(picInfo, false)
                 {
                     MarkedForDeletion = true
                 };

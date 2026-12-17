@@ -501,6 +501,7 @@ namespace ATL
                 {
                     currentEmbeddedPictures.Add(picInfo);
 
+                    // Must be a clone, not the same instance as currentEmbeddedPictures
                     PictureInfo initialPicInfo = new PictureInfo(picInfo, false);
                     initialEmbeddedPictures.Add(initialPicInfo);
                 }
@@ -727,7 +728,7 @@ namespace ATL
                     // Compare picture contents : a new picture content has been defined for an existing location
                     if (targetPic.PictureHash == picInfo.PictureHash) continue;
 
-                    PictureInfo picToDelete = new PictureInfo(picInfo)
+                    PictureInfo picToDelete = new PictureInfo(picInfo, false)
                     {
                         MarkedForDeletion = true
                     };
@@ -742,7 +743,7 @@ namespace ATL
 
                     if (null != targetPic) continue;
 
-                    PictureInfo picToDelete = new PictureInfo(picInfo)
+                    PictureInfo picToDelete = new PictureInfo(picInfo, false)
                     {
                         MarkedForDeletion = true
                     };
