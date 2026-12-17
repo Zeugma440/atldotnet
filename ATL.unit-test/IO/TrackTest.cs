@@ -17,7 +17,6 @@ namespace ATL.test.IO
             };
             track.AdditionalFields = fields;
             PictureInfo referencePic = PictureInfo.fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"), PictureInfo.PIC_TYPE.Front);
-            referencePic.ComputePicHash();
             PictureInfo picture1 = referencePic;
             track.EmbeddedPictures.Add(picture1);
             LyricsInfo info = new LyricsInfo
@@ -63,7 +62,7 @@ namespace ATL.test.IO
             Assert.AreEqual("dd", track.AdditionalFields["CC"]);
             Assert.AreEqual(1, track.EmbeddedPictures.Count);
             PictureInfo image = track.EmbeddedPictures[0];
-            Assert.AreEqual(refPic.PictureHash, image.ComputePicHash());
+            Assert.AreEqual(refPic.PictureHash, image.PictureHash);
             Assert.AreEqual(refLyrics.Count, track.Lyrics.Count);
             for (int i = 0; i < refLyrics.Count; i++)
             {

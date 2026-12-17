@@ -31,7 +31,6 @@ namespace ATL.test.IO.MetaData
                 PIC_TYPE.Unsupported,
                 MetaDataIOFactory.TagType.ANY,
                 "COVER ART (FRONT)");
-            pic.ComputePicHash();
             testPictureInfos.Add(pic);
 
             pic = PictureInfo.fromBinaryData(
@@ -39,7 +38,6 @@ namespace ATL.test.IO.MetaData
                 PIC_TYPE.Unsupported,
                 MetaDataIOFactory.TagType.ANY,
                 "COVER ART (BACK)");
-            pic.ComputePicHash();
             testPictureInfos.Add(pic);
 
             testData.EmbeddedPictures = testPictureInfos;
@@ -131,7 +129,8 @@ namespace ATL.test.IO.MetaData
         public void TagIO_RW_APE_UpdateKeepTrackDiscZeroes()
         {
             StreamDelegate dlg = checkTrackDiscZeroes;
-            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new ReadWriteOptions() {
+            test_RW_UpdateTrackDiscZeroes(notEmptyFile, dlg, new ReadWriteOptions()
+            {
                 UseLeadingZeroes = false,
                 OverrideExistingLeadingZeroesFormat = false
             });

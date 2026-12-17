@@ -514,7 +514,6 @@ namespace ATL
                 if (!deleteFound)
                 {
                     registerPosition(existingPic, picturePositions);
-                    existingPic.ComputePicHash();
                     addExisting = true;
                 }
 
@@ -523,7 +522,6 @@ namespace ATL
 
                 if (newPic != null)
                 {
-                    newPic.ComputePicHash();
                     if (existingPic.PictureHash > 0 && existingPic.PictureHash == newPic.PictureHash)
                     {
                         PictureInfo addPic = existingPic;

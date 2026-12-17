@@ -18,8 +18,6 @@ namespace ATL
     /// </summary>
     public class Track
     {
-        private static readonly ReadWriteOptions defaultParams = new ReadWriteOptions();
-
         /// <summary>
         /// Basic constructor; does nothing else than instanciating the Track object
         /// </summary>
@@ -501,7 +499,6 @@ namespace ATL
 
                 foreach (PictureInfo picInfo in metadata.EmbeddedPictures)
                 {
-                    picInfo.ComputePicHash();
                     currentEmbeddedPictures.Add(picInfo);
 
                     PictureInfo initialPicInfo = new PictureInfo(picInfo, false);
@@ -596,7 +593,6 @@ namespace ATL
             AdditionalFields = new Dictionary<string, string>(StringComparer.InvariantCultureIgnoreCase);
             foreach (string key in metadata.AdditionalFields.Keys)
             {
-                //AdditionalFields.Add(key, processString(metadata.AdditionalFields[key]));
                 AdditionalFields[key] = processString(metadata.AdditionalFields[key]);
             }
             initialAdditionalFields.Clear();
@@ -728,9 +724,7 @@ namespace ATL
                     result.Pictures.Add(targetPic);
                     if (picInfo == null) continue;
 
-                    // Compare picture contents
-                    targetPic.ComputePicHash();
-                    // A new picture content has been defined for an existing location
+                    // Compare picture contents : a new picture content has been defined for an existing location
                     if (targetPic.PictureHash == picInfo.PictureHash) continue;
 
                     PictureInfo picToDelete = new PictureInfo(picInfo)

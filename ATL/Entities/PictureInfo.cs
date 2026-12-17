@@ -144,7 +144,14 @@ namespace ATL
         /// <summary>
         /// Hash of binary picture data
         /// </summary>
-        public uint PictureHash { get; set; }
+        public uint PictureHash
+        {
+            get
+            {
+                if (0 == pictureHash) pictureHash = computePicHash();
+                return pictureHash;
+            }
+        }
 
         /// <summary>
         /// True if the field has to be deleted in the next IMetaDataIO.Write operation
@@ -160,6 +167,8 @@ namespace ATL
         /// </summary>
         public string MimeType => ImageUtils.GetMimeTypeFromImageFormat(NativeFormat);
 
+        
+        private uint pictureHash = 0;
 
         // ---------------- STATIC CONSTRUCTORS
 
@@ -225,7 +234,6 @@ namespace ATL
             {
                 this.PictureData = picInfo.PictureData;
             }
-            this.PictureHash = picInfo.PictureHash;
             this.MarkedForDeletion = picInfo.MarkedForDeletion;
             this.TransientFlag = picInfo.TransientFlag;
         }
@@ -319,13 +327,11 @@ namespace ATL
         /// <summary>
         /// Calculate the hash of the raw, binary data of this picture, using FNV-1a
         /// </summary>
-        /// <returns>FNV-1a hash of the raw binary data</returns>
-        public uint ComputePicHash()
+        /// <returns>FNV-1a hash of the raw binary data; 0 if no data</returns>
+        private uint computePicHash()
         {
-            uint result = 0;
-            if (PictureData != null) result = FNV1a.Hash32(PictureData);
-            PictureHash = result;
-            return PictureHash;
+            if (PictureData != null) return FNV1a.Hash32(PictureData);
+            else return 0;
         }
 
         /// <summary>

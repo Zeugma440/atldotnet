@@ -779,7 +779,6 @@ namespace ATL.test.IO.MetaData
             ch.Subtitle = "bbb";
             ch.Url = new ChapterInfo.UrlInfo("ccc", "ddd");
             ch.Picture = PictureInfo.fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"));
-            ch.Picture.ComputePicHash();
 
             testChapters.Add(ch);
             expectedChaps.Add(ch.StartTime, ch);
@@ -831,7 +830,7 @@ namespace ATL.test.IO.MetaData
                     if (expectedChaps[chap.StartTime].Picture != null)
                     {
                         Assert.IsNotNull(chap.Picture);
-                        Assert.AreEqual(expectedChaps[chap.StartTime].Picture.PictureHash, chap.Picture.ComputePicHash());
+                        Assert.AreEqual(expectedChaps[chap.StartTime].Picture.PictureHash, chap.Picture.PictureHash);
                     }
                 }
                 else
@@ -933,7 +932,6 @@ namespace ATL.test.IO.MetaData
             ch.Title = "Intro";
             ch.Url = new ChapterInfo.UrlInfo("chapter url", "https://auphonic.com/");
             ch.Picture = PictureInfo.fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "MP3/chapterImage1.jpg"));
-            ch.Picture.ComputePicHash();
             expectedChaps.Add(ch.StartTime, ch);
 
             ch = new ChapterInfo();
@@ -999,7 +997,7 @@ namespace ATL.test.IO.MetaData
                     if (expectedChaps[chap.StartTime].Picture != null)
                     {
                         Assert.IsNotNull(chap.Picture);
-                        Assert.AreEqual(expectedChaps[chap.StartTime].Picture.PictureHash, chap.Picture.ComputePicHash());
+                        Assert.AreEqual(expectedChaps[chap.StartTime].Picture.PictureHash, chap.Picture.PictureHash);
                     }
                 }
                 else
@@ -1025,7 +1023,6 @@ namespace ATL.test.IO.MetaData
             ch.Subtitle = "bbb";
             ch.Url = new ChapterInfo.UrlInfo("ccc", "ddd");
             ch.Picture = PictureInfo.fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"));
-            ch.Picture.ComputePicHash();
 
             testChapters.Add(ch);
             expectedChaps.Add(ch.StartTime, ch);
@@ -1076,7 +1073,7 @@ namespace ATL.test.IO.MetaData
                     if (expectedChaps[chap.StartTime].Picture != null)
                     {
                         Assert.IsNotNull(chap.Picture);
-                        Assert.AreEqual(expectedChaps[chap.StartTime].Picture.PictureHash, chap.Picture.ComputePicHash());
+                        Assert.AreEqual(expectedChaps[chap.StartTime].Picture.PictureHash, chap.Picture.PictureHash);
                     }
                 }
                 else

@@ -184,7 +184,7 @@ namespace ATL.AudioData.IO
                 {
                     nativeFormat.MakeSubformat(" / " + iO.AudioFormat.ContainerShortName, 0); // Don't need to identify specific native subformats
                 }
-                return new List<Format>(new[] { nativeFormat });
+                return [nativeFormat];
             }
         }
         /// <summary>

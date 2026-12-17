@@ -32,7 +32,6 @@ namespace ATL.test.IO.MetaData
                 PIC_TYPE.Generic,
                 MetaDataIOFactory.TagType.ANY,
                 11);
-            pic.ComputePicHash();
             testData.EmbeddedPictures.Add(pic);
 
             supportsInternationalChars = true;

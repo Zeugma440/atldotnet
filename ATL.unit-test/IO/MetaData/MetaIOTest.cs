@@ -91,14 +91,12 @@ namespace ATL.test.IO.MetaData
             PictureInfo pic = PictureInfo.fromBinaryData(
                 File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.jpeg"), PIC_TYPE.Unsupported,
                 tagType, 0x03);
-            pic.ComputePicHash();
             testPictureInfos.Add(pic);
 
             // 0x02 : conductor according to ID3v2 conventions
             pic = PictureInfo.fromBinaryData(
                 File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.png"), PIC_TYPE.Unsupported,
                 tagType, 0x02);
-            pic.ComputePicHash();
             testPictureInfos.Add(pic);
 
             testData.EmbeddedPictures = testPictureInfos;
@@ -937,10 +935,8 @@ namespace ATL.test.IO.MetaData
                 byte nbFound = 0;
                 foreach (PictureInfo pic in meta.EmbeddedPictures)
                 {
-                    pic.ComputePicHash();
                     foreach (PictureInfo testPicInfo in testData.EmbeddedPictures)
                     {
-                        testPicInfo.ComputePicHash();
                         if ((pic.NativePicCode > -1 && pic.NativePicCode.Equals(testPicInfo.NativePicCode))
                             || (pic.NativePicCodeStr != null &&
                                 pic.NativePicCodeStr.Equals(testPicInfo.NativePicCodeStr,

@@ -817,7 +817,7 @@ namespace ATL.test.IO
                 if (chaptersSave[i].Picture != null)
                 {
                     Assert.IsNotNull(readChapter.Picture);
-                    Assert.AreEqual(chaptersSave[i].Picture.ComputePicHash(), readChapter.Picture.ComputePicHash());
+                    Assert.AreEqual(chaptersSave[i].Picture.PictureHash, readChapter.Picture.PictureHash);
                 }
             }
 
