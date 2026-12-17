@@ -261,7 +261,7 @@ namespace ATL.AudioData.IO
         /// </summary>
         protected int takePicturePosition(PictureInfo.PIC_TYPE picType)
         {
-            return takePicturePosition(new PictureInfo(picType));
+            return takePicturePosition(PictureInfo.ComputeUniqueId(picType: picType));
         }
 
         /// <summary>
@@ -269,7 +269,7 @@ namespace ATL.AudioData.IO
         /// </summary>
         protected int takePicturePosition(MetaDataIOFactory.TagType tagType, byte nativePicCode)
         {
-            return takePicturePosition(new PictureInfo(tagType, nativePicCode));
+            return takePicturePosition(PictureInfo.ComputeUniqueId(tagType: tagType, nativePicCode: nativePicCode));
         }
 
         /// <summary>
@@ -277,15 +277,14 @@ namespace ATL.AudioData.IO
         /// </summary>
         protected int takePicturePosition(MetaDataIOFactory.TagType tagType, string nativePicCode)
         {
-            return takePicturePosition(new PictureInfo(tagType, nativePicCode));
+            return takePicturePosition(PictureInfo.ComputeUniqueId(tagType: tagType, nativePicCode: nativePicCode));
         }
 
         /// <summary>
         /// Book and return 1-based position for the given picture info
         /// </summary>
-        protected int takePicturePosition(PictureInfo picInfo)
+        protected int takePicturePosition(string picId)
         {
-            string picId = picInfo.ToString();
             bool found = false;
             int picPosition = 1;
 
