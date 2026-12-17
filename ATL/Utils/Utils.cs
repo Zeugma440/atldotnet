@@ -30,19 +30,19 @@ namespace Commons
         /// <summary>
         /// Characters for CR LF (Carriage Return / Line Feed)
         /// </summary>
-        public static readonly byte[] CR_LF = { 13, 10 };
+        public static readonly byte[] CR_LF = [13, 10];
 
         /// <summary>
         /// Decimal separators
         /// </summary>
-        private static readonly char[] DECIMAL_SEPARATORS = { ',', '.' };
+        private static readonly char[] DECIMAL_SEPARATORS = [',', '.'];
 
         /// <summary>
         /// 0-9 digits as arabic and farsi characters
         /// </summary>
-        private static readonly string[] NUMERAL_DIGITS = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };
-        private static readonly string[] ARABIC_DIGITS = { "٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩" };
-        private static readonly string[] FARSI_DIGITS = { "۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹" };
+        private static readonly string[] NUMERAL_DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+        private static readonly string[] ARABIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+        private static readonly string[] FARSI_DIGITS = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
 
         private static long RoundToNearest10(long number)
         {
@@ -618,16 +618,18 @@ namespace Commons
         /// <returns>Parsed value; 0 if a parsing issue has been encountered</returns>
         public static double ParseDouble(string s)
         {
-            if (!IsNumeric(s)) return double.NaN;
+            if (string.IsNullOrEmpty(s)) return double.NaN;
+            string str = convertDigits(s);
+            if (!IsNumeric(str)) return double.NaN;
 
-            string[] parts = s.Split(DECIMAL_SEPARATORS);
+            string[] parts = str.Split(DECIMAL_SEPARATORS);
 
             switch (parts.Length)
             {
                 case > 2:
                     return double.NaN;
                 case 1:
-                    return double.Parse(s);
+                    return double.Parse(str);
             }
 
             // Other possibilities : 2 == parts.Length

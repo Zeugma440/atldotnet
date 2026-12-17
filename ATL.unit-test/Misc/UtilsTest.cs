@@ -206,6 +206,10 @@ namespace ATL.test
             Assert.IsTrue(Utils.IsNumeric("123", true));
             Assert.IsTrue(Utils.IsNumeric("-123.456"));
             Assert.IsTrue(Utils.IsNumeric("-123"));
+            Assert.IsTrue(Utils.IsNumeric("١٩٣٠"));
+            Assert.IsTrue(Utils.IsNumeric("۱۹۳۰"));
+            Assert.IsTrue(Utils.IsNumeric("-۱۹۳۰"));
+            Assert.IsTrue(Utils.IsNumeric("1١"));
 
             Assert.IsFalse(Utils.IsNumeric("a"));
             Assert.IsFalse(Utils.IsNumeric("a", true));
