@@ -1,7 +1,6 @@
 using Commons;
 using System;
 using System.Buffers.Binary;
-using System.Collections.Generic;
 using System.IO;
 using static ATL.AudioData.AudioDataManager;
 using static ATL.ChannelsArrangements;
@@ -14,7 +13,7 @@ namespace ATL.AudioData.IO
 	class MPEGplus : IAudioDataIO
     {
         // Sample frequencies
-        private static readonly int[] MPP_SAMPLERATES = new int[] { 44100, 48000, 37800, 32000 };
+        private static readonly int[] MPP_SAMPLERATES = [44100, 48000, 37800, 32000];
 
         // ID code for stream version > 6
         private const long STREAM_VERSION_7_ID = 0x4D502B07;  // 'MP+' + #7
@@ -22,7 +21,7 @@ namespace ATL.AudioData.IO
         private const long STREAM_VERSION_8_ID = 0x4D50434B;  // 'MPCK'
 
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1 };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1];
 
         private int frameCount;
 
@@ -81,7 +80,7 @@ namespace ATL.AudioData.IO
         public int SampleRate { get; private set; }
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
 

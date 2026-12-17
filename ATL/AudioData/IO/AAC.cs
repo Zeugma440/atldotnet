@@ -23,7 +23,7 @@ namespace ATL.AudioData.IO
         public const byte AAC_HEADER_TYPE_ADTS = 2;                          // ADTS
 
         // Header type names
-        public static readonly string[] AAC_HEADER_TYPE = { "Unknown", "ADIF", "ADTS" };
+        public static readonly string[] AAC_HEADER_TYPE = ["Unknown", "ADIF", "ADTS"];
 
         // MPEG version codes
         public const byte AAC_MPEG_VERSION_UNKNOWN = 0;                      // Unknown
@@ -31,7 +31,7 @@ namespace ATL.AudioData.IO
         public const byte AAC_MPEG_VERSION_4 = 2;                            // MPEG-4
 
         // MPEG version names
-        public static readonly string[] AAC_MPEG_VERSION = { "Unknown", "MPEG-2", "MPEG-4" };
+        public static readonly string[] AAC_MPEG_VERSION = ["Unknown", "MPEG-2", "MPEG-4"];
 
         // Profile codes
         public const byte AAC_PROFILE_UNKNOWN = 0;                           // Unknown
@@ -41,7 +41,7 @@ namespace ATL.AudioData.IO
         public const byte AAC_PROFILE_LTP = 4;                               // LTP
 
         // Profile names
-        public static readonly string[] AAC_PROFILE = { "Unknown", "AAC Main", "AAC LC", "AAC SSR", "AAC LTP" };
+        public static readonly string[] AAC_PROFILE = ["Unknown", "AAC Main", "AAC LC", "AAC SSR", "AAC LTP"];
 
         // Bit rate type codes
         public const byte AAC_BITRATE_TYPE_UNKNOWN = 0;                      // Unknown
@@ -49,14 +49,14 @@ namespace ATL.AudioData.IO
         public const byte AAC_BITRATE_TYPE_VBR = 2;                          // VBR
 
         // Bit rate type names
-        public static readonly string[] AAC_BITRATE_TYPE = { "Unknown", "CBR", "VBR" };
+        public static readonly string[] AAC_BITRATE_TYPE = ["Unknown", "CBR", "VBR"];
 
         // Sample rate values
-        public static readonly int[] AAC_SAMPLE_RATE = {   96000, 88200, 64000, 48000, 44100, 32000,
+        public static readonly int[] AAC_SAMPLE_RATE = [   96000, 88200, 64000, 48000, 44100, 32000,
                                                     24000, 22050, 16000, 12000, 11025, 8000,
-                                                    7350, 0, 0, 0 };
+                                                    7350, 0, 0, 0 ];
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V1 };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V1];
 
         private byte headerTypeID;
         private byte bitrateTypeID;
@@ -91,10 +91,7 @@ namespace ATL.AudioData.IO
         public string FileName { get; }
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return SUPPORTED_METAS;
-        }
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         /// <inheritdoc/>

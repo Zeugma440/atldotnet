@@ -3,7 +3,6 @@ using System.IO;
 using static ATL.AudioData.AudioDataManager;
 using Commons;
 using static ATL.ChannelsArrangements;
-using System.Collections.Generic;
 using System.Buffers.Binary;
 
 namespace ATL.AudioData.IO
@@ -15,7 +14,7 @@ namespace ATL.AudioData.IO
     {
         public static readonly byte[] TAK_ID = Utils.Latin1Encoding.GetBytes("tBaK");
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.APE };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.APE];
 
         // Private declarations
         private uint bits;
@@ -38,7 +37,7 @@ namespace ATL.AudioData.IO
         public ChannelsArrangement ChannelsArrangement { get; private set; }
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         public long AudioDataOffset { get; set; }

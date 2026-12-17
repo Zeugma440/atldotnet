@@ -274,10 +274,7 @@ namespace ATL.AudioData
         /// <inheritdoc/>
         public long AudioDataSize => audioData.AudioDataSize;
         /// <inheritdoc/>
-        public List<TagType> GetSupportedMetas()
-        {
-            return audioData.GetSupportedMetas();
-        }
+        public TagType[] GetSupportedMetas() => audioData.GetSupportedMetas();
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => audioData.IsNativeMetadataRich;
         /// <inheritdoc/>

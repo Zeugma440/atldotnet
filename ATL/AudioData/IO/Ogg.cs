@@ -47,17 +47,17 @@ namespace ATL.AudioData.IO
         private static readonly byte[] OGG_PAGE_ID = Utils.Latin1Encoding.GetBytes("OggS");
 
         // Vorbis identification packet (frame) ID
-        private static readonly byte[] VORBIS_HEADER_ID = { 1, 0x76, 0x6F, 0x72, 0x62, 0x69, 0x73 }; // 1 + "vorbis"
+        private static readonly byte[] VORBIS_HEADER_ID = [1, 0x76, 0x6F, 0x72, 0x62, 0x69, 0x73]; // 1 + "vorbis"
 
         // Vorbis comment (tags) packet (frame) ID
-        private static readonly byte[] VORBIS_COMMENT_ID = { 3, 0x76, 0x6F, 0x72, 0x62, 0x69, 0x73 }; // 3 + "vorbis"
+        private static readonly byte[] VORBIS_COMMENT_ID = [3, 0x76, 0x6F, 0x72, 0x62, 0x69, 0x73]; // 3 + "vorbis"
 
         // Vorbis setup packet (frame) ID
-        private static readonly byte[] VORBIS_SETUP_ID = { 5, 0x76, 0x6F, 0x72, 0x62, 0x69, 0x73 }; // 5 + "vorbis"
+        private static readonly byte[] VORBIS_SETUP_ID = [5, 0x76, 0x6F, 0x72, 0x62, 0x69, 0x73]; // 5 + "vorbis"
 
 
         // Theora identification packet (frame) ID
-        private static readonly byte[] THEORA_HEADER_ID = { 0x80, 0x74, 0x68, 0x65, 0x6F, 0x72, 0x61 }; // 0x80 + "theora"
+        private static readonly byte[] THEORA_HEADER_ID = [0x80, 0x74, 0x68, 0x65, 0x6F, 0x72, 0x61]; // 0x80 + "theora"
 
 
         // Opus parameter frame ID
@@ -68,7 +68,7 @@ namespace ATL.AudioData.IO
 
 
         // FLAC identification packet (frame) ID
-        private static readonly byte[] FLAC_HEADER_ID = { 0x7F, 0x46, 0x4C, 0x41, 0x43 }; // 0x7f + "FLAC"
+        private static readonly byte[] FLAC_HEADER_ID = [0x7F, 0x46, 0x4C, 0x41, 0x43]; // 0x7f + "FLAC"
 
 
         // Speex identification packet (frame) ID
@@ -76,7 +76,7 @@ namespace ATL.AudioData.IO
 
         
         // According to id3.org (FAQ), ID3 is not compatible with OGG. Hence ATL does not allow ID3 tags to be written on OGG files; native is for VorbisTag
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
 
         private readonly AudioFormat audioFormat;
@@ -486,7 +486,7 @@ namespace ATL.AudioData.IO
         public int CodecFamily => contents == Contents.FLAC ? AudioDataIOFactory.CF_LOSSLESS : AudioDataIOFactory.CF_LOSSY;
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => true;
 

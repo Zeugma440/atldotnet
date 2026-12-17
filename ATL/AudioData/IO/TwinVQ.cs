@@ -20,7 +20,7 @@ namespace ATL.AudioData.IO
         // Twin VQ header ID
         private static readonly byte[] TWIN_ID = Utils.Latin1Encoding.GetBytes("TWIN");
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V1 };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V1];
 
         // Mapping between TwinVQ frame codes and ATL frame codes
         private static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>
@@ -105,7 +105,7 @@ namespace ATL.AudioData.IO
         public ChannelsArrangement ChannelsArrangement { get; private set; }
 
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         /// <inheritdoc/>

@@ -2,7 +2,6 @@ using ATL.Logging;
 using Commons;
 using System;
 using System.Buffers.Binary;
-using System.Collections.Generic;
 using System.IO;
 using static ATL.AudioData.AudioDataManager;
 using static ATL.ChannelsArrangements;
@@ -19,7 +18,7 @@ namespace ATL.AudioData.IO
         private static readonly byte[] FMT_ID = Utils.Latin1Encoding.GetBytes("fmt ");
         private const string ID3_ID = "ID3 ";
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.ID3V2 };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.ID3V2];
 
 
         // Private declarations
@@ -53,10 +52,7 @@ namespace ATL.AudioData.IO
         public double Duration { get; private set; }
 
         public ChannelsArrangement ChannelsArrangement => channelsArrangement;
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas()
-        {
-            return SUPPORTED_METAS;
-        }
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         // IMetaDataEmbedder

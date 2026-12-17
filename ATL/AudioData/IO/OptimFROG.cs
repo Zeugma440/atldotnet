@@ -1,7 +1,6 @@
 using Commons;
 using System;
 using System.Buffers.Binary;
-using System.Collections.Generic;
 using System.IO;
 using static ATL.AudioData.AudioDataManager;
 using static ATL.ChannelsArrangements;
@@ -16,17 +15,17 @@ namespace ATL.AudioData.IO
         private static readonly byte[] OFR_SIGNATURE = Utils.Latin1Encoding.GetBytes("OFR ");
 
 #pragma warning disable S1144 // Unused private types or members should be removed
-        private static readonly string[] OFR_COMPRESSION = new string[10]
-        {
+        private static readonly string[] OFR_COMPRESSION =
+        [
             "fast", "normal", "high", "extra",
             "best", "ultra", "insane", "highnew", "extranew", "bestnew"
-        };
+        ];
 
-        private static readonly sbyte[] OFR_BITS = new sbyte[11]
-        {
+        private static readonly sbyte[] OFR_BITS =
+        [
             8, 8, 16, 16, 24, 24, 32, 32,
             -32, -32, -32 //negative value corresponds to floating point type.
-        };
+        ];
 #pragma warning restore S1144 // Unused private types or members should be removed
 
 
@@ -56,7 +55,7 @@ namespace ATL.AudioData.IO
             }
         }
 
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.ID3V1 };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.ID3V1];
 
 
         private readonly TOfrHeader header = new TOfrHeader();
@@ -143,7 +142,7 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         public static bool IsValidHeader(ReadOnlySpan<byte> data) => data.StartsWith(OFR_SIGNATURE);
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
 

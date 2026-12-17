@@ -6,7 +6,6 @@ using Commons;
 using System.Text;
 using static ATL.ChannelsArrangements;
 using static ATL.TagData;
-using System.Collections.Generic;
 
 namespace ATL.AudioData.IO
 {
@@ -36,7 +35,7 @@ namespace ATL.AudioData.IO
         private static readonly byte[] CORE_SIGNATURE = new byte[416];
 
         
-        private static readonly List<MetaDataIOFactory.TagType> SUPPORTED_METAS = new List<MetaDataIOFactory.TagType> { MetaDataIOFactory.TagType.NATIVE };
+        private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
 
         // Standard fields
@@ -72,7 +71,7 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         public long AudioDataSize { get; set; }
         /// <inheritdoc/>
-        public List<MetaDataIOFactory.TagType> GetSupportedMetas() => SUPPORTED_METAS;
+        public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
         /// <inheritdoc/>
         public bool IsNativeMetadataRich => false;
         /// <inheritdoc/>

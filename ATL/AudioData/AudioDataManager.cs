@@ -269,7 +269,7 @@ namespace ATL.AudioData
         {
             ISet<TagType> result = new HashSet<TagType>();
             var supportedMetas = audioDataIO.GetSupportedMetas();
-            switch (supportedMetas.Count)
+            switch (supportedMetas.Length)
             {
                 case <= 0:
                     break;
@@ -291,7 +291,7 @@ namespace ATL.AudioData
                             default:
                                 {
                                     var id3v2Exists = supportedMetas.Contains(TagType.ID3V2);
-                                    bool isNativeRich = audioDataIO.IsNativeMetadataRich && supportedMetas.Exists(meta => meta == TagType.NATIVE);
+                                    bool isNativeRich = audioDataIO.IsNativeMetadataRich && Array.Exists(supportedMetas, meta => meta == TagType.NATIVE);
                                     foreach (var meta in supportedMetas.Where(meta => meta != TagType.ID3V1))
                                     {
                                         switch (meta)
