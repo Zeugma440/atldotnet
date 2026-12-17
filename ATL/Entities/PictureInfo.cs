@@ -3,6 +3,7 @@ using Commons;
 using HashDepot;
 using System;
 using System.IO;
+using System.Text;
 using static ATL.AudioData.MetaDataIOFactory;
 
 namespace ATL
@@ -363,23 +364,58 @@ namespace ATL
         /// <returns>String representation of the object</returns>
         public override string ToString()
         {
-            return Utils.BuildStrictLengthString(Position.ToString(), 2, '0', false) + valueToString();
+            return ComputeUniqueId(NativePicCode, Position, TagType, NativePicCodeStr, PicType);
         }
 
-        private string valueToString()
+        /// <summary>
+        /// Return the unique ID of the object
+        /// </summary>
+        /// <returns>Unique ID of the object</returns>
+        public static string ComputeUniqueId(object nativePicCode = null, int position = 1, TagType tagType = TagType.ANY, string nativePicCodeStr = "", PIC_TYPE picType = PIC_TYPE.Unsupported)
         {
-            if (NativePicCode > 0 && TagType != TagType.ANY)
-                return 10000000 * (int)TagType + "N" + NativePicCode;
+            int nativePicCodeFinal = -1;
+            string nativePicCodeStrFinal = nativePicCodeStr;
+            switch (nativePicCode)
+            {
+                case string picCodeStr:
+                    if (0 == nativePicCodeStrFinal.Length) nativePicCodeStrFinal = picCodeStr;
+                    break;
+                case byte code:
+                    nativePicCodeFinal = code;
+                    break;
+                case int picCode:
+                    nativePicCodeFinal = picCode;
+                    break;
+                case null:
+                    // Use default values above
+                    break;
+                default:
+                    LogDelegator.GetLogDelegate()(Log.LV_WARNING, "nativePicCode type is not supported; expected byte, int or string; found " + nativePicCode.GetType().Name);
+                    break;
+            }
 
-            if (!string.IsNullOrEmpty(NativePicCodeStr) && TagType != TagType.ANY)
-                return 10000000 * (int)TagType + "N" + NativePicCodeStr;
+            StringBuilder result = new StringBuilder();
+            result.Append(Utils.BuildStrictLengthString(position.ToString(), 2, '0', false));
 
-            if (PicType != PIC_TYPE.Unsupported)
-                return "T" + Utils.BuildStrictLengthString(((int)PicType).ToString(), 2, '0', false); // TagType doesn't matter if we're working with generic picture codes
-
-            LogDelegator.GetLogDelegate()(Log.LV_WARNING,
+            if (nativePicCodeFinal > 0 && tagType != TagType.ANY)
+            {
+                result.Append(10000000 * (int)tagType).Append('N').Append(nativePicCodeFinal);
+            }
+            else if (!string.IsNullOrEmpty(nativePicCodeStrFinal) && tagType != TagType.ANY)
+            {
+                result.Append(10000000 * (int)tagType).Append('N').Append(nativePicCodeStrFinal);
+            }
+            else if (picType != PIC_TYPE.Unsupported)
+            {
+                // TagType doesn't matter if we're working with generic picture codes
+                result.Append('T').Append(Utils.BuildStrictLengthString(((int)picType).ToString(), 2, '0', false)); 
+            }
+            else
+            {
+                LogDelegator.GetLogDelegate()(Log.LV_WARNING,
                 "Non-supported picture detected, but no native picture code found");
-            return "";
+            }
+            return result.ToString();
         }
 
         /// <summary>
