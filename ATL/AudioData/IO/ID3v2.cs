@@ -1893,8 +1893,9 @@ namespace ATL.AudioData.IO
 
             BinaryWriter w;
             MemoryStream s = null;
+            bool unsync = tagHeader.UsesUnsynchronisation && !isInsideUnsynch;
 
-            if (tagHeader.UsesUnsynchronisation && !isInsideUnsynch)
+            if (unsync)
             {
                 s = new MemoryStream((int)Size);
                 w = new BinaryWriter(s, tagEncoding);
@@ -2098,7 +2099,7 @@ namespace ATL.AudioData.IO
             }
 
 
-            if (tagHeader.UsesUnsynchronisation && !isInsideUnsynch)
+            if (unsync)
             {
                 s.Seek(0, SeekOrigin.Begin);
                 encodeUnsynchronizedStreamTo(s, writer);
