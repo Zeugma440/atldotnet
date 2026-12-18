@@ -7,25 +7,25 @@ namespace ATL.test.IO.MetaData
 {
     /*
      * IMPLEMENTED USE CASES
-     *  
+     *
      *  1. Single metadata fields
      *                                Read  | Add   | Remove
      *  Supported textual field     |   x   |  x    | x
      *  Unsupported textual field   |   x   |  x    | x
      *  Supported picture           |   x   |  x    | x
      *  Unsupported picture         |   x   |  x    | x
-     *  
+     *
      *  2. General behaviour
-     *  
+     *
      *  Whole tag removal
-     *  
+     *
      *  Conservation of unmodified tag items after tag editing
      *  Conservation of unsupported tag field after tag editing
      *  Conservation of supported pictures after tag editing
      *  Conservation of unsupported pictures after tag editing
-     *  
+     *
      *  3. Specific behaviour
-     *  
+     *
      *  Remove single supported picture (from normalized type and index)
      *  Remove single unsupported picture (with multiple pictures; checking if removing pic 2 correctly keeps pics 1 and 3)
      *
@@ -33,19 +33,19 @@ namespace ATL.test.IO.MetaData
 
     /*
      * TODO
-     * 
+     *
      * FUNCTIONAL
-     * 
+     *
      * Individual picture removal (from index > 1)
-     * 
+     *
      * Test multiplicity of field names
-     * 
-     * 
+     *
+     *
      * TECHNICAL
-     * 
+     *
      * Exact picture data conservation after tag editing
-     * 
-     * 
+     *
+     *
     */
 
 
@@ -378,7 +378,7 @@ namespace ATL.test.IO.MetaData
 
             /*
              * Not possible yet due to field order differences
-             * 
+             *
             string originalMD5 = TestUtils.GetFileMD5Hash(location);
             string testMD5 = TestUtils.GetFileMD5Hash(testFileLocation);
 
@@ -582,6 +582,39 @@ namespace ATL.test.IO.MetaData
         public void TagIO_RW_VorbisFLAC_AdditionalFieldsCase()
         {
             additionalFieldsCase(emptyFile, MetaDataIOFactory.TagType.NATIVE);
+        }
+
+        [TestMethod]
+        public void TagIO_Tag_AlternateKeys()
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile("FLAC/flac.flac");
+
+            new ConsoleLogger();
+
+            var track = new Track(testFileLocation);
+            Assert.AreEqual(4, track.DiscTotal);
+            Assert.IsFalse(track.AdditionalFields.ContainsKey("TOTALDISCS"));
+
+            track.DiscTotal = null;
+            var saved = track.Save();
+            Assert.IsTrue(saved);
+            Assert.AreEqual(0, track.DiscTotal);
+
+            track.AdditionalFields["TOTALDISCS"] = "1";
+            saved = track.Save();
+            Assert.IsTrue(saved);
+            // in the absence of the std key "DISCTOTAL" the alternate "TOTALDISCS"
+            // is promoted to DiscTotal
+            Assert.AreEqual(1, track.DiscTotal);
+
+            // add the std key back via AdditionalFields
+            track.AdditionalFields["DISCTOTAL"] = "4";
+            saved = track.Save();
+            Assert.IsTrue(saved);
+            // "DISCTOTAL" is picked as DiscTotal
+            // "TOTALDISCS" is relegated to AdditionalFields ATL adds the 0 prefix
+            Assert.AreEqual(4, track.DiscTotal);
+            Assert.AreEqual("01", track.AdditionalFields["TOTALDISCS"]);
         }
     }
 }
