@@ -192,5 +192,63 @@ namespace ATL.test.IO.MetaData
         {
             additionalFieldsCase(emptyFile, MetaDataIOFactory.TagType.APE);
         }
+
+        [TestMethod]
+        public void TagIO_Tag_Deletion()
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile("APE/ape.ape");
+
+            new ConsoleLogger();
+
+            var track = new Track(testFileLocation);
+            Assert.AreEqual("Bob", track.AlbumArtist);
+
+            track.AlbumArtist = "";
+            Assert.IsTrue(string.IsNullOrEmpty(track.AlbumArtist));
+
+            var saved = track.Save();
+            Assert.IsTrue(saved);
+            Assert.IsTrue(string.IsNullOrEmpty(track.AlbumArtist));
+
+            track.AlbumArtist = "Bob";
+            saved = track.Save();
+            Assert.IsTrue(saved);
+            Assert.AreEqual("Bob", track.AlbumArtist);
+        }
+
+        [TestMethod]
+        public void TagIO_Tag_AlternateKeys()
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile("APE/ape.ape");
+
+            new ConsoleLogger();
+
+            var track = new Track(testFileLocation);
+            Assert.AreEqual("Bob", track.AlbumArtist);
+            Assert.IsFalse(track.AdditionalFields.ContainsKey("ALBUMARTIST"));
+
+            track.AlbumArtist = "";
+            var saved = track.Save();
+            Assert.IsTrue(saved);
+            Assert.IsTrue(string.IsNullOrEmpty(track.AlbumArtist));
+
+            track.AdditionalFields["ALBUMARTIST"] = "Willis";
+            Assert.IsTrue(string.IsNullOrEmpty(track.AlbumArtist));
+            saved = track.Save();
+            Assert.IsTrue(saved);
+            // in the absence of the std key "ALBUM ARTIST" the alternate "ALBUMARTIST"
+            // is promoted to AlbumArtist
+            Assert.AreEqual("Willis", track.AlbumArtist);
+
+            // add the std key back via AdditionalFields
+            track.AdditionalFields["ALBUM ARTIST"] = "Bob";
+            saved = track.Save();
+            Assert.IsTrue(saved);
+            // the std key "ALBUM ARTIST" is used for AlbumArtist
+            // the alt key "ALBUMARTIST" is sent to AdditionalFields
+            Assert.AreEqual("Bob", track.AlbumArtist);
+            Assert.AreEqual("Willis", track.AdditionalFields["ALBUMARTIST"]);
+        }
+
     }
 }

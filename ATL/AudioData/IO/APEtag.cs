@@ -50,30 +50,43 @@ namespace ATL.AudioData.IO
          */
         private static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>(StringComparer.InvariantCultureIgnoreCase)
         {
-            { "TITLE", Field.TITLE },
-            { "ARTIST", Field.ARTIST },
-            { "ALBUM", Field.ALBUM },
-            { "TRACK", Field.TRACK_NUMBER_TOTAL },
-            { "YEAR", Field.RECORDING_DATE_OR_YEAR },
-            { "GENRE", Field.GENRE },
-            { "COMMENT", Field.COMMENT },
-            { "COPYRIGHT", Field.COPYRIGHT },
-            { "COMPOSER", Field.COMPOSER },
-            { "RATING", Field.RATING },
-            { "PREFERENCE", Field.RATING },
-            { "DISCNUMBER", Field.DISC_NUMBER_TOTAL },
-            { "DISC", Field.DISC_NUMBER_TOTAL },
+            ["ALBUM"] = Field.ALBUM,
+            ["ALBUM ARTIST"] = Field.ALBUM_ARTIST,
+            ["ALBUMSORT"] = Field.SORT_ALBUM,
+            ["ARTIST"] = Field.ARTIST,
+            ["ARTISTSORT"] = Field.SORT_ARTIST,
+            ["BPM"] = Field.BPM,
+            ["CATALOGNUMBER"] = Field.CATALOG_NUMBER,
+            ["COMMENT"] = Field.COMMENT,
+            ["COMPOSER"] = Field.COMPOSER,
+            ["CONDUCTOR"] = Field.CONDUCTOR,
+            ["COPYRIGHT"] = Field.COPYRIGHT,
+            ["DISC"] = Field.DISC_NUMBER_TOTAL,
+            ["ENCODEDBY"] = Field.ENCODED_BY,
+            ["ENCODERSETTINGS"] = Field.ENCODER,
+            ["GENRE"] = Field.GENRE,
+            ["GROUPING"] = Field.GROUP,
+            ["ISRC"] = Field.ISRC,
+            ["LANGUAGE"] = Field.LANGUAGE,
+            ["LYRICIST"] = Field.LYRICIST,
+            ["LYRICS"] = Field.LYRICS_UNSYNCH,
+            ["ORIGINAL ARTIST"] = Field.ORIGINAL_ARTIST,
+            ["YEAR"] = Field.RECORDING_DATE_OR_YEAR,
+            ["TRACK"] = Field.TRACK_NUMBER_TOTAL,
+            ["TITLE"] = Field.TITLE,
+            ["TITLESORT"] = Field.SORT_TITLE,
+            ["PUBLISHER"] = Field.PUBLISHER,
+            ["RATING"] = Field.RATING,
+        };
+
+        // the alternate mappings go here
+        // there shouldn't be any Field here that does not appear above
+        private static readonly IDictionary<string, Field> altFrameMapping = new Dictionary<string, Field>(StringComparer.InvariantCultureIgnoreCase)
+        {
             { "ALBUMARTIST", Field.ALBUM_ARTIST },
-            { "ALBUM ARTIST", Field.ALBUM_ARTIST },
-            { "CONDUCTOR", Field.CONDUCTOR },
-            { "LYRICS", Field.LYRICS_UNSYNCH },
-            { "PUBLISHER", Field.PUBLISHER },
-            { "BPM", Field.BPM },
-            { "ENCODEDBY", Field.ENCODED_BY },
-            { "LANGUAGE", Field.LANGUAGE },
-            { "ISRC", Field.ISRC },
-            { "CATALOGNUMBER", Field.CATALOG_NUMBER },
-            { "LYRICIST", Field.LYRICIST },
+            { "DISCNUMBER", Field.DISC_NUMBER_TOTAL },
+            { "PREFERENCE", Field.RATING },
+            { "ORIGINALARTIST", Field.ORIGINAL_ARTIST},
         };
 
         // Mix of classic APE mapping and its variations
@@ -277,7 +290,7 @@ namespace ATL.AudioData.IO
 
                         if (readParams.ReadPictures)
                         {
-                            // Description seems to be a null-terminated ANSI string containing 
+                            // Description seems to be a null-terminated ANSI string containing
                             //    * The frame name
                             //    * A byte (0x2E)
                             //    * The picture type (3 characters; similar to the 2nd part of the mime-type)
@@ -292,6 +305,27 @@ namespace ATL.AudioData.IO
                 }
 
                 source.Seek(valuePosition + frameDataSize, SeekOrigin.Begin);
+            }
+
+            // copy any entries with altFrameMapping to Fields if not
+            // already existing
+            var toDelete = new List<MetaFieldInfo>();
+            foreach (var kvp in tagData.AdditionalFields)
+            {
+                if (altFrameMapping.TryGetValue(kvp.NativeFieldCode, out var field))
+                {
+                    var liteField = tagData.getFieldDetails(field);
+                    if (liteField == null)
+                    {
+                        setMetaField(field, kvp.Value, frameName:kvp.NativeFieldCode);
+                        toDelete.Add(kvp);
+                    }
+                }
+            }
+
+            foreach (var entry in toDelete)
+            {
+                tagData.AdditionalFields.Remove(entry);
             }
 
             return true;
@@ -444,19 +478,24 @@ namespace ATL.AudioData.IO
             // Supported textual fields
             foreach (Field frameType in map.Keys)
             {
-                foreach (string s in frameMapping.Keys)
+                if (string.IsNullOrEmpty(map[frameType]))
+                    continue;
+
+                // get the key as read from LiteFieldInfo so a key resolved from the altFrameMapping
+                //      will be used
+                // else from the frameMapping for new entry
+                var liteField = tagData.getFieldDetails(frameType);
+                var key = ((liteField != null) && (liteField.FrameName.Length > 0))
+                    ? liteField.FrameName
+                    : frameMapping.Keys.FirstOrDefault(k => frameMapping[k] == frameType);
+
+                // the writtenFieldCodes check is required here coz of Year
+                if ((key != null) && !writtenFieldCodes.Contains(key))
                 {
-                    if (frameType == frameMapping[s])
-                    {
-                        if (map[frameType].Length > 0) // No frame with empty value
-                        {
-                            string value = formatBeforeWriting(frameType, tag, map, parameters);
-                            writeTextFrame(w, s, value, parameters.DefaultTextEncoding);
-                            writtenFieldCodes.Add(s.ToUpper());
-                            nbFrames++;
-                        }
-                        break;
-                    }
+                    string value = formatBeforeWriting(frameType, tag, map, parameters);
+                    writeTextFrame(w, key, value, parameters.DefaultTextEncoding);
+                    writtenFieldCodes.Add(key);
+                    nbFrames++;
                 }
             }
 
@@ -489,7 +528,7 @@ namespace ATL.AudioData.IO
             byte[] binaryValue = defaultTextEncoding.GetBytes(text);
             writer.Write(binaryValue);
 
-            // Go back to frame size location to write its actual size 
+            // Go back to frame size location to write its actual size
             var finalFramePos = writer.BaseStream.Position;
             writer.BaseStream.Seek(frameSizePos, SeekOrigin.Begin);
             writer.Write(binaryValue.Length);

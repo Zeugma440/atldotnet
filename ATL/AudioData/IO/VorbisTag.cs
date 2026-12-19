@@ -57,16 +57,14 @@ namespace ATL.AudioData.IO
                 { "COMPOSER", Field.COMPOSER },
                 { "TRACKNUMBER", Field.TRACK_NUMBER },
                 { "TRACKTOTAL", Field.TRACK_TOTAL },
-                { "TOTALTRACKS", Field.TRACK_TOTAL },
                 { "DISCNUMBER", Field.DISC_NUMBER },
                 { "DISCTOTAL", Field.DISC_TOTAL },
-                { "TOTALDISCS", Field.DISC_TOTAL },
                 { "COMMENT", Field.COMMENT },
                 { "ALBUMARTIST", Field.ALBUM_ARTIST },
                 { "CONDUCTOR", Field.CONDUCTOR },
                 { "RATING", Field.RATING },
                 { "COPYRIGHT", Field.COPYRIGHT },
-                { "PUBLISHER", Field.PUBLISHER },
+                { "ORGANIZATION", Field.PUBLISHER },
                 { "ORIGINALDATE", Field.PUBLISHING_DATE },
                 { "PRODUCTNUMBER", Field.PRODUCT_ID },
                 { "LYRICS", Field.LYRICS_UNSYNCH },
@@ -77,10 +75,17 @@ namespace ATL.AudioData.IO
                 { "LANGUAGE", Field.LANGUAGE },
                 { "ISRC", Field.ISRC },
                 { "CATALOGNUMBER", Field.CATALOG_NUMBER },
-                { "LABELNO", Field.CATALOG_NUMBER },
                 { "LYRICIST", Field.LYRICIST },
                 { "ALBUMARTISTSORT", Field.SORT_ALBUM_ARTIST },
                 { "ARTISTSORT", Field.SORT_ARTIST }
+        };
+
+        private static readonly IDictionary<string, Field> altFrameMapping = new Dictionary<string, Field>
+        {
+            { "TOTALTRACKS", Field.TRACK_TOTAL },
+            { "TOTALDISCS", Field.DISC_TOTAL },
+            { "PUBLISHER", Field.PUBLISHER },
+            { "LABELNO", Field.CATALOG_NUMBER },
         };
 
         // Tweak to prevent/allow pictures to be written within the rest of metadata (OGG vs. FLAC behaviour)
@@ -376,7 +381,7 @@ namespace ATL.AudioData.IO
                7) [framing_bit] = read a single bit as boolean
                8) if ( [framing_bit] unset or end of packet ) then ERROR
                9) done.
-               
+
                NOTE: The framing_bit is Ogg only
              */
 
@@ -452,6 +457,33 @@ namespace ATL.AudioData.IO
 
                 reader.Seek(position + size, SeekOrigin.Begin);
             }
+
+            // copy any entries with altFrameMapping to Fields if not
+            // already existing
+            // TODO extract the below lines into a fn PromoteAdditionalFields
+            // --> CUT
+            Span<int> idxToDelete = stackalloc int[tagData.AdditionalFields.Count];
+            var count = 0;
+            for (var i = 0; i < tagData.AdditionalFields.Count; i++)
+            {
+                var af = tagData.AdditionalFields[i];
+                if (altFrameMapping.TryGetValue(af.NativeFieldCode, out var field))
+                {
+                    var liteField = tagData.getFieldDetails(field);
+                    if (liteField == null)
+                    {
+                        setMetaField(field, af.Value, frameName:af.NativeFieldCode);
+                        idxToDelete[count++] = i;
+                    }
+                }
+            }
+
+            for (var i = count - 1; i >= 0; i--)
+            {
+                tagData.AdditionalFields.RemoveAt(idxToDelete[i]);
+            }
+            // --> /CUT
+
 
             structureHelper.AddZone(initialTagOffset, (int)(reader.Position - initialTagOffset), hasCoreSignature ? OGG_CORE_SIGNATURE : Array.Empty<byte>());
 
@@ -549,30 +581,37 @@ namespace ATL.AudioData.IO
             // Supported textual fields
             foreach (Field frameType in map.Keys)
             {
-                foreach (string s in frameMapping.Keys)
+                if (string.IsNullOrEmpty(map[frameType]))
+                    continue;
+
+                // get the key as read from LiteFieldInfo so a key resolved from the altFrameMapping
+                //      will be used
+                // else from the frameMapping for new entry
+                var liteField = tagData.getFieldDetails(frameType);
+                var key = ((liteField != null) && (liteField.FrameName.Length > 0))
+                    ? liteField.FrameName
+                    : frameMapping.Keys.FirstOrDefault(k => frameMapping[k] == frameType);
+
+                // the writtenFieldCodes check is required here coz of Year
+                if ((key != null) && !writtenFieldCodes.Contains(key))
                 {
-                    if (frameType == frameMapping[s])
+                    string value = formatBeforeWriting(frameType, tag, map, parameters);
+                    if (value.Contains(parameters.DisplayValueSeparator + ""))
                     {
-                        if (map[frameType].Length > 0) // Don't write frames with empty values
-                        {
-                            string value = formatBeforeWriting(frameType, tag, map, parameters);
-                            if (value.Contains(parameters.DisplayValueSeparator + ""))
-                            {
-                                // Write multiple fields when there are multiple values (specific to VorbisTag)
-                                string[] valueParts = value.Split(parameters.DisplayValueSeparator);
-                                foreach (string valuePart in valueParts) writeTextFrame(w, s, valuePart);
-                                nbFrames += (uint)valueParts.Length;
-                            }
-                            else
-                            {
-                                writeTextFrame(w, s, value);
-                                nbFrames++;
-                            }
-                            writtenFieldCodes.Add(s.ToUpper());
-                        }
-                        break;
+                        // Write multiple fields when there are multiple values (specific to VorbisTag)
+                        string[] valueParts = value.Split(parameters.DisplayValueSeparator, StringSplitOptions.RemoveEmptyEntries);
+                        foreach (string valuePart in valueParts) writeTextFrame(w, key, valuePart);
+                        nbFrames += (uint)valueParts.Length;
                     }
+                    else
+                    {
+                        writeTextFrame(w, key, value);
+                        nbFrames++;
+                    }
+
+                    writtenFieldCodes.Add(key);
                 }
+
             }
 
             // Chapters
