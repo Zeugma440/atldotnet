@@ -74,12 +74,12 @@ namespace ATL.AudioData.IO
         // Speex identification packet (frame) ID
         private static readonly byte[] SPEEX_HEADER_ID = Utils.Latin1Encoding.GetBytes("Speex   ");
 
-        
+
         // According to id3.org (FAQ), ID3 is not compatible with OGG. Hence ATL does not allow ID3 tags to be written on OGG files; native is for VorbisTag
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
 
-        private readonly AudioFormat audioFormat;
+        private readonly AudioFormat containerFormat;
 
         private readonly FileInfo info = new();
 
@@ -446,7 +446,7 @@ namespace ATL.AudioData.IO
         public Ogg(string filePath, AudioFormat format) : base(true, true, true, true)
         {
             FileName = filePath;
-            audioFormat = format;
+            containerFormat = format;
             resetData();
         }
 
@@ -457,30 +457,31 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                AudioFormat f = new AudioFormat(audioFormat);
-                string subformatName = null;
-                string subformatShortName = "";
+                short codecId = AudioCodecs.Unknown;
                 switch (contents)
                 {
                     case Contents.VORBIS:
-                        subformatName = "Vorbis";
+                        codecId = AudioCodecs.Vorbis;
                         break;
                     case Contents.OPUS:
-                        subformatName = "Opus Interactive Audio Codec";
-                        subformatShortName = "Opus";
+                        codecId = AudioCodecs.OPUS;
                         break;
                     case Contents.SPEEX:
-                        subformatName = "Speex";
+                        codecId = AudioCodecs.Speex;
                         break;
                     case Contents.FLAC:
-                        f.DataFormat = AudioDataIOFactory.GetInstance().getFormat(AudioDataIOFactory.CID_FLAC);
-                        break;
-                    default:
-                        subformatName = "Unsupported";
+                        codecId = AudioCodecs.FLAC;
                         break;
                 }
-                if (subformatName != null) f.SpecifyCodec(subformatName, subformatShortName, (byte)contents);
-                return f;
+                var codec = FormatRegistry.GetInstance().GetFormat(codecId);
+                var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(containerFormat.ContainerId, codec);
+                if (null == audioFormat)
+                {
+                    audioFormat = new AudioFormat(containerFormat);
+                    audioFormat.SpecifyCodec(codec);
+                    AudioDataIOFactory.GetInstance().RegisterFormat(audioFormat);
+                }
+                return audioFormat;
             }
         }
         public int CodecFamily => contents == Contents.FLAC ? AudioDataIOFactory.CF_LOSSLESS : AudioDataIOFactory.CF_LOSSY;

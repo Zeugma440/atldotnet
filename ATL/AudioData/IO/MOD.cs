@@ -45,46 +45,46 @@ namespace ATL.AudioData.IO
 
         private static readonly IDictionary<string, ModFormat> modFormats = new Dictionary<string, ModFormat>
         {
-            { "M.K.", new ModFormat("ProTracker", "M.K.", 31, 4) },
-            { "M!K!", new ModFormat("ProTracker", "M!K!", 31, 4) },
-            { "FLT4", new ModFormat("StarTrekker", "FLT4", 31, 4)},
-            { "2CHN", new ModFormat("FastTracker", "2CHN", 31, 2)},
-            { "4CHN", new ModFormat("FastTracker", "4CHN", 31, 4)},
-            { "6CHN", new ModFormat("FastTracker", "6CHN", 31, 6)},
-            { "8CHN", new ModFormat("FastTracker", "8CHN", 31, 8)},
-            { "OCTA", new ModFormat("FastTracker", "OCTA", 31, 8)},
-            { "FLT8", new ModFormat("StarTrekker", "FLT8", 31, 8)},
-            { "CD81", new ModFormat("Falcon", "CD81", 31, 8) },
-            { "10CH", new ModFormat("FastTracker", "10CH", 31, 10)},
-            { "12CH", new ModFormat("FastTracker", "12CH", 31, 12)},
-            { "14CH", new ModFormat("FastTracker", "14CH", 31, 14)},
-            { "11CH", new ModFormat("TakeTracker", "11CH", 31, 11)},
-            { "13CH", new ModFormat("TakeTracker", "13CH", 31, 13)},
-            { "15CH", new ModFormat("TakeTracker", "15CH", 31, 15)},
-            { "16CH", new ModFormat("FastTracker", "16CH", 31, 16)},
-            { "17CH", new ModFormat("FastTracker", "17CH", 31, 17)},
-            { "18CH", new ModFormat("FastTracker", "18CH", 31, 18)},
-            { "19CH", new ModFormat("FastTracker", "19CH", 31, 19)},
-            { "20CH", new ModFormat("FastTracker", "20CH", 31, 20)},
-            { "21CH", new ModFormat("FastTracker", "21CH", 31, 21)},
-            { "22CH", new ModFormat("FastTracker", "22CH", 31, 22)},
-            { "23CH", new ModFormat("FastTracker", "23CH", 31, 23)},
-            { "24CH", new ModFormat("FastTracker", "24CH", 31, 24)},
-            { "25CH", new ModFormat("FastTracker", "25CH", 31, 25)},
-            { "26CH", new ModFormat("FastTracker", "26CH", 31, 26)},
-            { "27CH", new ModFormat("FastTracker", "27CH", 31, 27)},
-            { "28CH", new ModFormat("FastTracker", "28CH", 31, 28)},
-            { "29CH", new ModFormat("FastTracker", "29CH", 31, 29)},
-            { "30CH", new ModFormat("FastTracker", "30CH", 31, 30)},
-            { "31CH", new ModFormat("FastTracker", "31CH", 31, 31)},
-            { "32CH", new ModFormat("FastTracker", "32CH", 31, 32)},
-            { "33CH", new ModFormat("FastTracker", "33CH", 31, 33)},
-            { "TDZ1", new ModFormat("TakeTracker", "TDZ1", 31, 1)},
-            { "TDZ2", new ModFormat("TakeTracker", "TDZ2", 31, 2)},
-            { "TDZ3", new ModFormat("TakeTracker", "TDZ3", 31, 3)},
-            { "5CHN", new ModFormat("TakeTracker", "5CHN", 31, 5)},
-            { "7CHN", new ModFormat("TakeTracker", "7CHN", 31, 7)},
-            { "9CHN", new ModFormat("TakeTracker", "9CHN", 31, 9)}
+            { "M.K.", new ModFormat(1, 31, 4) },
+            { "M!K!", new ModFormat(1, 31, 4) },
+            { "FLT4", new ModFormat(2, 31, 4)},
+            { "2CHN", new ModFormat(3, 31, 2)},
+            { "4CHN", new ModFormat(3, 31, 4)},
+            { "6CHN", new ModFormat(3, 31, 6)},
+            { "8CHN", new ModFormat(3, 31, 8)},
+            { "OCTA", new ModFormat(3, 31, 8)},
+            { "FLT8", new ModFormat(2, 31, 8)},
+            { "CD81", new ModFormat(4, 31, 8) },
+            { "10CH", new ModFormat(3, 31, 10)},
+            { "12CH", new ModFormat(3, 31, 12)},
+            { "14CH", new ModFormat(3, 31, 14)},
+            { "11CH", new ModFormat(5, 31, 11)},
+            { "13CH", new ModFormat(5, 31, 13)},
+            { "15CH", new ModFormat(5, 31, 15)},
+            { "16CH", new ModFormat(3, 31, 16)},
+            { "17CH", new ModFormat(3, 31, 17)},
+            { "18CH", new ModFormat(3, 31, 18)},
+            { "19CH", new ModFormat(3, 31, 19)},
+            { "20CH", new ModFormat(3, 31, 20)},
+            { "21CH", new ModFormat(3, 31, 21)},
+            { "22CH", new ModFormat(3, 31, 22)},
+            { "23CH", new ModFormat(3, 31, 23)},
+            { "24CH", new ModFormat(3, 31, 24)},
+            { "25CH", new ModFormat(3, 31, 25)},
+            { "26CH", new ModFormat(3, 31, 26)},
+            { "27CH", new ModFormat(3, 31, 27)},
+            { "28CH", new ModFormat(3, 31, 28)},
+            { "29CH", new ModFormat(3, 31, 29)},
+            { "30CH", new ModFormat(3, 31, 30)},
+            { "31CH", new ModFormat(3, 31, 31)},
+            { "32CH", new ModFormat(3, 31, 32)},
+            { "33CH", new ModFormat(3, 31, 33)},
+            { "TDZ1", new ModFormat(5, 31, 1)},
+            { "TDZ2", new ModFormat(5, 31, 2)},
+            { "TDZ3", new ModFormat(5, 31, 3)},
+            { "5CHN", new ModFormat(5, 31, 5)},
+            { "7CHN", new ModFormat(5, 31, 7)},
+            { "9CHN", new ModFormat(5, 31, 9)}
         };
 
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
@@ -98,7 +98,7 @@ namespace ATL.AudioData.IO
         private byte nbChannels;
 
         private SizeInfo sizeInfo;
-        private readonly AudioFormat audioFormat;
+        private readonly AudioFormat masterAudioFormat;
 
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
@@ -113,10 +113,19 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                AudioFormat f = new AudioFormat(audioFormat);
-                if (modFormats.TryGetValue(formatTag, out var format))
-                    f.SpecifyCodec(format.Name);
-                return f;
+                var subformat = Format.UNKNOWN_FORMAT;
+                if (modFormats.TryGetValue(formatTag, out var modFormat))
+                {
+                    subformat = FormatRegistry.GetInstance().GetFormat(AudioCodecs.MOD, modFormat.CodecSubId);
+                }
+                var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(masterAudioFormat.ContainerId, subformat);
+                if (null == audioFormat)
+                {
+                    audioFormat = new AudioFormat(masterAudioFormat);
+                    audioFormat.SpecifyCodec(subformat);
+                    AudioDataIOFactory.GetInstance().RegisterFormat(audioFormat);
+                }
+                return audioFormat;
             }
         }
         /// <inheritdoc/>
@@ -181,15 +190,13 @@ namespace ATL.AudioData.IO
 
         internal class ModFormat
         {
-            public readonly string Name;
-            public readonly string Signature;
+            public readonly byte CodecSubId;
             public readonly byte NbSamples = 0;
             public readonly byte NbChannels = 0;
 
-            public ModFormat(string name, string sig, byte nbSamples, byte nbChannels)
+            public ModFormat(byte codecSubId, byte nbSamples, byte nbChannels)
             {
-                Name = name;
-                Signature = sig;
+                CodecSubId = codecSubId;
                 NbSamples = nbSamples;
                 NbChannels = nbChannels;
             }
@@ -215,7 +222,7 @@ namespace ATL.AudioData.IO
         public MOD(string filePath, AudioFormat format)
         {
             this.FileName = filePath;
-            this.audioFormat = format;
+            this.masterAudioFormat = format;
             resetData();
         }
 

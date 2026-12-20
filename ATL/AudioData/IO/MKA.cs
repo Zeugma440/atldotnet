@@ -119,45 +119,43 @@ namespace ATL.AudioData.IO
 
         private const int TRACKTYPE_AUDIO = 2;
 
-        // Mapping between MKV format ID and ATL format IDs
-        private static readonly Dictionary<string, int> codecsMappingCodes = new Dictionary<string, int>
+        // Mapping between MKV format ID and ATL Codec IDs
+        // 
+        private static readonly Dictionary<string, Tuple<short, byte>> codecsMappingCodes = new Dictionary<string, Tuple<short, byte>>
         {
-            { "A_MPEG/L3", AudioDataIOFactory.CID_MPEG },
-            { "A_MPEG/L2", AudioDataIOFactory.CID_MPEG },
-            { "A_MPEG/L1", AudioDataIOFactory.CID_MPEG },
-            { "A_PCM/INT/BIG", AudioDataIOFactory.CID_WAV },
-            { "A_PCM/INT/LIT", AudioDataIOFactory.CID_WAV },
-            { "A_PCM/FLOAT/IEEE", AudioDataIOFactory.CID_WAV },
-            { "A_MPC", AudioDataIOFactory.CID_MPC },
-            { "A_AC3", AudioDataIOFactory.CID_AC3 },
-            { "A_AC3/BSID9", AudioDataIOFactory.CID_AC3 },
-            { "A_AC3/BSID10", AudioDataIOFactory.CID_AC3 },
-            // No support for ALAC
-            { "A_DTS", AudioDataIOFactory.CID_DTS },
-            { "A_DTS/EXPRESS", AudioDataIOFactory.CID_DTS },
-            { "A_DTS/LOSSLESS", AudioDataIOFactory.CID_DTS },
-            { "A_VORBIS", AudioDataIOFactory.CID_OGG },
-            { "A_FLAC", AudioDataIOFactory.CID_FLAC },
+            { "A_MPEG/L3", Format.MakeKey(AudioCodecs.MPEG, 3) },
+            { "A_MPEG/L2", Format.MakeKey(AudioCodecs.MPEG, 2) },
+            { "A_MPEG/L1", Format.MakeKey(AudioCodecs.MPEG, 1) },
+            { "A_PCM/INT/BIG", Format.MakeKey(AudioCodecs.Linear_PCM) },
+            { "A_PCM/INT/LIT", Format.MakeKey(AudioCodecs.Linear_PCM) },
+            { "A_PCM/FLOAT/IEEE", Format.MakeKey(AudioCodecs.IEEE_FLOAT) },
+            { "A_MPC", Format.MakeKey(AudioCodecs.MPC) },
+            { "A_AC3", Format.MakeKey(AudioCodecs.AC3) },
+            { "A_AC3/BSID9", Format.MakeKey(AudioCodecs.AC3) },
+            { "A_AC3/BSID10", Format.MakeKey(AudioCodecs.AC3) },
+            { "A_ALAC", Format.MakeKey(AudioCodecs.ALAC) },
+            { "A_DTS", Format.MakeKey(AudioCodecs.DTS) },
+            { "A_DTS/EXPRESS", Format.MakeKey(AudioCodecs.DTS) },
+            { "A_DTS/LOSSLESS", Format.MakeKey(AudioCodecs.DTS) },
+            { "A_VORBIS", Format.MakeKey(AudioCodecs.Vorbis) },
+            { "A_FLAC", Format.MakeKey(AudioCodecs.FLAC) },
             // No support for RealMedia
             // No support for MS ACM
-            { "A_AAC/MPEG2/MAIN", AudioDataIOFactory.CID_AAC },
-            { "A_AAC/MPEG2/LC", AudioDataIOFactory.CID_AAC },
-            { "A_AAC/MPEG2/LC/SBR", AudioDataIOFactory.CID_AAC },
-            { "A_AAC/MPEG2/SSR", AudioDataIOFactory.CID_AAC },
-            { "A_AAC/MPEG4/MAIN", AudioDataIOFactory.CID_AAC },
-            { "A_AAC/MPEG4/LC", AudioDataIOFactory.CID_AAC },
-            { "A_AAC/MPEG4/LC/SBR", AudioDataIOFactory.CID_AAC },
-            { "A_AAC/MPEG4/SSR", AudioDataIOFactory.CID_AAC },
-            { "A_AAC/MPEG4/LTP", AudioDataIOFactory.CID_AAC },
+            { "A_AAC/MPEG2/MAIN", Format.MakeKey(AudioCodecs.AAC) },
+            { "A_AAC/MPEG2/LC", Format.MakeKey(AudioCodecs.AAC) },
+            { "A_AAC/MPEG2/LC/SBR", Format.MakeKey(AudioCodecs.AAC) },
+            { "A_AAC/MPEG2/SSR", Format.MakeKey(AudioCodecs.AAC) },
+            { "A_AAC/MPEG4/MAIN", Format.MakeKey(AudioCodecs.AAC) },
+            { "A_AAC/MPEG4/LC", Format.MakeKey(AudioCodecs.AAC) },
+            { "A_AAC/MPEG4/LC/SBR", Format.MakeKey(AudioCodecs.AAC) },
+            { "A_AAC/MPEG4/SSR", Format.MakeKey(AudioCodecs.AAC) },
+            { "A_AAC/MPEG4/LTP", Format.MakeKey(AudioCodecs.AAC) },
             // No support for QuickTime audio (though MP4 might be close)
-            { "A_TTA1", AudioDataIOFactory.CID_TTA },
-            { "A_WAVPACK4", AudioDataIOFactory.CID_WAVPACK },
+            { "A_TTA1", Format.MakeKey(AudioCodecs.TrueAudio) },
+            { "A_WAVPACK4", Format.MakeKey(AudioCodecs.WAVPack) },
             // No support for ATRAC1
-            { "A_OPUS", AudioDataIOFactory.CID_OGG }
+            { "A_OPUS", Format.MakeKey(AudioCodecs.OPUS) }
         };
-
-        // Mapping between MKV format ID and ATL formats
-        private static readonly Dictionary<string, Format> codecsMapping = new Dictionary<string, Format>();
 
         // Mapping between MKV tag names and ATL frame codes
         private static readonly Dictionary<string, Field> frameMapping = new Dictionary<string, Field>()
@@ -200,7 +198,7 @@ namespace ATL.AudioData.IO
         private const string ZONE_ATTACHMENTS = "attachments";
         private const string ZONE_CHAPTERS = "chapters";
 
-        
+
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
 
@@ -267,26 +265,6 @@ namespace ATL.AudioData.IO
 
         // ---------- CONSTRUCTORS & INITIALIZERS
 
-        static MKA()
-        {
-            var formats = AudioDataIOFactory.GetInstance().getFormats();
-            foreach (var cmc in codecsMappingCodes)
-            {
-                var format = formats.Where(f => f.MainID == cmc.Value).ToList();
-                if (format.Count > 0)
-                {
-                    var formatFinal = format[0];
-                    formatFinal = cmc.Key switch
-                    {
-                        "A_OPUS" => new AudioFormat(formatFinal.MainID, "Opus"),
-                        "A_VORBIS" => new AudioFormat(formatFinal.MainID, "Vorbis"),
-                        _ => formatFinal
-                    };
-                    codecsMapping.Add(cmc.Key, formatFinal);
-                }
-            }
-        }
-
         /// <summary>
         /// Constructor
         /// </summary>
@@ -320,6 +298,15 @@ namespace ATL.AudioData.IO
 
 
         // ---------- SUPPORT METHODS
+
+        private Format getCodec(string codecId)
+        {
+            if (codecsMappingCodes.TryGetValue(codecId, out Tuple<short, byte> value))
+            {
+                return FormatRegistry.GetInstance().GetFormat(value.Item1, value.Item2);
+            }
+            return Format.UNKNOWN_FORMAT;
+        }
 
         private void indexSilentZones(EBMLReader reader)
         {
@@ -387,7 +374,16 @@ namespace ATL.AudioData.IO
 
                 var codecId = "";
                 if (reader.seekElement(0x86)) codecId = reader.readString().ToUpper(); // CodecID
-                if (codecsMapping.TryGetValue(codecId, out var value)) audioFormat.SpecifyCodec(value);
+
+                var codec = getCodec(codecId);
+                var actualAudioFormat = AudioDataIOFactory.GetInstance().GetFromIds(audioFormat.ContainerId, codec);
+                if (null == actualAudioFormat)
+                {
+                    actualAudioFormat = new AudioFormat(audioFormat);
+                    actualAudioFormat.SpecifyCodec(codec);
+                    AudioDataIOFactory.GetInstance().RegisterFormat(actualAudioFormat);
+                }
+                audioFormat = actualAudioFormat;
 
                 reader.seek(trackEntryOffset);
                 if (reader.seekElement(0xE1)) audioOffset = reader.Position; // Audio

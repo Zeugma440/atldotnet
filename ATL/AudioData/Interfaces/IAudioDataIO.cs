@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using ATL.AudioData.IO;
 using System.IO;
 using static ATL.ChannelsArrangements;

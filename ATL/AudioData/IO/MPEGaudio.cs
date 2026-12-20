@@ -80,8 +80,13 @@ namespace ATL.AudioData.IO
         private const byte MPEG_LAYER_II = 2;                               // Layer II
         private const byte MPEG_LAYER_I = 3;                                 // Layer I
 
-        // MPEG layer names
-        private static readonly string[] MPEG_LAYER = ["Layer ?", "Layer III", "Layer II", "Layer I"];
+        private static readonly IDictionary<int, Tuple<short, byte>> codecsById = new Dictionary<int, Tuple<short, byte>>
+        {
+            {1, Format.MakeKey(AudioCodecs.MPEG, 3) },
+            {2, Format.MakeKey(AudioCodecs.MPEG, 2) },
+            {3, Format.MakeKey(AudioCodecs.MPEG, 1) }
+        };
+        
 
         // Channel mode codes
         private const byte MPEG_CM_STEREO = 0;                                // Stereo
@@ -208,7 +213,6 @@ namespace ATL.AudioData.IO
             /// <summary>
             /// Get MPEG layer name
             /// </summary>
-            public string Layer => MPEG_LAYER[LayerID];
             public ushort BitRate => MPEG_BIT_RATE[VersionID, LayerID, BitRateID];
             public ushort SampleRate => MPEG_SAMPLE_RATE[VersionID, SampleRateID];
             public int Padding => PaddingBit ? 1 : 0;
@@ -291,7 +295,7 @@ namespace ATL.AudioData.IO
 
         private VBRData vbrData = new();
         private FrameHeader FirstFrame = new();
-        private readonly AudioFormat audioFormat;
+        private readonly AudioFormat masterAudioFormat;
         private float avgBitrate;
 
 
@@ -312,10 +316,15 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                AudioFormat f = new AudioFormat(audioFormat);
-                f.ContainerName += $" ({FirstFrame.Layer})";
-                f.ContainerShortName = "MP" + (4 - FirstFrame.LayerID);
-                return f;
+                var codec = getCodec(FirstFrame.LayerID);
+                var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(masterAudioFormat.ContainerId, codec);
+                if (null == audioFormat)
+                {
+                    audioFormat = new AudioFormat(masterAudioFormat);
+                    audioFormat.SpecifyCodec(codec);
+                    AudioDataIOFactory.GetInstance().RegisterFormat(audioFormat);
+                }
+                return audioFormat;
             }
         }
         public int CodecFamily => AudioDataIOFactory.CF_LOSSY;
@@ -340,11 +349,20 @@ namespace ATL.AudioData.IO
         public MPEGaudio(string filePath, AudioFormat format)
         {
             this.FileName = filePath;
-            audioFormat = format;
+            masterAudioFormat = format;
             resetData();
         }
 
         // ********************* Auxiliary functions & voids ********************
+
+        private static Format getCodec(int codecId)
+        {
+            if (codecsById.TryGetValue(codecId, out Tuple<short, byte> value))
+            {
+                return FormatRegistry.GetInstance().GetFormat(value.Item1, value.Item2);
+            }
+            return Format.UNKNOWN_FORMAT;
+        }
 
         public static bool IsValidFrameHeader(ReadOnlySpan<byte> data)
         {

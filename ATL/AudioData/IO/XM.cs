@@ -48,7 +48,7 @@ namespace ATL.AudioData.IO
         private string trackerName;
 
         private SizeInfo sizeInfo;
-        private readonly AudioFormat audioFormat;
+        private readonly AudioFormat baseAudioFormat;
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
 
@@ -59,8 +59,9 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                AudioFormat f = new AudioFormat(audioFormat);
-                f.SpecifyCodec(trackerName);
+                AudioFormat f = new AudioFormat(baseAudioFormat);
+                // Specific behaviour : one can't predict the tracker name
+                f.SpecifyCodec(new Format(baseAudioFormat.ContainerId, trackerName));
                 return f;
             }
         }
@@ -130,7 +131,7 @@ namespace ATL.AudioData.IO
         public XM(string filePath, AudioFormat format)
         {
             this.FileName = filePath;
-            audioFormat = format;
+            baseAudioFormat = format;
             resetData();
         }
 

@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using System.Security.Cryptography.X509Certificates;
 
 namespace ATL
 {
@@ -44,13 +43,14 @@ namespace ATL
         /// <summary>
         /// Construct a format
         /// </summary>
-        /// <param name="id">Unique ID</param>
+        /// <param name="mainId">Unique ID</param>
         /// <param name="name">Name</param>
         /// <param name="shortName">Short name</param>
+        /// <param name="subId">Sub-ID (relative to mainId; optional)</param>
         /// <param name="writable">Indicate if ATL implements writing for this Format</param>
-        public Format(short id, string name, string shortName = "", bool writable = true)
+        public Format(short mainId, string name, string shortName = "", byte subId = 0, bool writable = true)
         {
-            init(id, name, 0 == shortName.Length ? name : shortName, writable);
+            init(mainId, name, 0 == shortName.Length ? name : shortName, subId, writable);
         }
 
         /// <summary>
@@ -88,13 +88,15 @@ namespace ATL
         /// <summary>
         /// Initialize the object from its parts
         /// </summary>
-        /// <param name="id">Unique ID</param>
+        /// <param name="mainId">Unique ID</param>
         /// <param name="name">Name</param>
         /// <param name="shortName">Short name</param>
+        /// <param name="subId">Sub-ID (relative to mainId; optional)</param>
         /// <param name="writable">Indicate if ATL implements writing for this Format</param>
-        protected void init(short id, string name, string shortName = "", bool writable = true)
+        protected void init(short mainId, string name, string shortName = "", byte subId = 0, bool writable = true)
         {
-            MainID = id;
+            MainID = mainId;
+            SubID = subId;
             Name = name;
             ShortName = 0 == shortName.Length ? name : shortName;
             Readable = true;
@@ -111,7 +113,7 @@ namespace ATL
         /// <summary>
         /// Add to the given suffix to name, and the given sub-ID to the ID
         /// </summary>
-        public void MakeSubformat(String suffix, byte subId)
+        public void MakeSubformat(string suffix, byte subId)
         {
             Name = Name + suffix;
             SubID = subId;
@@ -135,7 +137,7 @@ namespace ATL
         /// <summary>
         /// Unique ID
         /// </summary>
-        protected virtual int UniqueID => (MainID << 24) + SubID;
+        public virtual int UniqueID => AssembleIds(MainID, SubID);
 
         /// <summary>
         /// Check if the given data matches that format's header signature
@@ -214,6 +216,16 @@ namespace ATL
         public bool IsValidExtension(string ext)
         {
             return extList.ContainsKey(ext.ToLower());
+        }
+
+        public static int AssembleIds(short mainId, byte subId)
+        {
+            return (mainId << 24) | subId;
+        }
+
+        internal static Tuple<short, byte> MakeKey(short formatId, byte subId = 0)
+        {
+            return new Tuple<short, byte>(formatId, subId);
         }
     }
 }

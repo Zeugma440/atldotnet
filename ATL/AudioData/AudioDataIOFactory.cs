@@ -1,3 +1,4 @@
+#nullable enable
 using ATL.AudioData.IO;
 using ATL.Logging;
 using System;
@@ -16,66 +17,68 @@ namespace ATL.AudioData
         /// <summary>
         /// Streamed, lossy data
         /// </summary>
-        public const int CF_LOSSY = 0;
+        public const byte CF_LOSSY = 0;
         /// <summary>
         /// Streamed, lossless data
         /// </summary>
-        public const int CF_LOSSLESS = 1;
+        public const byte CF_LOSSLESS = 1;
         /// <summary>
         /// Sequenced with embedded sound library
         /// </summary>
-        public const int CF_SEQ_WAV = 2;
+        public const byte CF_SEQ_WAV = 2;
         /// <summary>
         /// Sequenced with codec or hardware-dependent sound library
         /// </summary>
-        public const int CF_SEQ = 3;
+        public const byte CF_SEQ = 3;
 
         /// <summary>
         /// Max number of alternate formats having the same file extension
         /// </summary>
-        public const int MAX_ALTERNATES = 2;
+        public const byte MAX_ALTERNATES = 2;
 
         internal const string IN_MEMORY = "in-memory";
+
+        // Codec IDs
+#pragma warning disable CS1591 // Missing XML comment
+        public const byte CID_MPEG = 1;
+        public const byte CID_OGG = 2;
+        public const byte CID_MPC = 3;
+        public const byte CID_FLAC = 4;
+        public const byte CID_APE = 5;
+        public const byte CID_WMA = 6;
+        public const byte CID_MIDI = 7;
+        public const byte CID_AAC = 8;
+        public const byte CID_AC3 = 9;
+        public const byte CID_OFR = 10;
+        public const byte CID_WAVPACK = 11;
+        public const byte CID_WAV = 12;
+        public const byte CID_PSF = 13;
+        public const byte CID_SPC = 14;
+        public const byte CID_DTS = 15;
+        public const byte CID_VQF = 16;
+        public const byte CID_TTA = 17;
+        public const byte CID_DSF = 18;
+        public const byte CID_TAK = 19;
+        public const byte CID_MOD = 20;
+        public const byte CID_S3M = 21;
+        public const byte CID_XM = 22;
+        public const byte CID_IT = 23;
+        public const byte CID_AIFF = 24;
+        public const byte CID_VGM = 25;
+        public const byte CID_GYM = 26;
+        public const byte CID_MP4 = 27;
+        public const byte CID_AA = 28;
+        public const byte CID_CAF = 29;
+        public const byte CID_MKA = 30;
+        public const byte CID_DFF = 31;
+#pragma warning restore CS1591 // Missing XML comment
 
         // The instance of this factory
         private static AudioDataIOFactory theFactory;
 
         private static readonly Lock _lockable = new();
 
-        // Codec IDs
-#pragma warning disable CS1591 // Missing XML comment
-        public const short CID_MPEG = 1;
-        public const short CID_OGG = 2;
-        public const short CID_MPC = 3;
-        public const short CID_FLAC = 4;
-        public const short CID_APE = 5;
-        public const short CID_WMA = 6;
-        public const short CID_MIDI = 7;
-        public const short CID_AAC = 8;
-        public const short CID_AC3 = 9;
-        public const short CID_OFR = 10;
-        public const short CID_WAVPACK = 11;
-        public const short CID_WAV = 12;
-        public const short CID_PSF = 13;
-        public const short CID_SPC = 14;
-        public const short CID_DTS = 15;
-        public const short CID_VQF = 16;
-        public const short CID_TTA = 17;
-        public const short CID_DSF = 18;
-        public const short CID_TAK = 19;
-        public const short CID_MOD = 20;
-        public const short CID_S3M = 21;
-        public const short CID_XM = 22;
-        public const short CID_IT = 23;
-        public const short CID_AIFF = 24;
-        public const short CID_VGM = 25;
-        public const short CID_GYM = 26;
-        public const short CID_MP4 = 27;
-        public const short CID_AA = 28;
-        public const short CID_CAF = 29;
-        public const short CID_MKA = 30;
-        public const short CID_DFF = 31;
-#pragma warning restore CS1591 // Missing XML comment
+        private readonly Dictionary<int, AudioFormat> formatsById = [];
 
         // ------------------------------------------------------------------------------------------
 
@@ -503,6 +506,22 @@ namespace ATL.AudioData
                 CID_DFF => new DFF(path, theFormat),
                 _ => new DummyReader(path)
             };
+        }
+
+        public AudioFormat? GetFromIds(byte containerId, Format dataFormat)
+        {
+            return GetFromIds(containerId, dataFormat.MainID, dataFormat.SubID);
+        }
+
+        private AudioFormat? GetFromIds(byte containerId, short formatMainId, byte formatSubId)
+        {
+            if (!formatsById.TryGetValue(AudioFormat.AssembleIds(containerId, formatMainId, formatSubId), out AudioFormat? value1)) return null;
+            return value1;
+        }
+
+        public void RegisterFormat(AudioFormat format)
+        {
+            formatsById[format.UniqueID] = format;
         }
     }
 }

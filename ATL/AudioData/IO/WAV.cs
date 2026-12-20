@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Xml;
 using static ATL.AudioData.AudioDataManager;
 using static ATL.ChannelsArrangements;
 using static ATL.TagData;
@@ -26,12 +27,6 @@ namespace ATL.AudioData.IO
     {
         // Format type names
         public const string WAV_FORMAT_UNKNOWN = "Unknown";
-        public const string WAV_FORMAT_PCM = "Windows PCM";
-        public const string WAV_FORMAT_ADPCM = "Microsoft ADPCM";
-        public const string WAV_FORMAT_ALAW = "A-LAW";
-        public const string WAV_FORMAT_MULAW = "MU-LAW";
-        public const string WAV_FORMAT_DVI_IMA_ADPCM = "DVI/IMA ADPCM";
-        public const string WAV_FORMAT_MP3 = "MPEG Layer III";
 
         private static readonly byte[] HEADER_RIFF = Utils.Latin1Encoding.GetBytes("RIFF");
         private static readonly byte[] HEADER_RIFX = Utils.Latin1Encoding.GetBytes("RIFX");
@@ -67,7 +62,7 @@ namespace ATL.AudioData.IO
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.ID3V1];
 
 
-        private ushort formatId;
+        private ushort codecId;
         private uint sampleRate;
         private uint bytesPerSecond;
         private ushort bitsPerSample;
@@ -75,13 +70,31 @@ namespace ATL.AudioData.IO
         private long headerSize;
 
         private SizeInfo sizeInfo;
-        private readonly AudioFormat audioFormat;
+        private readonly AudioFormat masterAudioFormat;
         private readonly IDictionary<string, string> customNamespaces = new Dictionary<string, string>();
 
         private bool _isLittleEndian;
 
         private long id3v2Offset;
         private FileStructureHelper id3v2StructureHelper = new(false);
+
+        // Those are the most common codecs; the comprehensive list is there : https://www.recordingblogs.com/wiki/format-chunk-of-a-wave-file
+        private static readonly IDictionary<int, Tuple<short, byte>> codecsById = new Dictionary<int, Tuple<short, byte>>
+        {
+            { 1,    Format.MakeKey(AudioCodecs.MS_PCM) },
+            { 2,    Format.MakeKey(AudioCodecs.MS_ADPCM) },
+            { 3,    Format.MakeKey(AudioCodecs.IEEE_FLOAT) },
+            { 6,    Format.MakeKey(AudioCodecs.ALAW) },
+            { 7,    Format.MakeKey(AudioCodecs.ULAW) },
+            { 17,   Format.MakeKey(AudioCodecs.DVI_IMA_ADPCM) },
+            { 20,   Format.MakeKey(AudioCodecs.G723) },
+            { 49,   Format.MakeKey(AudioCodecs.GSM610) },
+            { 64,   Format.MakeKey(AudioCodecs.G721) },
+            { 80,   Format.MakeKey(AudioCodecs.MS_MPEG) },
+            { 85,   Format.MakeKey(AudioCodecs.MPEG, 3) },
+            { 255,  Format.MakeKey(AudioCodecs.AAC) },
+            { 61868,Format.MakeKey(AudioCodecs.FLAC) }
+        };
 
 
         // Mapping between WAV frame codes and ATL frame codes
@@ -105,7 +118,6 @@ namespace ATL.AudioData.IO
             { "info.ILNG", Field.LANGUAGE}
         };
 
-
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
 
         // IAudioDataIO
@@ -113,9 +125,15 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                AudioFormat f = new AudioFormat(audioFormat);
-                f.SpecifyCodec(getFormat());
-                return f;
+                var codec = getCodec(codecId);
+                var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(masterAudioFormat.ContainerId, codec);
+                if (null == audioFormat)
+                {
+                    audioFormat = new AudioFormat(masterAudioFormat);
+                    audioFormat.SpecifyCodec(codec);
+                    AudioDataIOFactory.GetInstance().RegisterFormat(audioFormat);
+                }
+                return audioFormat;
             }
         }
         public int SampleRate => (int)sampleRate;
@@ -186,7 +204,7 @@ namespace ATL.AudioData.IO
 
         protected void resetData()
         {
-            formatId = 0;
+            codecId = 0;
             sampleRate = 0;
             bytesPerSecond = 0;
             bitsPerSample = 0;
@@ -208,7 +226,7 @@ namespace ATL.AudioData.IO
         public WAV(string filePath, AudioFormat format)
         {
             this.FileName = filePath;
-            audioFormat = format;
+            masterAudioFormat = format;
             resetData();
         }
 
@@ -330,7 +348,7 @@ namespace ATL.AudioData.IO
                 else if (subChunkId.Equals(CHUNK_FORMAT, StringComparison.OrdinalIgnoreCase))
                 {
                     if (source.Read(data, 0, 2) < 2) return IMetaDataIO.ReadStatus.KO;
-                    formatId = isLittleEndian ? BinaryPrimitives.ReadUInt16LittleEndian(data) : BinaryPrimitives.ReadUInt16BigEndian(data);
+                    codecId = isLittleEndian ? BinaryPrimitives.ReadUInt16LittleEndian(data) : BinaryPrimitives.ReadUInt16BigEndian(data);
 
                     if (source.Read(data, 0, 2) < 2) return IMetaDataIO.ReadStatus.KO;
                     ChannelsArrangement = GuessFromChannelNumber(isLittleEndian ? BinaryPrimitives.ReadUInt16LittleEndian(data) : BinaryPrimitives.ReadUInt16BigEndian(data));
@@ -565,19 +583,13 @@ namespace ATL.AudioData.IO
             return (uint)input;
         }
 
-        private string getFormat()
+        private static Format getCodec(int codecId)
         {
-            // Get format type name
-            return formatId switch
+            if (codecsById.TryGetValue(codecId, out Tuple<short, byte> value))
             {
-                1 => WAV_FORMAT_PCM,
-                2 => WAV_FORMAT_ADPCM,
-                6 => WAV_FORMAT_ALAW,
-                7 => WAV_FORMAT_MULAW,
-                17 => WAV_FORMAT_DVI_IMA_ADPCM,
-                85 => WAV_FORMAT_MP3,
-                _ => "Unknown"
-            };
+                return FormatRegistry.GetInstance().GetFormat(value.Item1, value.Item2);
+            }
+            return Format.UNKNOWN_FORMAT;
         }
 
         private double getDuration()

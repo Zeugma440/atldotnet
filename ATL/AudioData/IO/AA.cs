@@ -1,15 +1,15 @@
-﻿using System;
-using System.IO;
-using System.Text;
-using static ATL.ChannelsArrangements;
+﻿using Commons;
+using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
-using static ATL.TagData;
+using System.IO;
+using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using static ATL.AudioData.FileStructureHelper;
-using System.Linq;
-using Commons;
-using System.Buffers.Binary;
+using static ATL.ChannelsArrangements;
+using static ATL.TagData;
 
 namespace ATL.AudioData.IO
 {
@@ -26,18 +26,18 @@ namespace ATL.AudioData.IO
     {
         public const int AA_MAGIC_NUMBER = 1469084982;
 
-        public const int TOC_HEADER_TERMINATOR = 1;
-        public const int TOC_CONTENT_TAGS = 2;
-        public const int TOC_AUDIO = 10;
-        public const int TOC_COVER_ART = 11;
+        private const int TOC_HEADER_TERMINATOR = 1;
+        private const int TOC_CONTENT_TAGS = 2;
+        private const int TOC_AUDIO = 10;
+        private const int TOC_COVER_ART = 11;
 
-        public const string CODEC_MP332 = "mp332";
-        public const string CODEC_ACELP85 = "acelp85";
-        public const string CODEC_ACELP16 = "acelp16";
+        private const string CODEC_MP332 = "mp332";
+        private const string CODEC_ACELP85 = "acelp85";
+        private const string CODEC_ACELP16 = "acelp16";
 
-        public const string ZONE_TOC = "toc";
-        public const string ZONE_TAGS = "2";
-        public const string ZONE_IMAGE = "11";
+        private const string ZONE_TOC = "toc";
+        private const string ZONE_TAGS = "2";
+        private const string ZONE_IMAGE = "11";
 
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
@@ -55,12 +55,19 @@ namespace ATL.AudioData.IO
             { "copyright", Field.COPYRIGHT },
         };
 
+        private static readonly IDictionary<string, Tuple<short, byte>> codecsById = new Dictionary<string, Tuple<short, byte>>
+        {
+            { CODEC_MP332,   Format.MakeKey(AudioCodecs.MPEG,3) },
+            { CODEC_ACELP85, Format.MakeKey(AudioCodecs.ACELP,1) },
+            { CODEC_ACELP16, Format.MakeKey(AudioCodecs.ACELP,1) }
+        };
 
-        private string codec;
+
+        private string codecId;
         private long tocOffset;
         private long tocSize;
 
-        private readonly AudioFormat audioFormat;
+        private readonly AudioFormat masterAudioFormat;
 
         private IDictionary<int, TocEntry> toc;
 
@@ -95,9 +102,15 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                AudioFormat f = new AudioFormat(audioFormat);
-                if (codec.Length > 0) f.SpecifyCodec(codec);
-                return f;
+                var codec = getCodec(codecId);
+                var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(masterAudioFormat.ContainerId, codec);
+                if (null == audioFormat)
+                {
+                    audioFormat = new AudioFormat(masterAudioFormat);
+                    audioFormat.SpecifyCodec(codec);
+                    AudioDataIOFactory.GetInstance().RegisterFormat(audioFormat);
+                }
+                return audioFormat;
             }
         }
         /// <inheritdoc/>
@@ -107,7 +120,7 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                switch (codec)
+                switch (codecId)
                 {
                     case CODEC_MP332:
                         return 32 / 8.0;
@@ -127,7 +140,7 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                return codec switch
+                return codecId switch
                 {
                     CODEC_MP332 => 22050,
                     CODEC_ACELP16 => 16000,
@@ -188,7 +201,7 @@ namespace ATL.AudioData.IO
 
         protected void resetData()
         {
-            codec = "";
+            codecId = "";
             tocOffset = 0;
             tocSize = 0;
             toc?.Clear();
@@ -199,7 +212,7 @@ namespace ATL.AudioData.IO
         public AA(string fileName, AudioFormat format)
         {
             this.FileName = fileName;
-            audioFormat = format;
+            masterAudioFormat = format;
             resetData();
         }
 
@@ -215,6 +228,15 @@ namespace ATL.AudioData.IO
         {
             if (Utils.ApproxEquals(BitRate, 0)) return 0;
             return AudioDataSize / (BitRate * 1000);
+        }
+
+        private static Format getCodec(string codecId)
+        {
+            if (codecsById.TryGetValue(codecId, out Tuple<short, byte> value))
+            {
+                return FormatRegistry.GetInstance().GetFormat(value.Item1, value.Item2);
+            }
+            return Format.UNKNOWN_FORMAT;
         }
 
         // Read header data
@@ -290,7 +312,7 @@ namespace ATL.AudioData.IO
                 string key = Encoding.UTF8.GetString(source.ReadBytes(keyLength));
                 string value = Encoding.UTF8.GetString(source.ReadBytes(valueLength)).Trim();
                 SetMetaField(key, value, readParams.ReadAllMetaFrames);
-                if ("codec".Equals(key)) codec = value;
+                if ("codec".Equals(key)) codecId = value;
             }
         }
 
