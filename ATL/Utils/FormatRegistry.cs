@@ -20,26 +20,34 @@ namespace ATL.AudioData
 
         private static readonly Lock _lockable = new Lock();
 
+        private string resourcePath = "";
+        private readonly HashSet<int> cachedLines = new HashSet<int>();
 
-        private static Format readResource(short mainId, byte subId)
+
+        private Format readResource(short mainId, byte subId)
         {
-            // Determine path
             var assembly = Assembly.GetExecutingAssembly();
-            // Format: "{Namespace}.{Folder}.{filename}.{Extension}"
-            string resourcePath = assembly.GetManifestResourceNames().Single(str => str.EndsWith(RESOURCE));
+            if (0 == resourcePath.Length)
+                resourcePath = assembly.GetManifestResourceNames().Single(str => str.EndsWith(RESOURCE));
 
             using (Stream stream = assembly.GetManifestResourceStream(resourcePath))
             using (StreamReader reader = new StreamReader(stream))
             {
                 string line = reader.ReadLine();
+                int lineNum = 0;
                 do
                 {
-                    string[] parts = line.Split(',');
-                    if (parts[0] == mainId.ToString() && parts[1] == subId.ToString())
+                    if (!cachedLines.Contains(lineNum))
                     {
-                        return new Format(mainId, parts[2], parts[3], subId, false);
+                        string[] parts = line.Split(',');
+                        if (parts[0] == mainId.ToString() && parts[1] == subId.ToString())
+                        {
+                            cachedLines.Add(lineNum);
+                            return new Format(mainId, parts[2], parts[3], subId, false);
+                        }
                     }
                     line = reader.ReadLine();
+                    lineNum++;
                 } while (line != null);
                 return Format.UNKNOWN_FORMAT;
             }
