@@ -109,7 +109,7 @@ namespace ATL.benchmark
             FF_BrowseATLAudioFiles(null);
         }
 
-        public void FF_BrowseATLAudioFiles(string? path, bool fetchPicture = false, bool display = true)
+        public void FF_BrowseATLAudioFiles(string? path, bool fetchPicture = false, bool display = true, bool isRecursive = false)
         {
             //string folder = TestUtils.GetResourceLocationRoot();
             string folder = (null == path) ? @"E:\temp\wma" : path;
@@ -130,6 +130,12 @@ namespace ATL.benchmark
                         Console.WriteLine(Utils.BuildStrictLengthString("", t.Path.Length, '.') + "......." + t.DiscNumber + " | " + t.TrackNumber + " | " + t.Title + " | " + t.Artist + " | " + t.Album + " | " + t.Year);
                     }
                 }
+            }
+
+            if (isRecursive)
+            {
+                string[] dirs = Directory.GetDirectories(folder);
+                foreach (var item in dirs) FF_BrowseATLAudioFiles(item, fetchPicture, display, isRecursive);
             }
         }
 
