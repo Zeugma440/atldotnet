@@ -2246,13 +2246,13 @@ namespace ATL.AudioData.IO
         /// <returns>Genre name</returns>
         private static string extractGenreFromID3v2Code(string iGenre)
         {
-            if (string.IsNullOrEmpty(iGenre)) return "";
+            if (string.IsNullOrEmpty(iGenre)) return string.Empty;
 
             ISet<string> genres = new HashSet<string>();
 
             // Handle ID3v2.4 separators and ID3v2.2-3 parenthesis
             // If unicode is used, there might be BOMs converted to 'ZERO WIDTH NO-BREAK SPACE' character before each genre
-            string[] parts = iGenre.Trim().Replace(Utils.UNICODE_INVISIBLE_EMPTY, "").Split(new[] { '\0', '(', ')' }, StringSplitOptions.RemoveEmptyEntries);
+            string[] parts = iGenre.Trim().Replace(Utils.UNICODE_INVISIBLE_EMPTY, "").Split(['\0', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
             foreach (string part in parts)
             {
                 // Handle numerical index of the genre, as per ID3v1 convention
@@ -2267,7 +2267,7 @@ namespace ATL.AudioData.IO
                 }
                 genres.Add(part);
             }
-            return string.Join(Settings.InternalValueSeparator + "", genres);
+            return string.Join(Settings.InternalValueSeparator, genres);
         }
 
         // Specific to ID3v2 : extract numeric rating from POP/POPM block containing other useless/obsolete data

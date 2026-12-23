@@ -86,7 +86,7 @@ namespace ATL.AudioData.IO
             {2, Format.MakeKey(AudioCodecs.MPEG, 2) },
             {3, Format.MakeKey(AudioCodecs.MPEG, 1) }
         };
-        
+
 
         // Channel mode codes
         private const byte MPEG_CM_STEREO = 0;                                // Stereo
@@ -131,7 +131,7 @@ namespace ATL.AudioData.IO
         public sealed class VBRData
         {
             public bool Found;                            // True if VBR header found
-            public char[] ID = new char[4];            // Header ID: "Xing" or "VBRI"
+            public char[] ID = Array.Empty<char>();    // Header ID: "Xing" or "VBRI"
             public int Frames;                              // Total number of frames
             public int Bytes;                                // Total number of bytes
             public byte Scale;                                  // VBR scale (1..100)
@@ -525,6 +525,7 @@ namespace ATL.AudioData.IO
         {
             FrameHeader result = new FrameHeader();
             Span<byte> buffer = stackalloc byte[4];
+            Span<byte> singleBuffer = stackalloc byte[1];
             long sourceOffset = source.Position;
 
             if (source.Read(buffer) < 4) return result;
@@ -565,7 +566,11 @@ namespace ATL.AudioData.IO
                 // Look for the beginning of the header (2nd byte is variable, so it cannot be searched using a static value)
                 while (!result.Found && source.Position < limit)
                 {
-                    while (0xFF != source.ReadByte() && source.Position < limit) { /* just advance the stream */ }
+                    do
+                    {
+                        // Just advance the stream
+                        if (source.Read(singleBuffer) < 1) return result;
+                    } while (singleBuffer[0] != 0xff && source.Position < limit);
 
                     source.Seek(-1, SeekOrigin.Current);
                     if (source.Read(buffer) < 4) break;

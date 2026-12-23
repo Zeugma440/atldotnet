@@ -120,12 +120,12 @@ namespace ATL.AudioData.IO
         private sealed class TagInfo
         {
             // Real structure of APE footer
-            public char[] ID = new char[8];                              // Always "APETAGEX"
+            public char[] ID = Array.Empty<char>();                      // Always "APETAGEX"
             public int Version;                                                // Tag version
             public int Size;                   // Tag size including footer, excluding header
             public int FrameCount;                                        // Number of fields
             // Flags (unused)
-            public char[] Reserved = new char[8];                  // Reserved for later use
+            public char[] Reserved = Array.Empty<char>();           // Reserved for later use
                                                                    // Extended data
             public byte DataShift;                                 // Used if ID3v1 tag found
             public long FileSize;		                                 // File size (bytes)
