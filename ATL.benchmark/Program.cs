@@ -22,11 +22,11 @@ namespace ATL.benchmark
 
             //compareInfo(@"E:\Music\VGM");
 
-            //browseFor(@"D:\Music\", "*.mp3");
+            browseFor(@"D:\temp\flac", "*.flac");
 
-            // info(@"D:\temp\wav\359\359.WAV");
+            //info(@"D:\temp\wav\359\359.WAV");
 
-            writeAt(@"D:\temp\wav\359\359.wav");
+            //writeAt(@"D:\temp\wav\359\359.wav");
 
             //removeAt(@"D:\temp\wav\359\359.WAV");
 

@@ -218,15 +218,15 @@ namespace ATL
             INVOLVED_PEOPLE = 47
         }
 
-        private static readonly ICollection<Field> numericFields = new HashSet<Field>
-        {
+        private static readonly HashSet<Field> numericFields =
+        [
             Field.RECORDING_YEAR, Field.RECORDING_DATE, Field.RECORDING_DAYMONTH, Field.RECORDING_TIME, Field.TRACK_NUMBER, Field.DISC_NUMBER, Field.RATING, Field.TRACK_TOTAL, Field.TRACK_NUMBER_TOTAL, Field.DISC_TOTAL, Field.DISC_NUMBER_TOTAL, Field.PUBLISHING_DATE, Field.BPM, Field.ORIG_RELEASE_DATE, Field.ORIG_RELEASE_YEAR
-        };
+        ];
 
-        private static readonly ICollection<Field> nonTagFields = new HashSet<Field>
-        {
+        private static readonly HashSet<Field> nonTagFields =
+        [
             Field.CHAPTERS_TOC_DESCRIPTION
-        };
+        ];
 
         /// <summary>
         /// Chapters
@@ -287,7 +287,7 @@ namespace ATL
 #pragma warning restore S1104 // Fields should not have public accessibility
 
         // Keys cache for hasKey()
-        private ISet<Field> mapCache = new HashSet<Field>();
+        private HashSet<Field> mapCache = [];
 
 
         /// <summary>
@@ -296,8 +296,8 @@ namespace ATL
         public TagData()
         {
             Fields = new Dictionary<Field, LiteFieldInfo>();
-            AdditionalFields = new List<MetaFieldInfo>();
-            Pictures = new List<PictureInfo>();
+            AdditionalFields = [];
+            Pictures = [];
         }
 
         /// <summary>
@@ -709,9 +709,9 @@ namespace ATL
         /// NB : Additional fields, pictures and chapters won't be part of the Map
         /// </summary>
         /// <returns>Map containing all 'classic' metadata fields</returns>
-        public IDictionary<Field, LiteFieldInfo> ToMap(bool supportsSyncLyrics = false)
+        public Dictionary<Field, LiteFieldInfo> ToMap(bool supportsSyncLyrics = false)
         {
-            IDictionary<Field, LiteFieldInfo> result = new Dictionary<Field, LiteFieldInfo>(Fields);
+            Dictionary<Field, LiteFieldInfo> result = new(Fields);
 
             if (result.ContainsKey(Field.RECORDING_DATE_OR_YEAR))
             {
@@ -733,9 +733,9 @@ namespace ATL
         /// <returns>Map containing all 'classic' metadata fields as srting values</returns>
         public IDictionary<Field, string> ToStringMap(bool supportsSyncLyrics = false)
         {
-            IDictionary<Field, LiteFieldInfo> richRes = ToMap(supportsSyncLyrics);
+            Dictionary<Field, LiteFieldInfo> richRes = ToMap(supportsSyncLyrics);
 
-            IDictionary<Field, string> result = new Dictionary<Field, string>();
+            Dictionary<Field, string> result = new();
             foreach (var e in richRes) { result[e.Key] = e.Value.Value; }
 
             return result;

@@ -34,11 +34,11 @@ namespace ATL
         /// <summary>
         /// MIME types associated with the format
         /// </summary>
-        protected IDictionary<string, int> mimeList;
+        protected Dictionary<string, int> mimeList;
         /// <summary>
         /// List of file extensions proper to this format
         /// </summary>
-        protected IDictionary<string, int> extList;
+        protected Dictionary<string, int> extList;
 
         /// <summary>
         /// Construct a format
@@ -101,8 +101,8 @@ namespace ATL
             ShortName = 0 == shortName.Length ? name : shortName;
             Readable = true;
             Writable = writable;
-            extList = new Dictionary<string, int>();
-            mimeList = new Dictionary<string, int>();
+            extList = [];
+            mimeList = [];
         }
 
         /// <summary>
@@ -182,7 +182,7 @@ namespace ATL
         /// Add the given MIME-type to the supported MIME-types of this Format
         /// </summary>
         /// <param name="mimeType">MIME-type to add</param>
-        public void AddMimeType(string mimeType)
+        internal void AddMimeType(string mimeType)
         {
             if (!mimeList.ContainsKey(mimeType.ToLower()))
                 mimeList.Add(mimeType.ToLower(), 0);
@@ -202,7 +202,7 @@ namespace ATL
         /// Add the given extension to the supported extensions list
         /// </summary>
         /// <param name="ext">Extension to add to the supported extensions list (e.g. "bmp" for the Bitmap image format)</param>
-        public void AddExtension(string ext)
+        internal void AddExtension(string ext)
         {
             if (!extList.ContainsKey(ext.ToLower()))
                 extList.Add(ext.ToLower(), 0);
