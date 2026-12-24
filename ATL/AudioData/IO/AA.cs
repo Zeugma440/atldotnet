@@ -44,7 +44,7 @@ namespace ATL.AudioData.IO
 
 
         // Mapping between MP4 frame codes and ATL frame codes
-        private static readonly Dictionary<string, Field> frameMapping = new Dictionary<string, Field>() {
+        private static readonly Dictionary<string, Field> frameMapping = new() {
             { "title", Field.TITLE },
             { "parent_title", Field.ALBUM},
             { "narrator", Field.ARTIST },
@@ -56,7 +56,7 @@ namespace ATL.AudioData.IO
             { "copyright", Field.COPYRIGHT },
         };
 
-        private static readonly IDictionary<string, Tuple<short, byte>> codecsById = new Dictionary<string, Tuple<short, byte>>
+        private static readonly Dictionary<string, Tuple<short, byte>> codecsById = new()
         {
             { CODEC_MP332,   Format.MakeKey(AudioCodecs.MPEG,3) },
             { CODEC_ACELP85, Format.MakeKey(AudioCodecs.ACELP,1) },
@@ -72,20 +72,12 @@ namespace ATL.AudioData.IO
 
         private IDictionary<int, TocEntry> toc;
 
-        private sealed class TocEntry
+        private sealed class TocEntry(long tocOffset, int section, uint offset, uint size)
         {
-            public readonly long TocOffset;
-            public readonly int Section;
-            public readonly uint Offset;
-            public readonly uint Size;
-
-            public TocEntry(long tocOffset, int section, uint offset, uint size)
-            {
-                TocOffset = tocOffset;
-                Section = section;
-                Offset = offset;
-                Size = size;
-            }
+            public readonly long TocOffset = tocOffset;
+            public readonly int Section = section;
+            public readonly uint Offset = offset;
+            public readonly uint Size = size;
 
             public override string ToString()
             {
@@ -107,17 +99,13 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                switch (codecId)
+                return codecId switch
                 {
-                    case CODEC_MP332:
-                        return 32 / 8.0;
-                    case CODEC_ACELP16:
-                        return 16 / 8.0;
-                    case CODEC_ACELP85:
-                        return 8.5 / 8.0;
-                    default:
-                        return 1;
-                }
+                    CODEC_MP332 => 32 / 8.0,
+                    CODEC_ACELP16 => 16 / 8.0,
+                    CODEC_ACELP85 => 8.5 / 8.0,
+                    _ => 1,
+                };
             }
         }
         /// <inheritdoc/>
@@ -352,13 +340,13 @@ namespace ATL.AudioData.IO
             BufferedBinaryReader reader = new BufferedBinaryReader(source);
             ResetData();
             if (!readHeader(reader)) return IMetaDataIO.ReadStatus.KO;
-            if (toc.ContainsKey(TOC_CONTENT_TAGS))
+            if (toc.TryGetValue(TOC_CONTENT_TAGS, out TocEntry value1))
             {
-                readTags(reader, toc[TOC_CONTENT_TAGS].Offset, readParams);
+                readTags(reader, value1.Offset, readParams);
             }
-            if (toc.ContainsKey(TOC_COVER_ART) && readParams.ReadPictures)
+            if (toc.TryGetValue(TOC_COVER_ART, out TocEntry value2) && readParams.ReadPictures)
             {
-                readCover(reader, toc[TOC_COVER_ART].Offset, PictureInfo.PIC_TYPE.Generic);
+                readCover(reader, value2.Offset, PictureInfo.PIC_TYPE.Generic);
             }
             readChapters(reader, toc[TOC_AUDIO].Offset, toc[TOC_AUDIO].Size);
 
@@ -451,10 +439,10 @@ namespace ATL.AudioData.IO
         {
             s.Seek(tocOffset, SeekOrigin.Begin);
             Span<byte> span = stackalloc byte[4];
-            BufferedBinaryReader br = new BufferedBinaryReader(s);
+            BufferedBinaryReader br = new(s);
 
             IDictionary<int, TocEntry> newToc = readToc(br);
-            List<TocEntry> finalToc = newToc.Values.Where(e => !isSectionDeletable(e.Section)).ToList();
+            List<TocEntry> finalToc = [.. newToc.Values.Where(e => !isSectionDeletable(e.Section))];
             int deltaBytes = (newToc.Count - finalToc.Count) * 12;
             s.Seek(tocOffset, SeekOrigin.Begin);
             SpanUtils.WriteBEInt32(s, finalToc.Count, span);
