@@ -9,6 +9,7 @@ using static ATL.ChannelsArrangements;
 using static ATL.TagData;
 using System.Threading.Tasks;
 using System.Buffers.Binary;
+using ATL.Registries;
 
 namespace ATL.AudioData.IO
 {
@@ -19,14 +20,15 @@ namespace ATL.AudioData.IO
     /// </summary>
     partial class PSF : MetaDataIO, IAudioDataIO
     {
-        // Format Type Names
-        public const string PSF_FORMAT_UNKNOWN = "Unknown";
-        public const string PSF_FORMAT_PSF1 = "Playstation";
-        public const string PSF_FORMAT_PSF2 = "Playstation 2";
-        public const string PSF_FORMAT_SSF = "Saturn";
-        public const string PSF_FORMAT_DSF = "Dreamcast";
-        public const string PSF_FORMAT_USF = "Nintendo 64";
-        public const string PSF_FORMAT_QSF = "Capcom QSound";
+        private static readonly IDictionary<byte, Tuple<short, byte>> platformById = new Dictionary<byte, Tuple<short, byte>>
+        {
+            {0x01, Format.MakeKey(AudioCodecs.PSF,1) },
+            {0x02, Format.MakeKey(AudioCodecs.PSF,2) },
+            {0x11, Format.MakeKey(AudioCodecs.PSF,3) },
+            {0x12, Format.MakeKey(AudioCodecs.PSF,4) },
+            {0x21, Format.MakeKey(AudioCodecs.PSF,5) },
+            {0x41, Format.MakeKey(AudioCodecs.PSF,6) },
+        };
 
         // Tag predefined fields
         public const string TAG_LENGTH = "length";
@@ -44,7 +46,7 @@ namespace ATL.AudioData.IO
         private byte version;
 
         private SizeInfo sizeInfo;
-        private readonly AudioFormat audioFormat;
+        private readonly AudioFormat baseAudioFormat;
 
         // Mapping between PSF frame codes and ATL frame codes
         private static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>
@@ -75,26 +77,27 @@ namespace ATL.AudioData.IO
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
 
         // AudioDataIO
+        
+        /// <inheritdoc/>
         public int SampleRate { get; private set; }
 
+        /// <inheritdoc/>
         public bool IsVBR => false;
-        public AudioFormat AudioFormat
-        {
-            get
-            {
-                AudioFormat f = new AudioFormat(audioFormat);
-                f.SpecifyCodec(subformat(), codecId : version);
-                return f;
-            }
-        }
+        /// <inheritdoc/>
+        public AudioFormat AudioFormat => AudioDataIOFactory.GetInstance().GetAudioFormatInstance(baseAudioFormat, getPlatform(version));
+        /// <inheritdoc/>
         public int CodecFamily => AudioDataIOFactory.CF_SEQ_WAV;
+        /// <inheritdoc/>
         public string FileName { get; }
 
+        /// <inheritdoc/>
         public double BitRate { get; private set; }
-
+        /// <inheritdoc/>
         public int BitDepth => -1; // Irrelevant for that format
+        /// <inheritdoc/>
         public double Duration { get; private set; }
 
+        /// <inheritdoc/>
         public ChannelsArrangement ChannelsArrangement => STEREO;
         /// <inheritdoc/>
         public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
@@ -102,7 +105,9 @@ namespace ATL.AudioData.IO
         public bool IsNativeMetadataRich => false;
         /// <inheritdoc/>
         protected override bool supportsAdditionalFields => true;
+        /// <inheritdoc/>
         public long AudioDataOffset { get; set; }
+        /// <inheritdoc/>
         public long AudioDataSize { get; set; }
 
         // IMetaDataIO
@@ -167,25 +172,20 @@ namespace ATL.AudioData.IO
         public PSF(string filePath, AudioFormat format)
         {
             this.FileName = filePath;
-            this.audioFormat = format;
+            this.baseAudioFormat = format;
             resetData();
         }
 
 
         // ---------- SUPPORT METHODS
 
-        private string subformat()
+        private static Format getPlatform(byte platformId)
         {
-            switch (version)
+            if (platformById.TryGetValue(platformId, out Tuple<short, byte> value))
             {
-                case 0x01: return PSF_FORMAT_PSF1;
-                case 0x02: return PSF_FORMAT_PSF2;
-                case 0x11: return PSF_FORMAT_SSF;
-                case 0x12: return PSF_FORMAT_DSF;
-                case 0x21: return PSF_FORMAT_USF;
-                case 0x41: return PSF_FORMAT_QSF;
-                default: return PSF_FORMAT_UNKNOWN;
+                return CodecsRegistry.GetInstance().GetFormat(value.Item1, value.Item2);
             }
+            return Format.UNKNOWN_FORMAT;
         }
 
         public static bool IsValidHeader(ReadOnlySpan<byte> data)

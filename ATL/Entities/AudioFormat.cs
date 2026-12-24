@@ -1,5 +1,7 @@
 ﻿#nullable enable
 
+using System;
+
 namespace ATL
 {
     /// <summary>
@@ -16,7 +18,7 @@ namespace ATL
         /// Container ID
         /// Reference : AudioDataIOFactory.CID_ constants
         /// </summary>
-        public short ContainerId { get; set; }
+        public byte ContainerId { get; set; }
 
         /// <summary>
         /// Name of the container, if the format has one (e.g. "Matroska")
@@ -50,12 +52,12 @@ namespace ATL
         /// <param name="name">Name of the data format / codec</param>
         /// <param name="shortName">Short name of the data format / codec</param>
         /// <param name="writable">Indicate if ATL implements writing for this Format</param>
-        public AudioFormat(short id, string name, string shortName = "", bool writable = true)
+        public AudioFormat(byte id, string name, string shortName = "", bool writable = true)
         {
             ContainerId = id;
             ContainerName = name;
             ContainerShortName = shortName;
-            init(id, name, shortName, writable);
+            init(id, name, shortName, writable: writable);
         }
 
         /// <summary>
@@ -90,6 +92,7 @@ namespace ATL
             base.copyFrom(f);
         }
 
+        /*
         /// <summary>
         /// Turns into a container format, using the given Audio data / codec name and ID
         /// </summary>
@@ -97,13 +100,14 @@ namespace ATL
         {
             DataFormat = new Format(codecId, codecName, codecShortName);
         }
+        */
 
         /// <summary>
         /// Turns into a container format, using the given Format as Audio data / codec information
         /// </summary>
         public void SpecifyCodec(Format format)
         {
-            DataFormat = new Format(format);
+            DataFormat = format;
         }
 
 
@@ -114,7 +118,11 @@ namespace ATL
         {
             get
             {
-                if (_dataFormat != null) return $"{ContainerName} / {_dataFormat.Name}";
+                if (_dataFormat != null)
+                {
+                    if (_dataFormat.Name.StartsWith(ContainerName)) return _dataFormat.Name;
+                    else return $"{ContainerName} / {_dataFormat.Name}";
+                }
                 else return ContainerName;
             }
         }
@@ -131,13 +139,12 @@ namespace ATL
             }
         }
 
-        /// <inheritdoc/>
-        protected override int UniqueID
+        public static int AssembleIds(byte containerId, short formatMainId, byte formatSubId)
         {
-            get
-            {
-                return (ContainerId << 16) + DataFormat.MainID;
-            }
+            return (containerId << 24) | (formatMainId << 8) | formatSubId;
         }
+
+        /// <inheritdoc/>
+        public override int UniqueID => AssembleIds(ContainerId, DataFormat.MainID, DataFormat.SubID);
     }
 }

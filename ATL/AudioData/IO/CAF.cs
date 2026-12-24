@@ -1,4 +1,5 @@
-﻿using Commons;
+﻿using ATL.Registries;
+using Commons;
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
@@ -88,20 +89,20 @@ namespace ATL.AudioData.IO
         };
 
         // Mapping between CAF format ID, ATL format ID and custom format names
-        private static readonly Dictionary<string, KeyValuePair<short, string>> formatsMapping = new Dictionary<string, KeyValuePair<short, string>>()
+        private static readonly Dictionary<string, Tuple<short, byte>> codecsById = new Dictionary<string, Tuple<short, byte>>()
         {
-            { "none", new KeyValuePair<short, string>(Format.UNKNOWN_FORMAT.MainID,"") },
-            { "lpcm", new KeyValuePair<short, string>(AudioDataIOFactory.CID_WAV,"Linear PCM") },
-            { "ima4", new KeyValuePair<short, string>(AudioDataIOFactory.CID_WAV,"Apple IMA 4:1 ADPCM") },
-            { "aac ", new KeyValuePair<short, string>(AudioDataIOFactory.CID_AAC, "MPEG-4 AAC") },
-            { "MAC3", new KeyValuePair<short, string>(Format.UNKNOWN_FORMAT.MainID,"MACE 3:1") }, // Macintosh Audio Compression
-            { "MAC6", new KeyValuePair<short, string>(Format.UNKNOWN_FORMAT.MainID, "MACE 6:1") },
-            { "ulaw", new KeyValuePair<short, string>(AudioDataIOFactory.CID_WAV,"μLaw 2:1") },
-            { "alaw", new KeyValuePair<short, string>(AudioDataIOFactory.CID_WAV,"aLaw 2:1") },
-            { ".mp1", new KeyValuePair<short, string>(AudioDataIOFactory.CID_MPEG,"MPEG-1 or 2, Layer 1") },
-            { ".mp2", new KeyValuePair<short, string>(AudioDataIOFactory.CID_MPEG,"MPEG-1 or 2, Layer 2") },
-            { ".mp3", new KeyValuePair<short, string>(AudioDataIOFactory.CID_MPEG,"MPEG-1 or 2, Layer 3") },
-            { "alac", new KeyValuePair<short, string>(AudioDataIOFactory.CID_MP4,"Apple Lossless") }
+            { "none", Format.MakeKey(AudioCodecs.Unknown) },
+            { "lpcm", Format.MakeKey(AudioCodecs.Linear_PCM) },
+            { "ima4", Format.MakeKey(AudioCodecs.DVI_IMA_ADPCM) },
+            { "ulaw", Format.MakeKey(AudioCodecs.ULAW) },
+            { "alaw", Format.MakeKey(AudioCodecs.ALAW) },
+            { "aac ", Format.MakeKey(AudioCodecs.AAC) },
+            { "MAC3", Format.MakeKey(AudioCodecs.MACE) },
+            { "MAC6", Format.MakeKey(AudioCodecs.MACE) },
+            { ".mp1", Format.MakeKey(AudioCodecs.MPEG,1) },
+            { ".mp2", Format.MakeKey(AudioCodecs.MPEG,2) },
+            { ".mp3", Format.MakeKey(AudioCodecs.MPEG,3) },
+            { "alac", Format.MakeKey(AudioCodecs.ALAC) }
         };
 
         // Mapping between CAF information keys and ATL frame codes
@@ -122,7 +123,7 @@ namespace ATL.AudioData.IO
 
 
         // Private declarations
-        private AudioFormat audioFormat;
+        private readonly AudioFormat masterAudioFormat;
 
         private uint sampleRate;
         private bool isVbr;
@@ -136,7 +137,7 @@ namespace ATL.AudioData.IO
 
         public bool IsVBR => isVbr;
 
-        public AudioFormat AudioFormat => audioFormat;
+        public AudioFormat AudioFormat { get; private set; }
 
         public int CodecFamily { get; private set; }
 
@@ -203,7 +204,7 @@ namespace ATL.AudioData.IO
         public CAF(string filePath, AudioFormat format)
         {
             this.FileName = filePath;
-            audioFormat = format;
+            masterAudioFormat = format;
             resetData();
         }
 
@@ -262,10 +263,8 @@ namespace ATL.AudioData.IO
             }
 
             // Set audio data format
-            var format = formatsMapping.TryGetValue(formatId, out var value) ? value : formatsMapping["none"];
-            Format audioDataFormat = new Format(format.Key, format.Value, format.Value, false);
-            audioFormat = new AudioFormat(audioFormat);
-            audioFormat.DataFormat = audioDataFormat;
+            var codec = codecsById.TryGetValue(formatId, out var value) ? CodecsRegistry.GetInstance().GetFormat(value.Item1, value.Item2) : Format.UNKNOWN_FORMAT;
+            AudioFormat = AudioDataIOFactory.GetInstance().GetAudioFormatInstance(masterAudioFormat, codec);
         }
 
         private void readChannelLayoutChunk(BufferedBinaryReader source)

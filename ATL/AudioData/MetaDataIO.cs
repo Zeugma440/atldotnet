@@ -1,4 +1,5 @@
 ﻿using ATL.Logging;
+using ATL.Registries;
 using Commons;
 using System;
 using System.Collections.Generic;
@@ -177,14 +178,7 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                Format nativeFormat = new Format(MetaDataIOFactory.GetInstance().getFormatsFromPath("native")[0]);
-#pragma warning disable S3060 // "is" should not be used with "this"
-                if (this is IAudioDataIO iO)
-#pragma warning restore S3060 // "is" should not be used with "this"
-                {
-                    nativeFormat.MakeSubformat(" / " + iO.AudioFormat.ContainerShortName, 0); // Don't need to identify specific native subformats
-                }
-                return [nativeFormat];
+                return [MetadataTypesRegistry.GetInstance().GetFormat(MetadataTypes.Native)];
             }
         }
         /// <summary>

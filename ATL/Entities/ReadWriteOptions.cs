@@ -237,7 +237,7 @@ namespace ATL
         ///   Item1 : prefix (e.g. "xml")
         ///   Item2 : namespace (e.g. "http://www.w3.org/XML/1998/namespace")
         /// </summary>
-        public Tuple<string, string>[] XML_CustomNamespaces = { };
+        public Tuple<string, string>[] XML_CustomNamespaces = Array.Empty<Tuple<string, string>>();
 
 
         /*

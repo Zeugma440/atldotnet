@@ -10,6 +10,7 @@ using System.Linq;
 using System.Collections.Concurrent;
 using static ATL.TagData;
 using System.Buffers.Binary;
+using ATL.Registries;
 
 namespace ATL.AudioData.IO
 {
@@ -46,8 +47,60 @@ namespace ATL.AudioData.IO
 
         // https://mp4ra.org/registered-types/codecs
         // Plus ".mp3" that is found in the wild
-        private static readonly ISet<string> VALID_AUDIO_DESCRIPTORS = new HashSet<string> {
-        "a3ds","ac-3","ac-4","alac","alaw","cavs","av3a","dra1","dts+","dts-","dtsc","dtse","dtsh","dtsl","dtsx","dtsy","ec-3","ec+3","enca","fLaC","g719","g726","icpa","m4ae","mha1","mha2","mhm1","mhm2","mlpa","mp4a","Opus","raw$20","resa","samr","sawb","sawp","sevc","sevs","sqcp","ssmv","twos","ulaw","iamf","ipcm","fpcm",".mp3" };
+        private static readonly IDictionary<string, Tuple<short, byte>> codecsById = new Dictionary<string, Tuple<short, byte>>
+        {
+            {"a3ds", Format.MakeKey(AudioCodecs.Auro) },
+            {"ac-3", Format.MakeKey(AudioCodecs.AC3) },
+            {"ac-4", Format.MakeKey(AudioCodecs.AC4) },
+            {"alac", Format.MakeKey(AudioCodecs.ALAC) },
+            {"alaw", Format.MakeKey(AudioCodecs.ALAW) },
+            {"cavs", Format.MakeKey(AudioCodecs.AVS2P3) },
+            {"av3a", Format.MakeKey(AudioCodecs.AVS3P3) },
+            {"dra1", Format.MakeKey(AudioCodecs.DTS) },
+            {"dts+", Format.MakeKey(AudioCodecs.DTS) },
+            {"dts-", Format.MakeKey(AudioCodecs.DTS) },
+            {"dtsc", Format.MakeKey(AudioCodecs.DTS) },
+            {"dtse", Format.MakeKey(AudioCodecs.DTS) },
+            {"dtsh", Format.MakeKey(AudioCodecs.DTS) },
+            {"dtsl", Format.MakeKey(AudioCodecs.DTS) },
+            {"dtsx", Format.MakeKey(AudioCodecs.DTS) },
+            {"dtsy", Format.MakeKey(AudioCodecs.DTS) },
+            {"ec-3", Format.MakeKey(AudioCodecs.AC3) },
+            {"enca", Format.MakeKey(AudioCodecs.Protected) },
+            {"fLaC", Format.MakeKey(AudioCodecs.FLAC) },
+            {"g719", Format.MakeKey(AudioCodecs.G719) },
+            {"g726", Format.MakeKey(AudioCodecs.G726) },
+            {"icpa", Format.MakeKey(AudioCodecs.Other) }, // Incomplete audio
+            {"m4ae", Format.MakeKey(AudioCodecs.MPEG4) },
+            {"mha1", Format.MakeKey(AudioCodecs.MPEGH) },
+            {"mha2", Format.MakeKey(AudioCodecs.MPEGH) },
+            {"mhm1", Format.MakeKey(AudioCodecs.MPEGH) },
+            {"mhm2", Format.MakeKey(AudioCodecs.MPEGH) },
+            {"mlpa", Format.MakeKey(AudioCodecs.Other) }, // Dolby MLP
+            {"mp4a", Format.MakeKey(AudioCodecs.MPEG4) },
+            {"Opus", Format.MakeKey(AudioCodecs.OPUS) },
+            {"raw$20", Format.MakeKey(AudioCodecs.Other) }, // MJ2 uncompressed
+            {"resa", Format.MakeKey(AudioCodecs.Other) }, // Restricted audio
+            {"samr", Format.MakeKey(AudioCodecs._3GPP) },
+            {"sawb", Format.MakeKey(AudioCodecs._3GPP) },
+            {"sawp", Format.MakeKey(AudioCodecs._3GPP) },
+            {"sevc", Format.MakeKey(AudioCodecs._3GPP) },
+            {"sevs", Format.MakeKey(AudioCodecs._3GPP) },
+            {"sqcp", Format.MakeKey(AudioCodecs._3GPP) },
+            {"ssmv", Format.MakeKey(AudioCodecs._3GPP) },
+            {"twos", Format.MakeKey(AudioCodecs.Other) }, // MJ2 uncompressed
+            {"ulaw", Format.MakeKey(AudioCodecs.ULAW) },
+            {"iamf", Format.MakeKey(AudioCodecs.Other) }, // IAMF
+            {"ipcm", Format.MakeKey(AudioCodecs.Linear_PCM) }, // Integer PCM
+            {"fpcm", Format.MakeKey(AudioCodecs.Linear_PCM) }, // Floating-point PCM
+            {"apac", Format.MakeKey(AudioCodecs.APAC) },
+            {".mp3", Format.MakeKey(AudioCodecs.MPEG, 3) },
+            {"AAC-LC", Format.MakeKey(AudioCodecs.AAC, 1) },
+            {"AAC Main", Format.MakeKey(AudioCodecs.AAC, 2) },
+            {"AAC-SSR", Format.MakeKey(AudioCodecs.AAC, 3) },
+            {"AAC-LTP", Format.MakeKey(AudioCodecs.AAC, 4) },
+        };
+
 
         private const string ZONE_MP4_NOUDTA = "noudta";                // Placeholder for missing 'udta' atom
         private const string ZONE_MP4_NOMETA = "nometa";                // Placeholder for missing 'meta' atom
@@ -173,7 +226,7 @@ namespace ATL.AudioData.IO
         private bool isFragmented;
 
         private AudioDataManager.SizeInfo sizeInfo;
-        private string _descFormat;
+        private string codecId;
         private readonly AudioFormat containerFormat;
         private readonly IDictionary<string, string> customNamespaces = new Dictionary<string, string>();
 
@@ -181,26 +234,22 @@ namespace ATL.AudioData.IO
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
 
         // IAudioDataIO
+        
+        /// <inheritdoc/>
         public bool IsVBR => MP4_BITRATE_TYPE_VBR == bitrateTypeID;
-
-        public AudioFormat AudioFormat
-        {
-            get
-            {
-                AudioFormat f = new AudioFormat(containerFormat);
-                f.SpecifyCodec(_descFormat.ToUpper());
-                return f;
-            }
-        }
-
+        /// <inheritdoc/>
+        public AudioFormat AudioFormat => AudioDataIOFactory.GetInstance().GetAudioFormatInstance(containerFormat, getCodec(codecId));
+        /// <inheritdoc/>
         public int CodecFamily { get; set; } = AudioDataIOFactory.CF_LOSSY;
-
+        /// <inheritdoc/>
         public double BitRate => bitrate / 1000.0;
+        /// <inheritdoc/>
         public int BitDepth { get; set; } = -1;
+        /// <inheritdoc/>
         public double Duration => getDuration();
-
+        /// <inheritdoc/>
         public int SampleRate { get; private set; }
-
+        /// <inheritdoc/>
         public string FileName { get; }
 
         /// <inheritdoc/>
@@ -269,7 +318,7 @@ namespace ATL.AudioData.IO
             chapterTextTrackEdits = null;
             chapterPictureTrackEdits = null;
 
-            _descFormat = String.Empty;
+            codecId = string.Empty;
             customNamespaces.Clear();
 
             ResetData();
@@ -283,6 +332,15 @@ namespace ATL.AudioData.IO
         }
 
         // ********************** Private functions & procedures *********************
+
+        private static Format getCodec(string codecId)
+        {
+            if (codecsById.TryGetValue(codecId, out Tuple<short, byte> value))
+            {
+                return CodecsRegistry.GetInstance().GetFormat(value.Item1, value.Item2);
+            }
+            return Format.UNKNOWN_FORMAT;
+        }
 
         private static void addFrameClass(string frameCode, byte frameClass)
         {
@@ -869,10 +927,10 @@ namespace ATL.AudioData.IO
                 if (source.Read(data32) < 4) return;
                 int32Data = BinaryPrimitives.ReadUInt32BigEndian(data32); // 4-byte description length
                 if (source.Read(data32) < 4) return;
-                _descFormat = Utils.Latin1Encoding.GetString(data32);
+                codecId = Utils.Latin1Encoding.GetString(data32);
 
                 // Descriptors for audio
-                if (VALID_AUDIO_DESCRIPTORS.Contains(_descFormat))
+                if (codecsById.ContainsKey(codecId))
                 {
                     if (!TryParseAudioData(source))
                     {
@@ -882,7 +940,7 @@ namespace ATL.AudioData.IO
                     // there might be some trailing zeros
                     source.Position = entryPos + int32Data;
                 }
-                else if (_descFormat.Equals("jpeg")) // Descriptor for picture (slides / chapter pictures)
+                else if (codecId.Equals("jpeg")) // Descriptor for picture (slides / chapter pictures)
                 {
                     isCurrentTrackFirstChapterPicturesTrack = chapterTrackIndexes.Values.Any(list => list.Contains(trackId));
                     source.Seek(int32Data - 4, SeekOrigin.Current);
@@ -2981,7 +3039,7 @@ namespace ATL.AudioData.IO
             SampleRate = (int)BinaryPrimitives.ReadUInt32BigEndian(data32);
             source.Position += 2;
 
-            return _descFormat switch
+            return codecId switch
             {
                 "mp4a" => TryParseMp4a(source),
                 "alac" => TryParseAlac(source),
@@ -3104,15 +3162,15 @@ namespace ATL.AudioData.IO
                 return false;
 
             var objectTypeIndication = span[offset++];
-            _descFormat = objectTypeIndication switch
+            codecId = objectTypeIndication switch
             {
                 0x40 => "AAC-LC",
                 0x66 => "AAC Main",
                 0x67 => "AAC-LC",
                 0x68 => "AAC-SSR",
                 0x69 => "AAC-LTP",
-                0x6B => "MP3",
-                _ => "MP4A"
+                0x6B => ".mp3",
+                _ => "mp4a"
             };
 
             offset += 4; // streamType (1), bufferSizeDB (3)
@@ -3232,7 +3290,7 @@ namespace ATL.AudioData.IO
             var lfeon = SpanUtils.ReadBitsBE(span, 13, 1); // Low Frequency Effects Channel On
             var sampleRateCode = SpanUtils.ReadBitsBE(span, 14, 5);
 
-            _descFormat = "AC-3";
+            codecId = "ac-3";
             bitrate = AC3.BITRATES[sampleRateCode] * 1000;
             var channels = lfeon + Ac3Channels[acmod];
             ChannelsArrangement = ChannelsArrangements.GuessFromChannelNumber((int)channels);

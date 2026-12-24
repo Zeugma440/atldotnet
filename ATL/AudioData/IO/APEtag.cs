@@ -1,9 +1,11 @@
 using ATL.Logging;
+using ATL.Registries;
 using Commons;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using static ATL.TagData;
 
@@ -133,13 +135,13 @@ namespace ATL.AudioData.IO
         private sealed class TagInfo
         {
             // Real structure of APE footer
-            public char[] ID = new char[8];                              // Always "APETAGEX"
+            public char[] ID = Array.Empty<char>();                      // Always "APETAGEX"
             public int Version;                                                // Tag version
             public int Size;                   // Tag size including footer, excluding header
             public int FrameCount;                                        // Number of fields
             // Flags (unused)
-            public char[] Reserved = new char[8];                  // Reserved for later use
-                                                                   // Extended data
+            public char[] Reserved = Array.Empty<char>();           // Reserved for later use
+                                                                    // Extended data
             public byte DataShift;                                 // Used if ID3v1 tag found
             public long FileSize;		                                 // File size (bytes)
 
@@ -170,10 +172,7 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                Format subformat = new Format(MetaDataIOFactory.GetInstance().getFormatsFromPath("ape")[0]);
-                byte subformatId = (byte)Math.Min(byte.MaxValue, m_tagVersion / 10); // e.g. 1250 -> 125; max should be 2000 -> 200
-                subformat.MakeSubformat(" v" + m_tagVersion / 1000f, subformatId);
-                return new List<Format>(new[] { subformat });
+                return [MetadataTypesRegistry.GetInstance().GetFormat(MetadataTypes.APE, (byte)(m_tagVersion / 1000))];
             }
         }
 
@@ -215,26 +214,34 @@ namespace ATL.AudioData.IO
         private static bool readFooter(BufferedBinaryReader source, TagInfo Tag)
         {
             bool result = true;
+            Span<byte> data = stackalloc byte[8];
 
             // Load footer from file to variable
             Tag.FileSize = source.Length;
 
             // Check for existing ID3v1 tag in order to get the correct offset for APEtag packet
             source.Seek(Tag.FileSize - ID3v1.ID3V1_TAG_SIZE, SeekOrigin.Begin);
-            var tagID = Utils.Latin1Encoding.GetString(source.ReadBytes(3));
+            if (source.Read(data, 3) < 3) return false;
+
+            var tagID = Utils.Latin1Encoding.GetString(data[..3]);
             if (ID3v1.ID3V1_ID.Equals(tagID)) Tag.DataShift = ID3v1.ID3V1_TAG_SIZE;
 
             // Read APEtag footer data
             source.Seek(Tag.FileSize - Tag.DataShift - APE_TAG_FOOTER_SIZE, SeekOrigin.Begin);
 
-            Tag.ID = Utils.Latin1Encoding.GetChars(source.ReadBytes(8));
+            if (source.Read(data) < 8) return false;
+            Tag.ID = new char[8];
+            Utils.Latin1Encoding.GetChars(data, Tag.ID);
             if (APE_ID.SequenceEqual(Tag.ID))
             {
                 Tag.Version = source.ReadInt32();
                 Tag.Size = source.ReadInt32();
                 Tag.FrameCount = source.ReadInt32();
                 source.Seek(4, SeekOrigin.Current); // Flags
-                Tag.Reserved = Utils.Latin1Encoding.GetChars(source.ReadBytes(8));
+
+                if (source.Read(data) < 8) return false;
+                Tag.Reserved = new char[8];
+                Utils.Latin1Encoding.GetChars(data, Tag.Reserved);
             }
             else
             {

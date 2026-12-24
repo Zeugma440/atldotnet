@@ -1,4 +1,5 @@
 using ATL.Logging;
+using ATL.Registries;
 using Commons;
 using System;
 using System.Collections.Generic;
@@ -80,8 +81,13 @@ namespace ATL.AudioData.IO
         private const byte MPEG_LAYER_II = 2;                               // Layer II
         private const byte MPEG_LAYER_I = 3;                                 // Layer I
 
-        // MPEG layer names
-        private static readonly string[] MPEG_LAYER = ["Layer ?", "Layer III", "Layer II", "Layer I"];
+        private static readonly IDictionary<int, Tuple<short, byte>> codecsById = new Dictionary<int, Tuple<short, byte>>
+        {
+            {1, Format.MakeKey(AudioCodecs.MPEG, 3) },
+            {2, Format.MakeKey(AudioCodecs.MPEG, 2) },
+            {3, Format.MakeKey(AudioCodecs.MPEG, 1) }
+        };
+
 
         // Channel mode codes
         private const byte MPEG_CM_STEREO = 0;                                // Stereo
@@ -126,7 +132,7 @@ namespace ATL.AudioData.IO
         public sealed class VBRData
         {
             public bool Found;                            // True if VBR header found
-            public char[] ID = new char[4];            // Header ID: "Xing" or "VBRI"
+            public char[] ID = Array.Empty<char>();    // Header ID: "Xing" or "VBRI"
             public int Frames;                              // Total number of frames
             public int Bytes;                                // Total number of bytes
             public byte Scale;                                  // VBR scale (1..100)
@@ -208,7 +214,6 @@ namespace ATL.AudioData.IO
             /// <summary>
             /// Get MPEG layer name
             /// </summary>
-            public string Layer => MPEG_LAYER[LayerID];
             public ushort BitRate => MPEG_BIT_RATE[VersionID, LayerID, BitRateID];
             public ushort SampleRate => MPEG_SAMPLE_RATE[VersionID, SampleRateID];
             public int Padding => PaddingBit ? 1 : 0;
@@ -291,33 +296,34 @@ namespace ATL.AudioData.IO
 
         private VBRData vbrData = new();
         private FrameHeader FirstFrame = new();
-        private readonly AudioFormat audioFormat;
+        private readonly AudioFormat masterAudioFormat;
         private float avgBitrate;
 
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
-
+        
+        /// <inheritdoc/>
         public bool IsVBR => vbrData.Found;
+        /// <inheritdoc/>
         public double BitRate => getBitRate();
+        /// <inheritdoc/>
         public int BitDepth => -1; // Irrelevant for lossy formats
+        /// <inheritdoc/>
         public double Duration => getDuration();
+        /// <inheritdoc/>
         public ChannelsArrangement ChannelsArrangement => FirstFrame.ChannelsArrangement;
+        /// <inheritdoc/>
         public int SampleRate => FirstFrame.SampleRate;
+        /// <inheritdoc/>
         public string FileName { get; }
 
+        /// <inheritdoc/>
         public long AudioDataOffset { get; set; }
+        /// <inheritdoc/>
         public long AudioDataSize { get; set; }
-
-        public AudioFormat AudioFormat
-        {
-            get
-            {
-                AudioFormat f = new AudioFormat(audioFormat);
-                f.ContainerName += $" ({FirstFrame.Layer})";
-                f.ContainerShortName = "MP" + (4 - FirstFrame.LayerID);
-                return f;
-            }
-        }
+        /// <inheritdoc/>
+        public AudioFormat AudioFormat => AudioDataIOFactory.GetInstance().GetAudioFormatInstance(masterAudioFormat, getCodec(FirstFrame.LayerID));
+        /// <inheritdoc/>
         public int CodecFamily => AudioDataIOFactory.CF_LOSSY;
 
         /// <inheritdoc/>
@@ -340,11 +346,20 @@ namespace ATL.AudioData.IO
         public MPEGaudio(string filePath, AudioFormat format)
         {
             this.FileName = filePath;
-            audioFormat = format;
+            masterAudioFormat = format;
             resetData();
         }
 
         // ********************* Auxiliary functions & voids ********************
+
+        private static Format getCodec(int codecId)
+        {
+            if (codecsById.TryGetValue(codecId, out Tuple<short, byte> value))
+            {
+                return CodecsRegistry.GetInstance().GetFormat(value.Item1, value.Item2);
+            }
+            return Format.UNKNOWN_FORMAT;
+        }
 
         public static bool IsValidFrameHeader(ReadOnlySpan<byte> data)
         {
@@ -507,6 +522,7 @@ namespace ATL.AudioData.IO
         {
             FrameHeader result = new FrameHeader();
             Span<byte> buffer = stackalloc byte[4];
+            Span<byte> singleBuffer = stackalloc byte[1];
             long sourceOffset = source.Position;
 
             if (source.Read(buffer) < 4) return result;
@@ -547,7 +563,11 @@ namespace ATL.AudioData.IO
                 // Look for the beginning of the header (2nd byte is variable, so it cannot be searched using a static value)
                 while (!result.Found && source.Position < limit)
                 {
-                    while (0xFF != source.ReadByte() && source.Position < limit) { /* just advance the stream */ }
+                    do
+                    {
+                        // Just advance the stream
+                        if (source.Read(singleBuffer) < 1) return result;
+                    } while (singleBuffer[0] != 0xff && source.Position < limit);
 
                     source.Seek(-1, SeekOrigin.Current);
                     if (source.Read(buffer) < 4) break;

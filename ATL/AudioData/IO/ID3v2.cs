@@ -1,13 +1,12 @@
 using ATL.Logging;
+using ATL.Registries;
 using Commons;
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection.Metadata.Ecma335;
 using System.Text;
-using static ATL.AudioData.IO.MetaDataIO;
 using static ATL.TagData;
 
 namespace ATL.AudioData.IO
@@ -471,9 +470,7 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                Format subformat = new Format(MetaDataIOFactory.GetInstance().getFormatsFromPath("id3v2")[0]);
-                subformat.MakeSubformat("." + m_tagVersion, (byte)m_tagVersion);
-                return new List<Format>(new[] { subformat });
+                return [MetadataTypesRegistry.GetInstance().GetFormat(MetadataTypes.ID3V2, (byte)m_tagVersion)];
             }
         }
 
@@ -569,7 +566,7 @@ namespace ATL.AudioData.IO
         {
             // Reads mandatory (base) header
             SourceFile.Seek(offset, SeekOrigin.Begin);
-            Tag.ID = SourceFile.ReadBytes(3);
+            SourceFile.ReadBytes(3, Tag.ID);
 
             if (!IsValidHeader(Tag.ID)) return false;
 
@@ -578,7 +575,7 @@ namespace ATL.AudioData.IO
             Tag.Flags = SourceFile.ReadByte();
 
             // ID3v2 tag size
-            Tag.Size = SourceFile.ReadBytes(4);
+            SourceFile.ReadBytes(4, Tag.Size);
 
             // Reads optional (extended) header
             if (Tag.HasExtendedHeader)
@@ -2246,13 +2243,13 @@ namespace ATL.AudioData.IO
         /// <returns>Genre name</returns>
         private static string extractGenreFromID3v2Code(string iGenre)
         {
-            if (string.IsNullOrEmpty(iGenre)) return "";
+            if (string.IsNullOrEmpty(iGenre)) return string.Empty;
 
             ISet<string> genres = new HashSet<string>();
 
             // Handle ID3v2.4 separators and ID3v2.2-3 parenthesis
             // If unicode is used, there might be BOMs converted to 'ZERO WIDTH NO-BREAK SPACE' character before each genre
-            string[] parts = iGenre.Trim().Replace(Utils.UNICODE_INVISIBLE_EMPTY, "").Split(new[] { '\0', '(', ')' }, StringSplitOptions.RemoveEmptyEntries);
+            string[] parts = iGenre.Trim().Replace(Utils.UNICODE_INVISIBLE_EMPTY, "").Split(['\0', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
             foreach (string part in parts)
             {
                 // Handle numerical index of the genre, as per ID3v1 convention
@@ -2267,7 +2264,7 @@ namespace ATL.AudioData.IO
                 }
                 genres.Add(part);
             }
-            return string.Join(Settings.InternalValueSeparator + "", genres);
+            return string.Join(Settings.InternalValueSeparator, genres);
         }
 
         // Specific to ID3v2 : extract numeric rating from POP/POPM block containing other useless/obsolete data

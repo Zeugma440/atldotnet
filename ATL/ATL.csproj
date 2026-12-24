@@ -57,6 +57,7 @@
   <ItemGroup>
     <None Remove="ATL.csproj.vspscc" />
     <None Remove="ATL.nuspec" />
+    <None Remove="AudioData\formats.csv" />
     <None Remove="msbuild command to package.txt" />
     <Compile Remove="old\**" />
     <EmbeddedResource Remove="old\**" />
@@ -96,5 +97,14 @@
     <None Include="../README.md">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Registries\metadata_types.csv">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Registries\audio_codecs.csv">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>

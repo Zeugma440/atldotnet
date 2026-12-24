@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace ATL.AudioData
 {
@@ -42,7 +43,7 @@ namespace ATL.AudioData
         // The instance of this factory
         private static MetaDataIOFactory theFactory;
 
-        private static readonly object _lockable = new();
+        private static readonly Lock _lockable = new();
 
 
         /// <summary>

@@ -102,7 +102,7 @@ namespace ATL.Playlist
         /// <param name="writable">Indicate if ATL implements writing for this Format</param>
         protected void init(short id, string name, bool writable = true)
         {
-            base.init(id, name, "", writable);
+            base.init(id, name, "", writable : writable);
             LocationFormat = LocationFormatting.FilePath;
             Encoding = FileEncoding.UTF8_BOM;
         }

@@ -6,6 +6,7 @@ using static ATL.AudioData.AudioDataManager;
 using Commons;
 using static ATL.ChannelsArrangements;
 using static ATL.TagData;
+using ATL.Registries;
 
 namespace ATL.AudioData.IO
 {
@@ -37,6 +38,16 @@ namespace ATL.AudioData.IO
 
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
+        private static readonly IDictionary<int, Tuple<short, byte>> trackersById = new Dictionary<int, Tuple<short, byte>>
+        {
+            {0x1, Format.MakeKey(AudioCodecs.S3M,1) },
+            {0x2, Format.MakeKey(AudioCodecs.S3M,2) },
+            {0x3, Format.MakeKey(AudioCodecs.S3M,3) },
+            {0x4, Format.MakeKey(AudioCodecs.S3M,4) },
+            {0x5, Format.MakeKey(AudioCodecs.S3M,5) },
+            {0xC, Format.MakeKey(AudioCodecs.S3M,6) }
+        };
+
 
         // Standard fields
         private IList<byte> FChannelTable;
@@ -46,10 +57,10 @@ namespace ATL.AudioData.IO
 
         private byte initialSpeed;
         private byte initialTempo;
-        private string trackerName;
+        private int trackerId;
 
         private SizeInfo sizeInfo;
-        private readonly AudioFormat audioFormat;
+        private readonly AudioFormat baseAudioFormat;
 
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
@@ -57,15 +68,8 @@ namespace ATL.AudioData.IO
         // IAudioDataIO
         public int SampleRate => 0;
         public bool IsVBR => false;
-        public AudioFormat AudioFormat
-        {
-            get
-            {
-                AudioFormat f = new AudioFormat(audioFormat);
-                f.SpecifyCodec(trackerName);
-                return f;
-            }
-        }
+
+        public AudioFormat AudioFormat => AudioDataIOFactory.GetInstance().GetAudioFormatInstance(baseAudioFormat, getTracker(trackerId));
         public int CodecFamily => AudioDataIOFactory.CF_SEQ_WAV;
         public string FileName { get; }
 
@@ -123,8 +127,6 @@ namespace ATL.AudioData.IO
             FPatterns = new List<IList<IList<S3MEvent>>>();
             FInstruments = new List<Instrument>();
 
-            trackerName = "";
-
             AudioDataOffset = -1;
             AudioDataSize = 0;
 
@@ -134,12 +136,21 @@ namespace ATL.AudioData.IO
         public S3M(string filePath, AudioFormat format)
         {
             this.FileName = filePath;
-            audioFormat = format;
+            baseAudioFormat = format;
             resetData();
         }
 
 
         // === PRIVATE METHODS ===
+
+        private static Format getTracker(int trackerId)
+        {
+            if (trackersById.TryGetValue(trackerId, out Tuple<short, byte> value))
+            {
+                return CodecsRegistry.GetInstance().GetFormat(value.Item1, value.Item2);
+            }
+            return Format.UNKNOWN_FORMAT;
+        }
 
         private double calculateDuration()
         {
@@ -393,7 +404,7 @@ namespace ATL.AudioData.IO
             bSource.ReadUInt16();
             var trackerVersion = bSource.ReadUInt16();
 
-            trackerName = getTrackerName(trackerVersion);
+            trackerId = (trackerVersion & 0xF000) >> 12;
 
             bSource.Seek(2, SeekOrigin.Current); // sampleType (16b)
             if (!S3M_SIGNATURE.Equals(Utils.Latin1Encoding.GetString(bSource.ReadBytes(4))))
