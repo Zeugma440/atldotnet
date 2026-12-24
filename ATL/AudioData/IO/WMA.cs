@@ -411,7 +411,7 @@ namespace ATL.AudioData.IO
                         var fieldName = Utils.StripEndingZeroChars(Encoding.Unicode.GetString(source.ReadBytes(nameSize)));
 
                         var dataPosition = source.Position;
-                        readTagField(source, zoneCode, fieldName, fieldDataType, fieldDataSize, readParams, true, languageIndex, streamNumber);
+                        readTagField(source, zoneCode, fieldName, fieldDataType, fieldDataSize, readParams, languageIndex, streamNumber);
 
                         source.Seek(dataPosition + fieldDataSize, SeekOrigin.Begin);
                     }
@@ -461,7 +461,7 @@ namespace ATL.AudioData.IO
             }
         }
 
-        public void readTagField(BufferedBinaryReader source, string zoneCode, string fieldName, ushort fieldDataType, int fieldDataSize, ReadTagParams readParams, bool isExtendedHeader = false, ushort languageIndex = 0, ushort streamNumber = 0)
+        public void readTagField(BufferedBinaryReader source, string zoneCode, string fieldName, ushort fieldDataType, int fieldDataSize, ReadTagParams readParams, ushort languageIndex = 0, ushort streamNumber = 0)
         {
             string fieldValue = "";
             bool setMeta = true;
@@ -508,9 +508,9 @@ namespace ATL.AudioData.IO
                 case 1:
                     fieldValue = Utils.Latin1Encoding.GetString(Utils.EncodeTo64(source.ReadBytes(fieldDataSize)));
                     break;
-                // 16-bit Boolean (metadata); 32-bit Boolean (extended header)
+                // 16-bit Boolean (Metadata and Metadata Library); 32-bit Boolean (Extended Content Description)
                 case 2:
-                    fieldValue = isExtendedHeader ? source.ReadUInt32().ToString() : source.ReadUInt16().ToString();
+                    fieldValue = (fieldDataSize == sizeof(ushort) ? source.ReadUInt16() : source.ReadUInt32()).ToString();
                     break;
                 // 32-bit unsigned integer
                 case 3:
