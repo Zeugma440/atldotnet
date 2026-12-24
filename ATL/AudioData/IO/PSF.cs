@@ -77,32 +77,27 @@ namespace ATL.AudioData.IO
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
 
         // AudioDataIO
+        
+        /// <inheritdoc/>
         public int SampleRate { get; private set; }
 
+        /// <inheritdoc/>
         public bool IsVBR => false;
-        public AudioFormat AudioFormat
-        {
-            get
-            {
-                var platform = getPlatform(version);
-                var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(baseAudioFormat.ContainerId, platform);
-                if (null == audioFormat)
-                {
-                    audioFormat = new AudioFormat(baseAudioFormat);
-                    audioFormat.SpecifyCodec(platform);
-                    AudioDataIOFactory.GetInstance().RegisterFormat(audioFormat);
-                }
-                return audioFormat;
-            }
-        }
+        /// <inheritdoc/>
+        public AudioFormat AudioFormat => AudioDataIOFactory.GetInstance().GetAudioFormatInstance(baseAudioFormat, getPlatform(version));
+        /// <inheritdoc/>
         public int CodecFamily => AudioDataIOFactory.CF_SEQ_WAV;
+        /// <inheritdoc/>
         public string FileName { get; }
 
+        /// <inheritdoc/>
         public double BitRate { get; private set; }
-
+        /// <inheritdoc/>
         public int BitDepth => -1; // Irrelevant for that format
+        /// <inheritdoc/>
         public double Duration { get; private set; }
 
+        /// <inheritdoc/>
         public ChannelsArrangement ChannelsArrangement => STEREO;
         /// <inheritdoc/>
         public MetaDataIOFactory.TagType[] GetSupportedMetas() => SUPPORTED_METAS;
@@ -110,7 +105,9 @@ namespace ATL.AudioData.IO
         public bool IsNativeMetadataRich => false;
         /// <inheritdoc/>
         protected override bool supportsAdditionalFields => true;
+        /// <inheritdoc/>
         public long AudioDataOffset { get; set; }
+        /// <inheritdoc/>
         public long AudioDataSize { get; set; }
 
         // IMetaDataIO

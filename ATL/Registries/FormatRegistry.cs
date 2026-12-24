@@ -10,7 +10,6 @@ namespace ATL.Registries
     /// </summary>
     internal class FormatRegistry
     {
-        // The instance of this singleton
         protected readonly Dictionary<int, Format> formats = new Dictionary<int, Format>();
 
         private readonly string resourcePath;

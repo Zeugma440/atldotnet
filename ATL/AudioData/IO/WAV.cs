@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Xml;
 using static ATL.AudioData.AudioDataManager;
 using static ATL.ChannelsArrangements;
 using static ATL.TagData;
@@ -122,21 +121,7 @@ namespace ATL.AudioData.IO
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
 
         // IAudioDataIO
-        public AudioFormat AudioFormat
-        {
-            get
-            {
-                var codec = getCodec(codecId);
-                var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(masterAudioFormat.ContainerId, codec);
-                if (null == audioFormat)
-                {
-                    audioFormat = new AudioFormat(masterAudioFormat);
-                    audioFormat.SpecifyCodec(codec);
-                    AudioDataIOFactory.GetInstance().RegisterFormat(audioFormat);
-                }
-                return audioFormat;
-            }
-        }
+        public AudioFormat AudioFormat => AudioDataIOFactory.GetInstance().GetAudioFormatInstance(masterAudioFormat, getCodec(codecId));
         public int SampleRate => (int)sampleRate;
         public bool IsVBR => false;
         public int CodecFamily => AudioDataIOFactory.CF_LOSSLESS;

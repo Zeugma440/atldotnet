@@ -301,33 +301,29 @@ namespace ATL.AudioData.IO
 
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
-
+        
+        /// <inheritdoc/>
         public bool IsVBR => vbrData.Found;
+        /// <inheritdoc/>
         public double BitRate => getBitRate();
+        /// <inheritdoc/>
         public int BitDepth => -1; // Irrelevant for lossy formats
+        /// <inheritdoc/>
         public double Duration => getDuration();
+        /// <inheritdoc/>
         public ChannelsArrangement ChannelsArrangement => FirstFrame.ChannelsArrangement;
+        /// <inheritdoc/>
         public int SampleRate => FirstFrame.SampleRate;
+        /// <inheritdoc/>
         public string FileName { get; }
 
+        /// <inheritdoc/>
         public long AudioDataOffset { get; set; }
+        /// <inheritdoc/>
         public long AudioDataSize { get; set; }
-
-        public AudioFormat AudioFormat
-        {
-            get
-            {
-                var codec = getCodec(FirstFrame.LayerID);
-                var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(masterAudioFormat.ContainerId, codec);
-                if (null == audioFormat)
-                {
-                    audioFormat = new AudioFormat(masterAudioFormat);
-                    audioFormat.SpecifyCodec(codec);
-                    AudioDataIOFactory.GetInstance().RegisterFormat(audioFormat);
-                }
-                return audioFormat;
-            }
-        }
+        /// <inheritdoc/>
+        public AudioFormat AudioFormat => AudioDataIOFactory.GetInstance().GetAudioFormatInstance(masterAudioFormat, getCodec(FirstFrame.LayerID));
+        /// <inheritdoc/>
         public int CodecFamily => AudioDataIOFactory.CF_LOSSY;
 
         /// <inheritdoc/>

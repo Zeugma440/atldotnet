@@ -74,7 +74,7 @@ namespace ATL.AudioData
 #pragma warning restore CS1591 // Missing XML comment
 
         // The instance of this factory
-        private static AudioDataIOFactory theFactory;
+        private static AudioDataIOFactory? theFactory = null;
 
         private static readonly Lock _lockable = new();
 
@@ -508,20 +508,29 @@ namespace ATL.AudioData
             };
         }
 
-        public AudioFormat? GetFromIds(byte containerId, Format dataFormat)
-        {
-            return GetFromIds(containerId, dataFormat.MainID, dataFormat.SubID);
-        }
-
+        /// <summary>
+        /// Get the AudioFormat instance corresponding to the given container ID and codec
+        /// </summary>
         private AudioFormat? GetFromIds(byte containerId, short formatMainId, byte formatSubId)
         {
-            if (!formatsById.TryGetValue(AudioFormat.AssembleIds(containerId, formatMainId, formatSubId), out AudioFormat? value1)) return null;
-            return value1;
+            if (!formatsById.TryGetValue(AudioFormat.AssembleIds(containerId, formatMainId, formatSubId), out AudioFormat? value)) return null;
+            return value;
         }
 
-        public void RegisterFormat(AudioFormat format)
+        /// <summary>
+        /// Get the AudioFormat instance corresponding to the given combined container and codec
+        /// </summary>
+        public AudioFormat GetAudioFormatInstance(AudioFormat container, Format codec)
         {
-            formatsById[format.UniqueID] = format;
+            var audioFormat = GetFromIds(container.ContainerId, codec.MainID, codec.SubID);
+            if (null == audioFormat)
+            {
+                audioFormat = new AudioFormat(container);
+                audioFormat.SpecifyCodec(codec);
+                // Register the given AudioFormat instance to the cache
+                formatsById[audioFormat.UniqueID] = audioFormat;
+            }
+            return audioFormat;
         }
     }
 }

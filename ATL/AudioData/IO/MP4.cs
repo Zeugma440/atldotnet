@@ -234,32 +234,22 @@ namespace ATL.AudioData.IO
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
 
         // IAudioDataIO
+        
+        /// <inheritdoc/>
         public bool IsVBR => MP4_BITRATE_TYPE_VBR == bitrateTypeID;
-
-        public AudioFormat AudioFormat
-        {
-            get
-            {
-                var codec = getCodec(codecId);
-                var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(containerFormat.ContainerId, codec);
-                if (null == audioFormat)
-                {
-                    audioFormat = new AudioFormat(containerFormat);
-                    audioFormat.SpecifyCodec(codec);
-                    AudioDataIOFactory.GetInstance().RegisterFormat(audioFormat);
-                }
-                return audioFormat;
-            }
-        }
-
+        /// <inheritdoc/>
+        public AudioFormat AudioFormat => AudioDataIOFactory.GetInstance().GetAudioFormatInstance(containerFormat, getCodec(codecId));
+        /// <inheritdoc/>
         public int CodecFamily { get; set; } = AudioDataIOFactory.CF_LOSSY;
-
+        /// <inheritdoc/>
         public double BitRate => bitrate / 1000.0;
+        /// <inheritdoc/>
         public int BitDepth { get; set; } = -1;
+        /// <inheritdoc/>
         public double Duration => getDuration();
-
+        /// <inheritdoc/>
         public int SampleRate { get; private set; }
-
+        /// <inheritdoc/>
         public string FileName { get; }
 
         /// <inheritdoc/>

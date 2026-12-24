@@ -119,14 +119,7 @@ namespace ATL.AudioData.IO
                 {
                     subformat = CodecsRegistry.GetInstance().GetFormat(AudioCodecs.MOD, modFormat.CodecSubId);
                 }
-                var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(masterAudioFormat.ContainerId, subformat);
-                if (null == audioFormat)
-                {
-                    audioFormat = new AudioFormat(masterAudioFormat);
-                    audioFormat.SpecifyCodec(subformat);
-                    AudioDataIOFactory.GetInstance().RegisterFormat(audioFormat);
-                }
-                return audioFormat;
+                return AudioDataIOFactory.GetInstance().GetAudioFormatInstance(masterAudioFormat, subformat);
             }
         }
         /// <inheritdoc/>

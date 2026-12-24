@@ -474,15 +474,7 @@ namespace ATL.AudioData.IO
                         codecId = AudioCodecs.FLAC;
                         break;
                 }
-                var codec = CodecsRegistry.GetInstance().GetFormat(codecId);
-                var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(containerFormat.ContainerId, codec);
-                if (null == audioFormat)
-                {
-                    audioFormat = new AudioFormat(containerFormat);
-                    audioFormat.SpecifyCodec(codec);
-                    AudioDataIOFactory.GetInstance().RegisterFormat(audioFormat);
-                }
-                return audioFormat;
+                return AudioDataIOFactory.GetInstance().GetAudioFormatInstance(containerFormat, CodecsRegistry.GetInstance().GetFormat(codecId));
             }
         }
         public int CodecFamily => contents == Contents.FLAC ? AudioDataIOFactory.CF_LOSSLESS : AudioDataIOFactory.CF_LOSSY;

@@ -99,21 +99,7 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         public bool IsVBR => false;
         /// <inheritdoc/>
-        public AudioFormat AudioFormat
-        {
-            get
-            {
-                var codec = getCodec(codecId);
-                var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(masterAudioFormat.ContainerId, codec);
-                if (null == audioFormat)
-                {
-                    audioFormat = new AudioFormat(masterAudioFormat);
-                    audioFormat.SpecifyCodec(codec);
-                    AudioDataIOFactory.GetInstance().RegisterFormat(audioFormat);
-                }
-                return audioFormat;
-            }
-        }
+        public AudioFormat AudioFormat => AudioDataIOFactory.GetInstance().GetAudioFormatInstance(masterAudioFormat, getCodec(codecId));
         /// <inheritdoc/>
         public int CodecFamily => AudioDataIOFactory.CF_LOSSY;
         /// <inheritdoc/>

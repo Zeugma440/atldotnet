@@ -376,22 +376,14 @@ namespace ATL.AudioData.IO
                 var codecId = "";
                 if (reader.seekElement(0x86)) codecId = reader.readString().ToUpper(); // CodecID
 
-                var codec = getCodec(codecId);
-                var actualAudioFormat = AudioDataIOFactory.GetInstance().GetFromIds(audioFormat.ContainerId, codec);
-                if (null == actualAudioFormat)
-                {
-                    actualAudioFormat = new AudioFormat(audioFormat);
-                    actualAudioFormat.SpecifyCodec(codec);
-                    AudioDataIOFactory.GetInstance().RegisterFormat(actualAudioFormat);
-                }
-                audioFormat = actualAudioFormat;
+                audioFormat = AudioDataIOFactory.GetInstance().GetAudioFormatInstance(audioFormat, getCodec(codecId));
 
                 reader.seek(trackEntryOffset);
                 if (reader.seekElement(0xE1)) audioOffset = reader.Position; // Audio
             }
             else
             {
-                audioFormat.SpecifyCodec(Format.UNKNOWN_FORMAT);
+                audioFormat = AudioDataIOFactory.GetInstance().GetAudioFormatInstance(audioFormat, Format.UNKNOWN_FORMAT);
             }
 
             // Find AudioDataOffset using Clusters' timecodes

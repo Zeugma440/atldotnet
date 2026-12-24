@@ -68,21 +68,8 @@ namespace ATL.AudioData.IO
         // IAudioDataIO
         public int SampleRate => 0;
         public bool IsVBR => false;
-        public AudioFormat AudioFormat
-        {
-            get
-            {
-                var tracker = getTracker(trackerId);
-                var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(baseAudioFormat.ContainerId, tracker);
-                if (null == audioFormat)
-                {
-                    audioFormat = new AudioFormat(baseAudioFormat);
-                    audioFormat.SpecifyCodec(tracker);
-                    AudioDataIOFactory.GetInstance().RegisterFormat(audioFormat);
-                }
-                return audioFormat;
-            }
-        }
+
+        public AudioFormat AudioFormat => AudioDataIOFactory.GetInstance().GetAudioFormatInstance(baseAudioFormat, getTracker(trackerId));
         public int CodecFamily => AudioDataIOFactory.CF_SEQ_WAV;
         public string FileName { get; }
 
