@@ -1,7 +1,11 @@
 ﻿namespace ATL.AudioData
 {
+    /// <summary>
+    /// Consts for all audio codecs present in CodecsRegistry
+    /// </summary>
     public interface AudioCodecs
     {
+#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
         public const short MPEG = 1;
         public const short MPC = 3;
         public const short FLAC = 4;
@@ -64,5 +68,6 @@
         public const short Unknown = 0;
         public const short Protected = 254;
         public const short Other = 255; // Fallback
+#pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
     }
 }
