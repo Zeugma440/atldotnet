@@ -462,7 +462,12 @@ namespace ATL.AudioData.IO
             // already existing
             // TODO extract the below lines into a fn PromoteAdditionalFields
             // --> CUT
-            Span<int> idxToDelete = stackalloc int[tagData.AdditionalFields.Count];
+
+            // don't want to put more than 64 bytes on the stack
+            Span<int> idxToDelete = (tagData.AdditionalFields.Count > 16)
+                ? new int[tagData.AdditionalFields.Count]
+                : stackalloc int[tagData.AdditionalFields.Count];
+
             var count = 0;
             for (var i = 0; i < tagData.AdditionalFields.Count; i++)
             {
