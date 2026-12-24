@@ -1,4 +1,5 @@
 using ATL.Logging;
+using ATL.Registries;
 using Commons;
 using System;
 using System.Collections.Generic;
@@ -158,10 +159,7 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                Format subformat = new Format(MetaDataIOFactory.GetInstance().getFormatsFromPath("ape")[0]);
-                byte subformatId = (byte)Math.Min(byte.MaxValue, m_tagVersion / 10); // e.g. 1250 -> 125; max should be 2000 -> 200
-                subformat.MakeSubformat(" v" + m_tagVersion / 1000f, subformatId);
-                return new List<Format>(new[] { subformat });
+                return [MetadataTypesRegistry.GetInstance().GetFormat(MetadataTypes.APE, (byte)(m_tagVersion / 1000))];
             }
         }
 

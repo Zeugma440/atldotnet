@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using ATL.Registries;
+using System.Collections.Generic;
 
 namespace ATL.AudioData.IO
 {
@@ -28,9 +29,7 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                Format nativeFormat = new Format(MetaDataIOFactory.GetInstance().getFormatsFromPath("native")[0]);
-                nativeFormat.MakeSubformat(" / Vorbis", 0); // No need to identify Vorbis with a specific subId
-                return new List<Format>(new[] { nativeFormat });
+                return [MetadataTypesRegistry.GetInstance().GetFormat(MetadataTypes.Vorbis)];
             }
         }
 

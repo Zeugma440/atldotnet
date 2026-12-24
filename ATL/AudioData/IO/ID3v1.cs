@@ -1,3 +1,4 @@
+using ATL.Registries;
 using Commons;
 using System;
 using System.Collections.Generic;
@@ -243,9 +244,7 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                Format subformat = new Format(MetaDataIOFactory.GetInstance().getFormatsFromPath("id3v1")[0]);
-                subformat.MakeSubformat("." + (m_tagVersion - 1), (byte)(m_tagVersion - 1));
-                return [subformat];
+                return [MetadataTypesRegistry.GetInstance().GetFormat(MetadataTypes.ID3V1, (byte)m_tagVersion)];
             }
         }
 

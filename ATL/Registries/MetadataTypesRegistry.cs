@@ -8,7 +8,7 @@ namespace ATL.Registries
     /// </summary>
     internal sealed class MetadataTypesRegistry : FormatRegistry
     {
-        private const string RESOURCE = "meta_systems.csv";
+        private const string RESOURCE = "metadata_types.csv";
 
         // The instance of this singleton
         private static MetadataTypesRegistry instance = null;
