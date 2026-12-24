@@ -219,7 +219,6 @@ namespace ATL
 
         public int Read(Span<byte> buffer, int count)
         {
-            var offset = 0;
             int availableBytes = bufferSize - cursorPosition;
             // Bytes to read are all already buffered
             if (count <= availableBytes)
@@ -285,7 +284,7 @@ namespace ATL
 
         public int ReadBytes(int nbBytes, byte[] destination)
         {
-            if (destination.Length < nbBytes) throw new ArgumentOutOfRangeException("Destination array is too small");
+            if (destination.Length < nbBytes) throw new ArgumentException("Destination array is too small");
             return Read(destination, 0, nbBytes);
         }
 

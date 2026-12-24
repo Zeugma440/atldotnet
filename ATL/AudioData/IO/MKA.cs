@@ -106,7 +106,7 @@ namespace ATL.AudioData.IO
         private const int TYPE_COLLECTION = 70;
 
         // TargetTypeValue Codes => prefixes mapping
-        private static readonly Dictionary<int, string> targetTypePrefixesMapping = new Dictionary<int, string>
+        private static readonly Dictionary<int, string> targetTypePrefixesMapping = new()
         {
             { TYPE_SHOT, "shot"},
             { TYPE_MOVEMENT, "movement"},
@@ -122,7 +122,7 @@ namespace ATL.AudioData.IO
 
         // Mapping between MKV format ID and ATL Codec IDs
         // 
-        private static readonly Dictionary<string, Tuple<short, byte>> codecsMappingCodes = new Dictionary<string, Tuple<short, byte>>
+        private static readonly Dictionary<string, Tuple<short, byte>> codecsMappingCodes = new()
         {
             { "A_MPEG/L3", Format.MakeKey(AudioCodecs.MPEG, 3) },
             { "A_MPEG/L2", Format.MakeKey(AudioCodecs.MPEG, 2) },
@@ -159,7 +159,7 @@ namespace ATL.AudioData.IO
         };
 
         // Mapping between MKV tag names and ATL frame codes
-        private static readonly Dictionary<string, Field> frameMapping = new Dictionary<string, Field>()
+        private static readonly Dictionary<string, Field> frameMapping = new()
         {
             { "track.description", Field.GENERAL_DESCRIPTION },
             { "track.title", Field.TITLE },
@@ -215,7 +215,7 @@ namespace ATL.AudioData.IO
 
         // Parsing
         private long segmentOffset; // Segment offset
-        private readonly List<List<Tuple<long, ulong>>> seekHeads = new List<List<Tuple<long, ulong>>>();
+        private readonly List<List<Tuple<long, ulong>>> seekHeads = [];
 
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
@@ -300,7 +300,7 @@ namespace ATL.AudioData.IO
 
         // ---------- SUPPORT METHODS
 
-        private Format getCodec(string codecId)
+        private static Format getCodec(string codecId)
         {
             if (codecsMappingCodes.TryGetValue(codecId, out Tuple<short, byte> value))
             {
@@ -364,9 +364,9 @@ namespace ATL.AudioData.IO
             // Find proper TrackEntry
             var crits = new HashSet<Tuple<long, int>>
             {
-                new Tuple<long, int>(0x83, TRACKTYPE_AUDIO), // TrackType
-                new Tuple<long, int>(0xB9, 1), // FlagEnabled
-                new Tuple<long, int>(0x88, 1) // FlagDefault
+                new(0x83, TRACKTYPE_AUDIO), // TrackType
+                new(0xB9, 1), // FlagEnabled
+                new(0x88, 1) // FlagDefault
             };
             var res = reader.seekElement(0xAE, crits); // TrackEntry
             if (res == EBMLReader.SeekResult.FOUND_MATCH)
@@ -389,10 +389,7 @@ namespace ATL.AudioData.IO
             // Find AudioDataOffset using Clusters' timecodes
             reader.seek(segmentOffset);
             // Seek Cluster with Timecode 0
-            crits = new HashSet<Tuple<long, int>>
-            {
-                new Tuple<long, int>(ID_TIMESTAMP, 0), // Timestamp
-            };
+            crits = [new(ID_TIMESTAMP, 0)]; // Timestamp
             res = reader.seekElement(ID_CLUSTER, crits);
             if (res != EBMLReader.SeekResult.FOUND_MATCH)
             {

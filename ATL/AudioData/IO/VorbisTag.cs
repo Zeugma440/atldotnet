@@ -46,7 +46,7 @@ namespace ATL.AudioData.IO
         }
 
         // Mapping between Vorbis field IDs and ATL fields
-        private static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>
+        private static readonly Dictionary<string, Field> frameMapping = new()
         {
                 { "DESCRIPTION", Field.GENERAL_DESCRIPTION },
                 { "ARTIST", Field.ARTIST },
@@ -80,7 +80,7 @@ namespace ATL.AudioData.IO
                 { "ARTISTSORT", Field.SORT_ARTIST }
         };
 
-        private static readonly IDictionary<string, Field> altFrameMapping = new Dictionary<string, Field>
+        private static readonly Dictionary<string, Field> altFrameMapping = new()
         {
             { "TOTALTRACKS", Field.TRACK_TOTAL },
             { "TOTALDISCS", Field.DISC_TOTAL },

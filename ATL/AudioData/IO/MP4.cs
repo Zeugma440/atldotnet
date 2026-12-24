@@ -47,7 +47,7 @@ namespace ATL.AudioData.IO
 
         // https://mp4ra.org/registered-types/codecs
         // Plus ".mp3" that is found in the wild
-        private static readonly IDictionary<string, Tuple<short, byte>> codecsById = new Dictionary<string, Tuple<short, byte>>
+        private static readonly Dictionary<string, Tuple<short, byte>> codecsById = new()
         {
             {"a3ds", Format.MakeKey(AudioCodecs.Auro) },
             {"ac-3", Format.MakeKey(AudioCodecs.AC3) },

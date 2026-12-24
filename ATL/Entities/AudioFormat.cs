@@ -1,7 +1,5 @@
 ﻿#nullable enable
 
-using System;
-
 namespace ATL
 {
     /// <summary>
@@ -92,16 +90,6 @@ namespace ATL
             base.copyFrom(f);
         }
 
-        /*
-        /// <summary>
-        /// Turns into a container format, using the given Audio data / codec name and ID
-        /// </summary>
-        public void SpecifyCodec(string codecName, string codecShortName = "", short codecId = 0)
-        {
-            DataFormat = new Format(codecId, codecName, codecShortName);
-        }
-        */
-
         /// <summary>
         /// Turns into a container format, using the given Format as Audio data / codec information
         /// </summary>
@@ -139,6 +127,9 @@ namespace ATL
             }
         }
 
+        /// <summary>
+        /// Assemble the given sub-IDs into a single int
+        /// </summary>
         public static int AssembleIds(byte containerId, short formatMainId, byte formatSubId)
         {
             return (containerId << 24) | (formatMainId << 8) | formatSubId;

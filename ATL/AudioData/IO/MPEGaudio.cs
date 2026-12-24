@@ -81,7 +81,7 @@ namespace ATL.AudioData.IO
         private const byte MPEG_LAYER_II = 2;                               // Layer II
         private const byte MPEG_LAYER_I = 3;                                 // Layer I
 
-        private static readonly IDictionary<int, Tuple<short, byte>> codecsById = new Dictionary<int, Tuple<short, byte>>
+        private static readonly Dictionary<int, Tuple<short, byte>> codecsById = new()
         {
             {1, Format.MakeKey(AudioCodecs.MPEG, 3) },
             {2, Format.MakeKey(AudioCodecs.MPEG, 2) },

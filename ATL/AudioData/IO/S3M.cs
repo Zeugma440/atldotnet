@@ -38,7 +38,7 @@ namespace ATL.AudioData.IO
 
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
-        private static readonly IDictionary<int, Tuple<short, byte>> trackersById = new Dictionary<int, Tuple<short, byte>>
+        private static readonly Dictionary<int, Tuple<short, byte>> trackersById = new()
         {
             {0x1, Format.MakeKey(AudioCodecs.S3M,1) },
             {0x2, Format.MakeKey(AudioCodecs.S3M,2) },

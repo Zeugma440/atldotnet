@@ -79,7 +79,7 @@ namespace ATL.AudioData.IO
         private FileStructureHelper id3v2StructureHelper = new(false);
 
         // Those are the most common codecs; the comprehensive list is there : https://www.recordingblogs.com/wiki/format-chunk-of-a-wave-file
-        private static readonly IDictionary<int, Tuple<short, byte>> codecsById = new Dictionary<int, Tuple<short, byte>>
+        private static readonly Dictionary<int, Tuple<short, byte>> codecsById = new()
         {
             { 1,    Format.MakeKey(AudioCodecs.MS_PCM) },
             { 2,    Format.MakeKey(AudioCodecs.MS_ADPCM) },
@@ -98,7 +98,7 @@ namespace ATL.AudioData.IO
 
 
         // Mapping between WAV frame codes and ATL frame codes
-        private static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>
+        private static readonly Dictionary<string, Field> frameMapping = new()
         {
             { "bext.description", Field.GENERAL_DESCRIPTION },
             { "info.INAM", Field.TITLE },
@@ -269,7 +269,7 @@ namespace ATL.AudioData.IO
 
             string subChunkId = "";
             uint paddingSize = 0;
-            ISet<string> foundSubChunks = new HashSet<string>();
+            var foundSubChunks = new HashSet<string>();
 
             int dispIndex = 0;
 

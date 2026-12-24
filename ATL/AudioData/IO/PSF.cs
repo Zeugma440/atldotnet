@@ -20,7 +20,7 @@ namespace ATL.AudioData.IO
     /// </summary>
     partial class PSF : MetaDataIO, IAudioDataIO
     {
-        private static readonly IDictionary<byte, Tuple<short, byte>> platformById = new Dictionary<byte, Tuple<short, byte>>
+        private static readonly Dictionary<byte, Tuple<short, byte>> platformById = new()
         {
             {0x01, Format.MakeKey(AudioCodecs.PSF,1) },
             {0x02, Format.MakeKey(AudioCodecs.PSF,2) },
@@ -49,7 +49,7 @@ namespace ATL.AudioData.IO
         private readonly AudioFormat baseAudioFormat;
 
         // Mapping between PSF frame codes and ATL frame codes
-        private static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>
+        private static readonly Dictionary<string, Field> frameMapping = new()
         {
             { "title", Field.TITLE },
             { "game", Field.ALBUM }, // Small innocent semantic shortcut
@@ -61,15 +61,15 @@ namespace ATL.AudioData.IO
             { "rating", Field.RATING } // Does not belong to the predefined standard PSF tags
         };
         // Frames that are required for playback
-        private static readonly IList<string> playbackFrames = new List<string>
-        {
+        private static readonly IList<string> playbackFrames =
+        [
             "volume",
             "length",
             "fade",
             "filedir",
             "filename",
             "fileext"
-        };
+        ];
 
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 

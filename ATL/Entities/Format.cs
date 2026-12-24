@@ -218,6 +218,9 @@ namespace ATL
             return extList.ContainsKey(ext.ToLower());
         }
 
+        /// <summary>
+        /// Assemble the given sub-IDs into a single int
+        /// </summary>
         public static int AssembleIds(short mainId, byte subId)
         {
             return (mainId << 24) | subId;
