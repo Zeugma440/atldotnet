@@ -43,21 +43,24 @@ namespace ATL.benchmark
 
             foreach (FileInfo f in dirInfo.EnumerateFiles(filter, SearchOption.AllDirectories))
             {
-                Track t = new Track(f.FullName);
-                /*
-                string found = "";
-
-                if (t.AdditionalFields != null)
+                if (isFormatSupported(f.FullName))
                 {
-                    if (t.AdditionalFields.Keys.Contains("uslt")) found = lookForLyrics(t, "uslt");
-                    if (t.AdditionalFields.Keys.Contains("USLT")) found = lookForLyrics(t, "USLT");
-                    if (t.AdditionalFields.Keys.Contains("sylt")) found = lookForLyrics(t, "sylt");
-                    if (t.AdditionalFields.Keys.Contains("SYLT")) found = lookForLyrics(t, "uslt");
+                    Track t = new Track(f.FullName);
+                    /*
+                    string found = "";
 
-                    if (found.Length > 0) Console.WriteLine("FOUND " + found + " IN " + f.FullName);
+                    if (t.AdditionalFields != null)
+                    {
+                        if (t.AdditionalFields.Keys.Contains("uslt")) found = lookForLyrics(t, "uslt");
+                        if (t.AdditionalFields.Keys.Contains("USLT")) found = lookForLyrics(t, "USLT");
+                        if (t.AdditionalFields.Keys.Contains("sylt")) found = lookForLyrics(t, "sylt");
+                        if (t.AdditionalFields.Keys.Contains("SYLT")) found = lookForLyrics(t, "uslt");
+
+                        if (found.Length > 0) Console.WriteLine("FOUND " + found + " IN " + f.FullName);
+                    }
+                    */
+                    Console.WriteLine(f.Name + " : " + t.AudioFormat.Name);
                 }
-                */
-                //Console.WriteLine(f.Name + " : " + t.Title);
             }
         }
 
