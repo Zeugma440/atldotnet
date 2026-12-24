@@ -5,9 +5,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection.Metadata.Ecma335;
 using System.Text;
-using static ATL.AudioData.IO.MetaDataIO;
 using static ATL.TagData;
 
 namespace ATL.AudioData.IO
@@ -569,7 +567,7 @@ namespace ATL.AudioData.IO
         {
             // Reads mandatory (base) header
             SourceFile.Seek(offset, SeekOrigin.Begin);
-            Tag.ID = SourceFile.ReadBytes(3);
+            SourceFile.ReadBytes(3, Tag.ID);
 
             if (!IsValidHeader(Tag.ID)) return false;
 
@@ -578,7 +576,7 @@ namespace ATL.AudioData.IO
             Tag.Flags = SourceFile.ReadByte();
 
             // ID3v2 tag size
-            Tag.Size = SourceFile.ReadBytes(4);
+            SourceFile.ReadBytes(4, Tag.Size);
 
             // Reads optional (extended) header
             if (Tag.HasExtendedHeader)

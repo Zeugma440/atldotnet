@@ -1,10 +1,7 @@
 ﻿using System;
+using System.Buffers;
 using System.Buffers.Binary;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace ATL
 {
@@ -136,5 +133,20 @@ namespace ATL
             s.Write(buffer[..8]);
         }
 
+        public static Span<byte> Concat(Span<byte> span1, Span<byte> span2)
+        {
+            int targetLen = span1.Length + span2.Length;
+            byte[] buffer = ArrayPool<byte>.Shared.Rent(targetLen);
+            try
+            {
+                span1.CopyTo(buffer);
+                span2.CopyTo(buffer.AsSpan(span1.Length));
+                return buffer.AsSpan()[..targetLen];
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
+            }
+        }
     }
 }

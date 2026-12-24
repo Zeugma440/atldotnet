@@ -222,7 +222,7 @@ namespace ATL.AudioData.IO
         private sealed class VorbisHeader
         {
             private byte[] ID;
-            private byte[] BitstreamVersion = new byte[4]; // Bitstream version number
+            private byte[] BitstreamVersion;                // Bitstream version number
             public byte ChannelMode;                             // Number of channels
             public int SampleRate;                                 // Sample rate (hz)
             public int BitRateMaximal;                         // Bit rate upper limit
@@ -234,7 +234,7 @@ namespace ATL.AudioData.IO
             public void Reset()
             {
                 ID = Array.Empty<byte>();
-                Array.Clear(BitstreamVersion, 0, BitstreamVersion.Length);
+                BitstreamVersion = Array.Empty<byte>();
                 ChannelMode = 0;
                 SampleRate = 0;
                 BitRateMaximal = 0;

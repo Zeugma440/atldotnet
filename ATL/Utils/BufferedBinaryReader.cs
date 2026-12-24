@@ -172,7 +172,8 @@ namespace ATL
         public override int Read([In, Out] byte[] buffer, int offset, int count)
         {
             // Bytes to read are all already buffered
-            if (count <= bufferSize - cursorPosition)
+            int availableBytes = bufferSize - cursorPosition;
+            if (count <= availableBytes)
             {
                 var bytesRead = prepareBuffer(count);
                 Array.Copy(mBuffer, cursorPosition, buffer, offset, bytesRead);
@@ -182,7 +183,6 @@ namespace ATL
             else
             {
                 // First retrieve buffered data if possible...
-                int availableBytes = bufferSize - cursorPosition;
                 if (availableBytes > 0)
                 {
                     Array.Copy(mBuffer, cursorPosition, buffer, offset, availableBytes);
@@ -201,6 +201,56 @@ namespace ATL
                     bytesRead += read;
                     if (read < toRead || (0 == read && stream.Length == stream.Position)) break;
                 }
+
+                streamPosition += bytesRead;
+                stream.Position = streamPosition;
+
+                cursorPosition += availableBytes + bytesRead; // Virtual position outside buffer zone
+
+                return bytesRead + availableBytes;
+            }
+        }
+
+        /// Mandatory override to Stream.Read
+        public override int Read(Span<byte> buffer)
+        {
+            return Read(buffer, buffer.Length);
+        }
+
+        public int Read(Span<byte> buffer, int count)
+        {
+            var offset = 0;
+            int availableBytes = bufferSize - cursorPosition;
+            // Bytes to read are all already buffered
+            if (count <= availableBytes)
+            {
+                var bytesRead = prepareBuffer(count);
+                MemoryExtensions.AsSpan(mBuffer, cursorPosition, bytesRead).CopyTo(buffer);
+                cursorPosition += bytesRead;
+                return bytesRead;
+            }
+            else
+            {
+                // First retrieve buffered data if possible...
+                Span<byte> part1;
+                if (availableBytes > 0)
+                {
+                    part1 = MemoryExtensions.AsSpan(mBuffer, cursorPosition, availableBytes);
+                }
+                else
+                {
+                    availableBytes = 0;
+                    part1 = Span<byte>.Empty;
+                }
+
+                // ...then retrieve the rest by reading the stream
+                var bytesRead = 0;
+                var toRead = count - availableBytes;
+                Span<byte> part2 = stackalloc byte[toRead];
+                var read = stream.Read(part2);
+                bytesRead += read;
+
+                SpanUtils.Concat(part1, part2).CopyTo(buffer);
 
                 streamPosition += bytesRead;
                 stream.Position = streamPosition;
@@ -231,6 +281,12 @@ namespace ATL
             byte[] buf2 = new byte[nbRead];
             Array.Copy(buf, buf2, nbRead);
             return buf2;
+        }
+
+        public int ReadBytes(int nbBytes, byte[] destination)
+        {
+            if (destination.Length < nbBytes) throw new ArgumentOutOfRangeException("Destination array is too small");
+            return Read(destination, 0, nbBytes);
         }
 
         /// <summary>

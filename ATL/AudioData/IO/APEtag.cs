@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using static ATL.TagData;
 
@@ -126,7 +127,7 @@ namespace ATL.AudioData.IO
             public int FrameCount;                                        // Number of fields
             // Flags (unused)
             public char[] Reserved = Array.Empty<char>();           // Reserved for later use
-                                                                   // Extended data
+                                                                    // Extended data
             public byte DataShift;                                 // Used if ID3v1 tag found
             public long FileSize;		                                 // File size (bytes)
 
@@ -202,26 +203,34 @@ namespace ATL.AudioData.IO
         private static bool readFooter(BufferedBinaryReader source, TagInfo Tag)
         {
             bool result = true;
+            Span<byte> data = stackalloc byte[8];
 
             // Load footer from file to variable
             Tag.FileSize = source.Length;
 
             // Check for existing ID3v1 tag in order to get the correct offset for APEtag packet
             source.Seek(Tag.FileSize - ID3v1.ID3V1_TAG_SIZE, SeekOrigin.Begin);
-            var tagID = Utils.Latin1Encoding.GetString(source.ReadBytes(3));
+            if (source.Read(data, 3) < 3) return false;
+
+            var tagID = Utils.Latin1Encoding.GetString(data[..3]);
             if (ID3v1.ID3V1_ID.Equals(tagID)) Tag.DataShift = ID3v1.ID3V1_TAG_SIZE;
 
             // Read APEtag footer data
             source.Seek(Tag.FileSize - Tag.DataShift - APE_TAG_FOOTER_SIZE, SeekOrigin.Begin);
 
-            Tag.ID = Utils.Latin1Encoding.GetChars(source.ReadBytes(8));
+            if (source.Read(data) < 8) return false;
+            Tag.ID = new char[8];
+            Utils.Latin1Encoding.GetChars(data, Tag.ID);
             if (APE_ID.SequenceEqual(Tag.ID))
             {
                 Tag.Version = source.ReadInt32();
                 Tag.Size = source.ReadInt32();
                 Tag.FrameCount = source.ReadInt32();
                 source.Seek(4, SeekOrigin.Current); // Flags
-                Tag.Reserved = Utils.Latin1Encoding.GetChars(source.ReadBytes(8));
+
+                if (source.Read(data) < 8) return false;
+                Tag.Reserved = new char[8];
+                Utils.Latin1Encoding.GetChars(data, Tag.Reserved);
             }
             else
             {
