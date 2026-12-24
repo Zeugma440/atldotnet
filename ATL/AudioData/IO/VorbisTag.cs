@@ -576,7 +576,7 @@ namespace ATL.AudioData.IO
             }
 
             // Chapters
-            if (Chapters.Count > 0) writeChapters(w, Chapters);
+            if (Chapters.Count > 0) nbFrames += writeChapters(w, Chapters);
 
             // Other textual fields
             foreach (MetaFieldInfo fieldInfo in tag.AdditionalFields.Where(isMetaFieldWritable))
@@ -611,8 +611,9 @@ namespace ATL.AudioData.IO
             return nbFrames;
         }
 
-        private static void writeChapters(Stream w, IList<ChapterInfo> chapters)
+        private static uint writeChapters(Stream w, IList<ChapterInfo> chapters)
         {
+            uint nbFrames = 0;
             int masterChapterIndex = 0;
             foreach (ChapterInfo chapterInfo in chapters)
             {
@@ -623,10 +624,20 @@ namespace ATL.AudioData.IO
                 // Specs says chapter index if formatted over 3 chars
                 var formattedIndex = Utils.BuildStrictLengthString(chapterIndex, 3, '0', false);
                 writeTextFrame(w, CHAPTER_ID + formattedIndex, Utils.EncodeTimecode_ms(chapterInfo.StartTime));
-                if (chapterInfo.Title.Length > 0) writeTextFrame(w, CHAPTER_ID + formattedIndex + "NAME", chapterInfo.Title);
+                nbFrames++;
+                if (chapterInfo.Title.Length > 0)
+                {
+                    writeTextFrame(w, CHAPTER_ID + formattedIndex + "NAME", chapterInfo.Title);
+                    nbFrames++;
+                }
                 if (chapterInfo.Url != null && chapterInfo.Url.Url.Length > 0)
+                {
                     writeTextFrame(w, CHAPTER_ID + formattedIndex + "URL", chapterInfo.Url.Url);
+                    nbFrames++;
+                }
             }
+
+            return nbFrames;
         }
 
         private static void writeTextFrame(Stream w, string frameCode, string text)
@@ -703,6 +714,9 @@ namespace ATL.AudioData.IO
                 };
                 tag.AdditionalFields.Add(emptyFieldInfo);
             }
+
+            // Sending an existing but empty chapter list counts as a "marked for deletion"
+            tag.Chapters = new List<ChapterInfo>();
 
             return tag;
         }
