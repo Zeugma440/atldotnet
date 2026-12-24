@@ -34,11 +34,11 @@ namespace ATL
         /// <summary>
         /// MIME types associated with the format
         /// </summary>
-        protected Dictionary<string, int> mimeList;
+        protected HashSet<string> mimeList;
         /// <summary>
         /// List of file extensions proper to this format
         /// </summary>
-        protected Dictionary<string, int> extList;
+        protected HashSet<string> extList;
 
         /// <summary>
         /// Construct a format
@@ -77,8 +77,8 @@ namespace ATL
             SubID = f.SubID;
             Name = f.Name;
             ShortName = f.ShortName;
-            mimeList = new Dictionary<string, int>(f.mimeList);
-            extList = new Dictionary<string, int>(f.extList);
+            mimeList = [.. f.mimeList];
+            extList = [.. f.extList];
             Readable = f.Readable;
             Writable = f.Writable;
             CheckHeader = f.CheckHeader;
@@ -153,7 +153,7 @@ namespace ATL
         /// <summary>
         /// MIME types associated with the format
         /// </summary>
-        public ICollection<string> MimeList => mimeList.Keys;
+        public ICollection<string> MimeList => mimeList;
 
         /// <summary>
         /// True if the format is readable by ATL
@@ -173,7 +173,7 @@ namespace ATL
         /// <inheritdoc/>
         public IEnumerator GetEnumerator()
         {
-            return extList.Keys.GetEnumerator();
+            return extList.GetEnumerator();
         }
 
         #endregion
@@ -184,8 +184,7 @@ namespace ATL
         /// <param name="mimeType">MIME-type to add</param>
         internal void AddMimeType(string mimeType)
         {
-            if (!mimeList.ContainsKey(mimeType.ToLower()))
-                mimeList.Add(mimeType.ToLower(), 0);
+            mimeList.Add(mimeType);
         }
 
         /// <summary>
@@ -195,7 +194,7 @@ namespace ATL
         /// <returns>True if the given MIME-type is associated with the current Format; false if not</returns>
         public bool IsValidMimeType(string mimeType)
         {
-            return mimeList.ContainsKey(mimeType.ToLower());
+            return mimeList.Contains(mimeType.ToLower());
         }
 
         /// <summary>
@@ -204,8 +203,7 @@ namespace ATL
         /// <param name="ext">Extension to add to the supported extensions list (e.g. "bmp" for the Bitmap image format)</param>
         internal void AddExtension(string ext)
         {
-            if (!extList.ContainsKey(ext.ToLower()))
-                extList.Add(ext.ToLower(), 0);
+            extList.Add(ext);
         }
 
         /// <summary>
@@ -215,7 +213,7 @@ namespace ATL
         /// <returns>True if the given extension is a valid extension of the current Format; false if not</returns>
         public bool IsValidExtension(string ext)
         {
-            return extList.ContainsKey(ext.ToLower());
+            return extList.Contains(ext.ToLower());
         }
 
         /// <summary>
