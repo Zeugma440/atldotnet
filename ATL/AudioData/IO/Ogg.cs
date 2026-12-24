@@ -1,4 +1,5 @@
 using ATL.Logging;
+using ATL.Registries;
 using Commons;
 using System;
 using System.Buffers.Binary;
@@ -473,7 +474,7 @@ namespace ATL.AudioData.IO
                         codecId = AudioCodecs.FLAC;
                         break;
                 }
-                var codec = FormatRegistry.GetInstance().GetFormat(codecId);
+                var codec = CodecsRegistry.GetInstance().GetFormat(codecId);
                 var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(containerFormat.ContainerId, codec);
                 if (null == audioFormat)
                 {

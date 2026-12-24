@@ -2,34 +2,24 @@
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Threading;
 
-namespace ATL.AudioData
+namespace ATL.Registries
 {
     /// <summary>
-    /// Central registry of all formats
-    /// NB : Loaded dynamically from audio_codecs.csv
+    /// Central registry of formats
     /// </summary>
-    internal sealed class FormatRegistry
+    internal class FormatRegistry
     {
-        private const string RESOURCE = "formats.csv";
-
         // The instance of this singleton
-        private static FormatRegistry instance = null;
-        private readonly Dictionary<int, Format> formats = new Dictionary<int, Format>();
+        protected readonly Dictionary<int, Format> formats = new Dictionary<int, Format>();
 
-        private static readonly Lock _lockable = new Lock();
-
-        private string resourcePath = "";
-        private readonly HashSet<int> cachedLines = new HashSet<int>();
+        private readonly string resourcePath;
+        protected readonly HashSet<int> cachedLines = new HashSet<int>();
 
 
         private Format readResource(short mainId, byte subId)
         {
             var assembly = Assembly.GetExecutingAssembly();
-            if (0 == resourcePath.Length)
-                resourcePath = assembly.GetManifestResourceNames().Single(str => str.EndsWith(RESOURCE));
-
             using (Stream stream = assembly.GetManifestResourceStream(resourcePath))
             using (StreamReader reader = new StreamReader(stream))
             {
@@ -56,22 +46,9 @@ namespace ATL.AudioData
 
         // ------------------------------------------------------------------------------------------
 
-        /// <summary>
-        /// Gets the instance of this factory (Singleton pattern) 
-        /// </summary>
-        /// <returns>Instance of the MetaReaderFactory of the application</returns>
-        internal static FormatRegistry GetInstance()
+        protected FormatRegistry(string resource)
         {
-            lock (_lockable)
-            {
-                if (null == instance) instance = new FormatRegistry();
-            }
-            return instance;
-        }
-
-        private FormatRegistry()
-        {
-            // Nothing so far
+            resourcePath = Assembly.GetExecutingAssembly().GetManifestResourceNames().Single(str => str.EndsWith(resource));
         }
 
         internal Format GetFormat(short mainId, byte subId = 0)

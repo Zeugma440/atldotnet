@@ -9,6 +9,7 @@ using static ATL.ChannelsArrangements;
 using System.Linq;
 using static ATL.TagData;
 using System.Buffers.Binary;
+using ATL.Registries;
 
 namespace ATL.AudioData.IO
 {
@@ -116,7 +117,7 @@ namespace ATL.AudioData.IO
                 var subformat = Format.UNKNOWN_FORMAT;
                 if (modFormats.TryGetValue(formatTag, out var modFormat))
                 {
-                    subformat = FormatRegistry.GetInstance().GetFormat(AudioCodecs.MOD, modFormat.CodecSubId);
+                    subformat = CodecsRegistry.GetInstance().GetFormat(AudioCodecs.MOD, modFormat.CodecSubId);
                 }
                 var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(masterAudioFormat.ContainerId, subformat);
                 if (null == audioFormat)

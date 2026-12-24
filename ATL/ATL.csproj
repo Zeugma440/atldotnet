@@ -100,7 +100,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="AudioData\formats.csv">
+    <EmbeddedResource Include="Registries\metadata_types.csv">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Registries\audio_codecs.csv">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
   </ItemGroup>

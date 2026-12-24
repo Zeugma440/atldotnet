@@ -1,4 +1,5 @@
 ﻿using ATL.Logging;
+using ATL.Registries;
 using Commons;
 using System;
 using System.Buffers.Binary;
@@ -303,7 +304,7 @@ namespace ATL.AudioData.IO
         {
             if (codecsMappingCodes.TryGetValue(codecId, out Tuple<short, byte> value))
             {
-                return FormatRegistry.GetInstance().GetFormat(value.Item1, value.Item2);
+                return CodecsRegistry.GetInstance().GetFormat(value.Item1, value.Item2);
             }
             return Format.UNKNOWN_FORMAT;
         }

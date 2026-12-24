@@ -6,6 +6,7 @@ using static ATL.AudioData.AudioDataManager;
 using Commons;
 using static ATL.ChannelsArrangements;
 using static ATL.TagData;
+using ATL.Registries;
 
 namespace ATL.AudioData.IO
 {
@@ -159,7 +160,7 @@ namespace ATL.AudioData.IO
         {
             if (trackersById.TryGetValue(trackerId, out Tuple<short, byte> value))
             {
-                return FormatRegistry.GetInstance().GetFormat(value.Item1, value.Item2);
+                return CodecsRegistry.GetInstance().GetFormat(value.Item1, value.Item2);
             }
             return Format.UNKNOWN_FORMAT;
         }

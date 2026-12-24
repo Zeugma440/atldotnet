@@ -1,4 +1,5 @@
-﻿using Commons;
+﻿using ATL.Registries;
+using Commons;
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
@@ -262,7 +263,7 @@ namespace ATL.AudioData.IO
             }
 
             // Set audio data format
-            var codec = codecsById.TryGetValue(formatId, out var value) ? FormatRegistry.GetInstance().GetFormat(value.Item1, value.Item2) : Format.UNKNOWN_FORMAT;
+            var codec = codecsById.TryGetValue(formatId, out var value) ? CodecsRegistry.GetInstance().GetFormat(value.Item1, value.Item2) : Format.UNKNOWN_FORMAT;
             var audioFormat = AudioDataIOFactory.GetInstance().GetFromIds(masterAudioFormat.ContainerId, codec);
             if (null == audioFormat)
             {
