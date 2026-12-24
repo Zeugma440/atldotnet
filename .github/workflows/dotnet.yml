@@ -37,7 +37,7 @@ jobs:
     - name: Test
       run: dotnet test ATL.unit-test --verbosity normal --results-directory "TestResults"
     - name: Coverlet coverage test
-      uses: b3b00/coverlet-action@1.2.5
+      uses: b3b00/coverlet-action@e3b086ec97cfb71335465370d628a4e4e22b5791 # v1.3.5
       with:
         testProject: 'ATL.unit-test/ATL.unit-test.csproj'
         output: 'lcov.info'

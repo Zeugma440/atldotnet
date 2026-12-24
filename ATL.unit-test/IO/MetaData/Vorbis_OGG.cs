@@ -777,6 +777,46 @@ namespace ATL.test.IO.MetaData
         }
 
         [TestMethod]
+        [DataRow("OGG/chapters.ogg")]
+        [DataRow("OPUS/opus.opus")]
+        [DataRow("FLAC/flac.flac")]
+        public void TagIO_RW_Vorbis_ChaptersWithOtherFields(string file)
+        {
+            new ConsoleLogger();
+
+            string testFileLocation = TestUtils.CopyAsTempTestFile(file);
+
+            Track theTrack = new Track(testFileLocation);
+            theTrack.Chapters = new List<ChapterInfo>
+            {
+                new ChapterInfo(0, "Chapter One"),
+                new ChapterInfo(1500, "Chapter 2") { Url = new ChapterInfo.UrlInfo("https://auphonic.com/") }
+            };
+            theTrack.AdditionalFields["TEST"] = "test value";
+            theTrack.EmbeddedPictures.Clear();
+            theTrack.EmbeddedPictures.Add(fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.gif"), PIC_TYPE.Back));
+            Assert.IsTrue(theTrack.Save());
+
+            // Fields written after the chapters must be counted too
+            theTrack = new Track(testFileLocation);
+            Assert.AreEqual(2, theTrack.Chapters.Count);
+            Assert.AreEqual("Chapter One", theTrack.Chapters[0].Title);
+            Assert.AreEqual("Chapter 2", theTrack.Chapters[1].Title);
+            Assert.AreEqual("https://auphonic.com/", theTrack.Chapters[1].Url.Url);
+            Assert.AreEqual("test value", theTrack.AdditionalFields["TEST"]);
+            Assert.AreEqual(1, theTrack.EmbeddedPictures.Count);
+            Assert.AreEqual(PIC_TYPE.Back, theTrack.EmbeddedPictures[0].PicType);
+
+            // Removing the tag must not leave any chapter behind
+            Assert.IsTrue(theTrack.Remove());
+            Assert.AreEqual(0, new Track(testFileLocation).Chapters.Count);
+            Assert.IsFalse(Utils.Latin1Encoding.GetString(File.ReadAllBytes(testFileLocation)).Contains("CHAPTER00"));
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
         public void TagIO_R_Vorbis_Rating()
         {
             assumeRatingInFile("_Ratings/mediaMonkey_4.1.19.1859/0.ogg", 0, MetaDataIOFactory.TagType.NATIVE);
