@@ -335,7 +335,7 @@ namespace ATL.AudioData.IO
                         {
                             string value = formatBeforeWriting(frameType, tag, map, writeParams.Params);
                             writeTextFrame(s, str, value);
-                            writtenFieldCodes.Add(str.ToUpper());
+                            writtenFieldCodes.Add(str.ToUpperInvariant());
                             result++;
                         }
                         break;
@@ -347,7 +347,7 @@ namespace ATL.AudioData.IO
             foreach (MetaFieldInfo fieldInfo in tag.AdditionalFields.Where(isMetaFieldWritable))
             {
                 if (fieldInfo.NativeFieldCode.Length > 0
-                    && !writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpper())
+                    && !writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpperInvariant())
                     )
                 {
                     writeTextFrame(s, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, writeParams.Params.AutoFormatAdditionalDates));
@@ -384,7 +384,7 @@ namespace ATL.AudioData.IO
 
             foreach (MetaFieldInfo fieldInfo in GetAdditionalFields())
             {
-                var fieldCode = fieldInfo.NativeFieldCode.ToLower();
+                var fieldCode = fieldInfo.NativeFieldCode.ToLowerInvariant();
                 if (!fieldCode.StartsWith('_') && !fieldCode.Equals("DSIZ") && !fieldCode.Equals("COMM"))
                 {
                     MetaFieldInfo emptyFieldInfo = new MetaFieldInfo(fieldInfo);

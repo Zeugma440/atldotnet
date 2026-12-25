@@ -458,8 +458,8 @@ namespace ATL.AudioData.IO
                 foreach (string id in metadataChunks)
                 {
                     metadataChunksAll.Add(id);
-                    metadataChunksAll.Add(id.ToLower());
-                    metadataChunksAll.Add(id.ToUpper());
+                    metadataChunksAll.Add(id.ToLowerInvariant());
+                    metadataChunksAll.Add(id.ToUpperInvariant());
                 }
 
                 foreach (string metaChunkId in metadataChunksAll)

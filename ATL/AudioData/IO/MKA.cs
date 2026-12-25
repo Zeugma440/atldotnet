@@ -374,7 +374,7 @@ namespace ATL.AudioData.IO
                 var trackEntryOffset = reader.Position;
 
                 var codecId = "";
-                if (reader.seekElement(0x86)) codecId = reader.readString().ToUpper(); // CodecID
+                if (reader.seekElement(0x86)) codecId = reader.readString().ToUpperInvariant(); // CodecID
 
                 audioFormat = AudioDataIOFactory.GetInstance().GetAudioFormatInstance(audioFormat, getCodec(codecId));
 
@@ -684,7 +684,7 @@ namespace ATL.AudioData.IO
             reader.seek(simpleTagOffset);
             if (reader.seekElement(ID_TAGSTRING)) value = reader.readUtf8String();
 
-            SetMetaField(prefix + "." + name.ToLower(), value, true);
+            SetMetaField(prefix + "." + name.ToLowerInvariant(), value, true);
         }
 
         private void readAttachments(EBMLReader reader, ReadTagParams readParams)
@@ -1060,7 +1060,7 @@ namespace ATL.AudioData.IO
                         if (map[frameType].Length > 0) // No frame with empty value
                         {
                             string value = formatBeforeWriting(frameType, data, map, parameters);
-                            var field = new Tuple<string, string>(parts[1].ToUpper(), value);
+                            var field = new Tuple<string, string>(parts[1].ToUpperInvariant(), value);
 
                             var metaType = targetTypeInverted[parts[0]];
                             if (!tagFields.ContainsKey(metaType)) tagFields.Add(metaType, new HashSet<Tuple<string, string>>());
@@ -1068,7 +1068,7 @@ namespace ATL.AudioData.IO
                             var metaSet = tagFields[metaType];
                             metaSet.Add(field);
 
-                            writtenFieldCodes.Add(s.ToUpper());
+                            writtenFieldCodes.Add(s.ToUpperInvariant());
                             result++;
                         }
                         break;
@@ -1079,7 +1079,7 @@ namespace ATL.AudioData.IO
             // Other textual fields
             foreach (MetaFieldInfo fieldInfo in data.AdditionalFields.Where(isMetaFieldWritable))
             {
-                var fieldCode = fieldInfo.NativeFieldCode.ToLower().Trim();
+                var fieldCode = fieldInfo.NativeFieldCode.ToLowerInvariant().Trim();
                 var parts = fieldCode.Split('.');
 
                 int metaType = TYPE_TRACK; // Default to track if no TargetTypeValue is explicitely set
@@ -1090,7 +1090,7 @@ namespace ATL.AudioData.IO
                 }
 
                 var reforgedFieldCode = targetTypePrefixesMapping[metaType] + "." + fieldCode;
-                if (writtenFieldCodes.Contains(reforgedFieldCode.ToUpper())) continue; // Setting a supported value trough AdditionalFields is illegal
+                if (writtenFieldCodes.Contains(reforgedFieldCode.ToUpperInvariant())) continue; // Setting a supported value trough AdditionalFields is illegal
 
                 if (!tagFields.ContainsKey(metaType))
                     tagFields.Add(metaType, new HashSet<Tuple<string, string>>());
@@ -1167,7 +1167,7 @@ namespace ATL.AudioData.IO
 
         private static int writeAttachedFile(Stream w, byte[] data, string mimeType, PictureInfo.PIC_TYPE type, string description)
         {
-            var name = type.Equals(PictureInfo.PIC_TYPE.Front) ? "cover" : type.ToString().ToLower();
+            var name = type.Equals(PictureInfo.PIC_TYPE.Front) ? "cover" : type.ToString().ToLowerInvariant();
             switch (ImageUtils.GetImageFormatFromMimeType(mimeType))
             {
                 case ImageFormat.Jpeg:

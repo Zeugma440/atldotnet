@@ -200,7 +200,7 @@ namespace ATL.AudioData.IO
             Field supportedMetaId = Field.NO_FIELD;
 
             // Finds the ATL field identifier
-            if (frameMappingLower.TryGetValue(ID.ToLower(), out var value)) supportedMetaId = value;
+            if (frameMappingLower.TryGetValue(ID.ToLowerInvariant(), out var value)) supportedMetaId = value;
 
             return supportedMetaId;
         }
@@ -250,7 +250,7 @@ namespace ATL.AudioData.IO
         {
             foreach (var mapping in frameMapping)
             {
-                frameMappingLower[mapping.Key.ToLower()] = mapping.Value;
+                frameMappingLower[mapping.Key.ToLowerInvariant()] = mapping.Value;
             }
         }
 
@@ -471,7 +471,7 @@ namespace ATL.AudioData.IO
                     fieldValue = Utils.StripEndingZeroChars(Encoding.Unicode.GetString(source.ReadBytes(fieldDataSize)));
                     break;
                 // Byte array
-                case 1 when fieldName.ToUpper().Equals("WM/PICTURE"):
+                case 1 when fieldName.ToUpperInvariant().Equals("WM/PICTURE"):
                     {
                         byte picCode = source.ReadByte();
                         // TODO factorize : abstract PictureTypeDecoder + unsupported / supported decision in MetaDataIO ?
@@ -731,7 +731,7 @@ namespace ATL.AudioData.IO
             {
                 foreach (var kvp in frameMapping)
                 {
-                    invertedFrameMapping[kvp.Value] = kvp.Key.ToLower();
+                    invertedFrameMapping[kvp.Value] = kvp.Key.ToLowerInvariant();
                 }
             }
 
@@ -812,7 +812,7 @@ namespace ATL.AudioData.IO
                             string value = formatBeforeWriting(frameType, tag, map, parameters);
 
                             writeTextFrame(w, s, value);
-                            writtenFieldCodes.Add(s.ToLower());
+                            writtenFieldCodes.Add(s.ToLowerInvariant());
                             counter++;
                         }
                         break;
@@ -824,7 +824,7 @@ namespace ATL.AudioData.IO
             foreach (MetaFieldInfo fieldInfo in tag.AdditionalFields.Where(isMetaFieldWritable))
             {
                 if ((ZONE_EXTENDED_CONTENT_DESCRIPTION.Equals(fieldInfo.Zone) || "".Equals(fieldInfo.Zone))
-                    && !writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToLower())
+                    && !writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToLowerInvariant())
                     )
                 {
                     writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates));
@@ -1085,7 +1085,7 @@ namespace ATL.AudioData.IO
                 result.IntegrateValue(b, "");
             }
 
-            foreach (var fieldInfo in GetAdditionalFields().Where(fieldInfo => fieldInfo.NativeFieldCode.ToUpper().StartsWith("WM/")))
+            foreach (var fieldInfo in GetAdditionalFields().Where(fieldInfo => fieldInfo.NativeFieldCode.ToUpperInvariant().StartsWith("WM/")))
             {
                 MetaFieldInfo emptyFieldInfo = new MetaFieldInfo(fieldInfo)
                 {

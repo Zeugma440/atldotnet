@@ -118,7 +118,7 @@ namespace ATL.AudioData.IO
             Field supportedMetaId = Field.NO_FIELD;
 
             // Finds the ATL field identifier according to the ID3v2 version
-            if (frameMapping.ContainsKey(ID.ToLower())) supportedMetaId = frameMapping[ID.ToLower()];
+            if (frameMapping.ContainsKey(ID.ToLowerInvariant())) supportedMetaId = frameMapping[ID.ToLowerInvariant()];
 
             return supportedMetaId;
         }
@@ -260,7 +260,7 @@ namespace ATL.AudioData.IO
                     if (equalIndex != -1)
                     {
                         var keyStr = s.Substring(0, equalIndex).Trim();
-                        var lowKeyStr = keyStr.ToLower();
+                        var lowKeyStr = keyStr.ToLowerInvariant();
                         var valueStr = s.Substring(equalIndex + 1, s.Length - (equalIndex + 1)).Trim();
 
                         if (lowKeyStr.Equals("utf8") && valueStr.Equals("1")) encoding = Encoding.UTF8;
@@ -426,7 +426,7 @@ namespace ATL.AudioData.IO
                         if (map[frameType].Length > 0) // No frame with empty value
                         {
                             writeTextFrame(w, s, map[frameType]);
-                            writtenFieldCodes.Add(s.ToUpper());
+                            writtenFieldCodes.Add(s.ToUpperInvariant());
                             result++;
                         }
                         break;
@@ -438,7 +438,7 @@ namespace ATL.AudioData.IO
             foreach (MetaFieldInfo fieldInfo in tag.AdditionalFields.Where(isMetaFieldWritable))
             {
                 if (!fieldInfo.NativeFieldCode.Equals("utf8") // utf8 already written
-                    && !writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpper())
+                    && !writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpperInvariant())
                     )
                 {
                     writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates));
@@ -489,7 +489,7 @@ namespace ATL.AudioData.IO
 
             foreach (MetaFieldInfo fieldInfo in GetAdditionalFields())
             {
-                var fieldCode = fieldInfo.NativeFieldCode.ToLower();
+                var fieldCode = fieldInfo.NativeFieldCode.ToLowerInvariant();
                 if (fieldCode.StartsWith('_') || playbackFrames.Contains(fieldCode)) continue;
 
                 MetaFieldInfo emptyFieldInfo = new MetaFieldInfo(fieldInfo)

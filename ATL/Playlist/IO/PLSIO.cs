@@ -47,11 +47,11 @@ namespace ATL.Playlist.IO
                         currentIndex = index;
                     }
 
-                    if (parts[0].ToLower().StartsWith("file"))
+                    if (parts[0].ToLowerInvariant().StartsWith("file"))
                     {
                         location = decodeLocation(parts[1]);
                     }
-                    else if (parts[0].ToLower().StartsWith("title"))
+                    else if (parts[0].ToLowerInvariant().StartsWith("title"))
                     {
                         title = parts[1];
                     }

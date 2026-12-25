@@ -335,7 +335,7 @@ namespace ATL.AudioData.IO
 
                                 if (!compression.Equals(COMPRESSION_NONE)) // Sample size is specific to selected compression method
                                 {
-                                    switch (compression.ToLower())
+                                    switch (compression.ToLowerInvariant())
                                     {
                                         case "fl32":
                                             bits = 32;

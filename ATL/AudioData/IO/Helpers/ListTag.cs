@@ -247,7 +247,7 @@ namespace ATL.AudioData.IO
 
             foreach (var key in additionalFields.Keys.Where(key => key.StartsWith("info.")))
             {
-                var shortKey = key.Substring(5, key.Length - 5).ToUpper();
+                var shortKey = key.Substring(5, key.Length - 5).ToUpperInvariant();
                 if (!writtenFields.ContainsKey(key) && additionalFields[key].Length > 0)
                     writeSizeAndNullTerminatedString(shortKey, metaIO.FormatBeforeWriting(additionalFields[key], parameters.AutoFormatAdditionalDates), w, writtenFields);
             }

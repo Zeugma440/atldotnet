@@ -56,7 +56,7 @@ namespace ATL.AudioData
         public void setStructuralAttributes(ISet<string> attrs)
         {
             structuralAttributes.Clear();
-            foreach (var attr in attrs) structuralAttributes.Add(attr.ToLower());
+            foreach (var attr in attrs) structuralAttributes.Add(attr.ToLowerInvariant());
         }
 
         public void setDefaultNamespaces(IDictionary<string, string> defaultNs)
@@ -324,7 +324,7 @@ namespace ATL.AudioData
                 // Write the last node (=leaf) as a proper value if it does not belong to structural attributes
                 node = parseNode(singleNodes[^1]);
 
-                if (structuralAttributes.Contains(singleNodes[^1].ToLower()))
+                if (structuralAttributes.Contains(singleNodes[^1].ToLowerInvariant()))
                 {
                     if (null == node.Prefix) writer.WriteAttributeString(node.Name, additionalFields[key]);
                     else writer.WriteAttributeString(node.Prefix, node.Name, namespaces[node.Prefix], additionalFields[key]);

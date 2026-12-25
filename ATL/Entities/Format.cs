@@ -194,7 +194,7 @@ namespace ATL
         /// <returns>True if the given MIME-type is associated with the current Format; false if not</returns>
         public bool IsValidMimeType(string mimeType)
         {
-            return mimeList.Contains(mimeType.ToLower());
+            return mimeList.Contains(mimeType.ToLowerInvariant());
         }
 
         /// <summary>
@@ -213,7 +213,7 @@ namespace ATL
         /// <returns>True if the given extension is a valid extension of the current Format; false if not</returns>
         public bool IsValidExtension(string ext)
         {
-            return extList.Contains(ext.ToLower());
+            return extList.Contains(ext.ToLowerInvariant());
         }
 
         /// <summary>

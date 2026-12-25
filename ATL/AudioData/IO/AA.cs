@@ -169,7 +169,7 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         public override string EncodeDate(DateTime date)
         {
-            return date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture).ToUpper();
+            return date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture).ToUpperInvariant();
         }
 
         // ---------- CONSTRUCTORS & INITIALIZERS
