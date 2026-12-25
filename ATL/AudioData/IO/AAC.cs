@@ -17,13 +17,15 @@ namespace ATL.AudioData.IO
     {
         private const string UNKNOWN = "Unknown";
 
+        private const string ADIF_HEADER = "ADIF";
+
         // Header type codes
         public const byte AAC_HEADER_TYPE_UNKNOWN = 0;                       // Unknown
         public const byte AAC_HEADER_TYPE_ADIF = 1;                          // ADIF
         public const byte AAC_HEADER_TYPE_ADTS = 2;                          // ADTS
 
         // Header type names
-        public static readonly string[] AAC_HEADER_TYPE = [UNKNOWN, "ADIF", "ADTS"];
+        public static readonly string[] AAC_HEADER_TYPE = [UNKNOWN, ADIF_HEADER, "ADTS"];
 
         // MPEG version codes
         public const byte AAC_MPEG_VERSION_UNKNOWN = 0;                      // Unknown
@@ -146,7 +148,7 @@ namespace ATL.AudioData.IO
         {
             if (data.Length < 4) return AAC_BITRATE_TYPE_UNKNOWN;
 
-            if ("ADIF".Equals(Utils.Latin1Encoding.GetString(data[..4])))
+            if (ADIF_HEADER.Equals(Utils.Latin1Encoding.GetString(data[..4])))
             {
                 return AAC_HEADER_TYPE_ADIF;
             }
