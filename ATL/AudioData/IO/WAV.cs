@@ -71,7 +71,7 @@ namespace ATL.AudioData.IO
 
         private SizeInfo sizeInfo;
         private readonly AudioFormat masterAudioFormat;
-        private readonly IDictionary<string, string> customNamespaces = new Dictionary<string, string>();
+        private readonly Dictionary<string, string> customNamespaces = [];
 
         private bool _isLittleEndian;
 

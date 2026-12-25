@@ -86,7 +86,7 @@ namespace ATL.AudioData.IO
         // NB : WM/TITLE, WM/AUTHOR, WM/COPYRIGHT, WM/DESCRIPTION and WM/RATING are not WMA extended fields; therefore
         // their ID will not appear as is in the WMA header.
         // Their info is contained in the standard Content Description block at the very beginning of the file
-        public static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>
+        public static readonly Dictionary<string, Field> frameMapping = new()
         {
             { "WM/TITLE", Field.TITLE },
             { "WM/AlbumTitle", Field.ALBUM },
@@ -123,23 +123,23 @@ namespace ATL.AudioData.IO
             { "WM/Writer", Field.LYRICIST }
         };
 
-        public static readonly IDictionary<string, Field> frameMappingLower = new Dictionary<string, Field>();
+        public static readonly Dictionary<string, Field> frameMappingLower = [];
 
-        public static readonly IDictionary<Field, string> invertedFrameMapping = new Dictionary<Field, string>();
+        public static readonly Dictionary<Field, string> invertedFrameMapping = [];
 
         // Field that are embedded in standard ASF description, and do not need to be written in any other frame
-        private static readonly IList<string> embeddedFields = new List<string>
-        {
+        private static readonly List<string> embeddedFields =
+        [
             "WM/TITLE",
             "WM/AUTHOR",
             "WM/COPYRIGHT",
             "WM/DESCRIPTION",
             "WM/RATING"
-        };
+        ];
 
         // Mapping between WMA frame codes and frame classes that aren't class 0 (Unicode string), or force certain types to their rightful class
         // To be further populated while reading
-        private static readonly ConcurrentDictionary<string, ushort> frameClasses = new ConcurrentDictionary<string, ushort>
+        private static readonly ConcurrentDictionary<string, ushort> frameClasses = new()
         {
             ["WM/SharedUserRating"] = 3,
             ["WM/TrackNumber"] = 0,
@@ -147,12 +147,12 @@ namespace ATL.AudioData.IO
         };
 
 
-        private IList<string> languages; // Optional language index described in the WMA header
+        private List<string> languages; // Optional language index described in the WMA header
 
         private AudioDataManager.SizeInfo m_sizeInfo;
 
         // Keep these in memory to prevent setting them twice using AdditionalFields
-        private readonly ISet<string> m_writtenFieldCodes = new HashSet<string>();
+        private readonly HashSet<string> m_writtenFieldCodes = [];
 
 
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1];
@@ -319,7 +319,7 @@ namespace ATL.AudioData.IO
         {
             if (null == languages) cacheLanguageIndex(source);
 
-            if (0 == languages!.Count) return 0;
+            if (0 == languages.Count) return 0;
             return (ushort)languages.IndexOf(languageCode);
         }
 
@@ -327,7 +327,7 @@ namespace ATL.AudioData.IO
         {
             if (null == languages) cacheLanguageIndex(source);
 
-            if (languages!.Count > 0)
+            if (languages.Count > 0)
             {
                 if (languageIndex < languages.Count) return languages[languageIndex];
                 return languages[0]; // Index out of bounds

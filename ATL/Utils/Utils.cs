@@ -13,7 +13,7 @@ namespace Commons
     /// </summary>
     internal static class Utils
     {
-        private static readonly IDictionary<string, Encoding> encodingCache = new Dictionary<string, Encoding>();
+        private static readonly Dictionary<string, Encoding> encodingCache = [];
 
         /// <summary>
         /// 'ZERO WIDTH NO-BREAK SPACE' invisible character, sometimes used by certain tagging softwares

@@ -547,7 +547,7 @@ namespace ATL.AudioData.IO
 
             // Even when no existing field, vendor field is mandatory in OGG structure
             // => a file with no vendor is a FLAC file
-            string vendor = AdditionalFields.ContainsKey(VENDOR_METADATA_ID) ? AdditionalFields[VENDOR_METADATA_ID] : "";
+            string vendor = AdditionalFields.TryGetValue(VENDOR_METADATA_ID, out string value1) ? value1 : "";
 
             w.Write(StreamUtils.EncodeUInt32((uint)vendor.Length));
             w.Write(Encoding.UTF8.GetBytes(vendor));

@@ -90,7 +90,7 @@ namespace ATL.AudioData.IO
         private SizeInfo sizeInfo;
 
         // Mapping between SPC extended frame codes and ATL frame codes
-        private static readonly IDictionary<byte, Field> extendedFrameMapping = new Dictionary<byte, Field>
+        private static readonly Dictionary<byte, Field> extendedFrameMapping = new()
         {
             { XID6_SONG, Field.TITLE },
             { XID6_GAME, Field.ALBUM }, // Small innocent semantic shortcut
@@ -102,7 +102,7 @@ namespace ATL.AudioData.IO
             { XID6_PUB, Field.PUBLISHER }
         };
         // Mapping between SPC header frame codes and ATL frame codes
-        private static readonly IDictionary<byte, Field> headerFrameMapping = new Dictionary<byte, Field>
+        private static readonly Dictionary<byte, Field> headerFrameMapping = new()
         {
             { HEADER_TITLE, Field.TITLE },
             { HEADER_ALBUM, Field.ALBUM },
@@ -110,8 +110,8 @@ namespace ATL.AudioData.IO
             { HEADER_COMMENT, Field.COMMENT }
         };
         // Frames that are required for playback
-        private static readonly IList<byte> playbackFrames = new List<byte>
-        {
+        private static readonly List<byte> playbackFrames =
+        [
             XID6_INTRO,
             XID6_LOOP,
             XID6_END,
@@ -121,9 +121,9 @@ namespace ATL.AudioData.IO
             XID6_AMP,
             HEADER_SONGLENGTH,
             HEADER_FADE
-        };
+        ];
         // Mapping between SPC frame codes and frame data types that aren't type 1
-        private static readonly IDictionary<byte, byte> extendedFrameTypes = new Dictionary<byte, byte>()
+        private static readonly Dictionary<byte, byte> extendedFrameTypes = new()
         {
             { XID6_DATE, 4 },
             { XID6_EMU, 0 },

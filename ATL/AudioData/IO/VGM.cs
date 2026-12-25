@@ -304,30 +304,30 @@ namespace ATL.AudioData.IO
             w.Write(unicodeEncoder.GetBytes(holder.Title));
             w.Write(endString); // Strings must be null-terminated
             var str = "";
-            if (AdditionalFields.ContainsKey("TITLE_J")) str = AdditionalFields["TITLE_J"];
+            if (AdditionalFields.TryGetValue("TITLE_J", out string value1)) str = value1;
             w.Write(unicodeEncoder.GetBytes(str));
             w.Write(endString);
 
             w.Write(unicodeEncoder.GetBytes(holder.Album));
             w.Write(endString);
             str = "";
-            if (AdditionalFields.ContainsKey("GAME_J")) str = AdditionalFields["GAME_J"];
+            if (AdditionalFields.TryGetValue("GAME_J", out string value2)) str = value2;
             w.Write(unicodeEncoder.GetBytes(str));
             w.Write(endString);
 
             str = "";
-            if (AdditionalFields.ContainsKey("SYSTEM")) str = AdditionalFields["SYSTEM"];
+            if (AdditionalFields.TryGetValue("SYSTEM", out string value3)) str = value3;
             w.Write(unicodeEncoder.GetBytes(str));
             w.Write(endString);
             str = "";
-            if (AdditionalFields.ContainsKey("SYSTEM_J")) str = AdditionalFields["SYSTEM_J"];
+            if (AdditionalFields.TryGetValue("SYSTEM_J", out string value4)) str = value4;
             w.Write(unicodeEncoder.GetBytes(str));
             w.Write(endString);
 
             w.Write(unicodeEncoder.GetBytes(holder.Artist));
             w.Write(endString);
             str = "";
-            if (AdditionalFields.ContainsKey("AUTHOR_J")) str = AdditionalFields["AUTHOR_J"];
+            if (AdditionalFields.TryGetValue("AUTHOR_J", out string value5)) str = value5;
             w.Write(unicodeEncoder.GetBytes(str));
             w.Write(endString);
 
@@ -335,7 +335,7 @@ namespace ATL.AudioData.IO
             w.Write(endString);
 
             str = "";
-            if (AdditionalFields.ContainsKey("DUMPER")) str = AdditionalFields["DUMPER"];
+            if (AdditionalFields.TryGetValue("DUMPER", out string value6)) str = value6;
             w.Write(unicodeEncoder.GetBytes(str));
             w.Write(endString);
 

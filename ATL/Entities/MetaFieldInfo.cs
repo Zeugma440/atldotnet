@@ -4,7 +4,6 @@ using ATL.AudioData;
 using Commons;
 using HashDepot;
 using System.Linq;
-using System.IO.Enumeration;
 
 namespace ATL
 {
@@ -180,6 +179,26 @@ namespace ATL
         }
 
         /// <summary>
+        /// Compare with the given object using certain fields only (native field code, stream number, language)
+        /// </summary>
+        /// <param name="obj">Object to compare with</param>
+        /// <returns>Result of the comparison as per Equals convention</returns>
+        public bool EqualsApproximate(MetaFieldInfo obj)
+        {
+            if (ReferenceEquals(null, obj)) return false;
+            if (ReferenceEquals(this, obj)) return true;
+
+            bool result = MetaDataIOFactory.TagType.ANY == obj.TagType
+                && obj.NativeFieldCode.Equals(this.NativeFieldCode, StringComparison.InvariantCultureIgnoreCase);
+            if (obj.StreamNumber > 0)
+                result = result && obj.StreamNumber == this.StreamNumber;
+            if (obj.Language.Length > 0)
+                result = result && obj.Language.Equals(this.Language, StringComparison.InvariantCultureIgnoreCase);
+
+            return result;
+        }
+
+        /// <summary>
         /// Compare with the given object without taking zones into account
         /// </summary>
         /// <param name="obj">Object to compare with</param>
@@ -194,48 +213,6 @@ namespace ATL
 
             // Call the implementation from IEquatable
             return this.ToStringWithoutZone().Equals(((MetaFieldInfo)obj).ToStringWithoutZone(), StringComparison.InvariantCultureIgnoreCase);
-        }
-
-        /// <summary>
-        /// Compare with the given object using certain fields only (native field code, stream number, language)
-        /// </summary>
-        /// <param name="obj">Object to compare with</param>
-        /// <returns>Result of the comparison as per Equals convention</returns>
-        public bool EqualsApproximate(MetaFieldInfo obj)
-        {
-            if (ReferenceEquals(null, obj)) return false;
-            if (ReferenceEquals(this, obj)) return true;
-
-            bool result = MetaDataIOFactory.TagType.ANY == obj.TagType 
-                && obj.NativeFieldCode.Equals(this.NativeFieldCode, StringComparison.InvariantCultureIgnoreCase);
-            if (obj.StreamNumber > 0) 
-                result = result && obj.StreamNumber == this.StreamNumber;
-            if (obj.Language.Length > 0) 
-                result = result && obj.Language.Equals(this.Language, StringComparison.InvariantCultureIgnoreCase);
-
-            return result;
-        }
-
-        /// <summary>
-        /// Compare with the given object
-        /// </summary>
-        /// <param name="obj">Object to compare with</param>
-        /// <returns>Result of the comparison as per Equals convention</returns>
-        public override bool Equals(object obj)
-        {
-            if (obj is null) {
-                return false;
-            }
-        
-            if (ReferenceEquals(this, obj)) {
-                return true;
-            }
-        
-            if (obj.GetType() != GetType()) {
-                return false;
-            }
-        
-            return Equals((MetaFieldInfo)obj);
         }
 
         /// <summary>
@@ -254,7 +231,32 @@ namespace ATL
                 && (string.Compare(this.Language, obj.Language, StringComparison.OrdinalIgnoreCase) == 0)
                 ;
         }
-        
+
+        /// <summary>
+        /// Compare with the given object
+        /// </summary>
+        /// <param name="obj">Object to compare with</param>
+        /// <returns>Result of the comparison as per Equals convention</returns>
+        public override bool Equals(object obj)
+        {
+            if (obj is null)
+            {
+                return false;
+            }
+
+            if (ReferenceEquals(this, obj))
+            {
+                return true;
+            }
+
+            if (obj.GetType() != GetType())
+            {
+                return false;
+            }
+
+            return Equals((MetaFieldInfo)obj);
+        }
+
         /// <summary>
         /// Compare with the given object
         /// </summary>
