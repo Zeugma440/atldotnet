@@ -547,6 +547,35 @@ namespace ATL.test.IO.MetaData
         }
 
         [TestMethod]
+        [DataRow("WMA/classes1&6.wma", "1")]
+        [DataRow("WMA/wma.wma", "0")]
+        public void TagIO_RW_WMA_BooleanFields(string resource, string expectedValue)
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
+            var theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
+            var parameters = new ReadWriteOptions { ReadAllMetaFrames = true };
+
+            AssertBooleanFields();
+            var track = new Track(testFileLocation) { Title = "Updated title" };
+            Assert.IsTrue(track.Save());
+            AssertBooleanFields();
+
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+
+            void AssertBooleanFields()
+            {
+                Assert.IsTrue(theFile.ReadFromFile(parameters));
+                var metadata = theFile.NativeTag as ATL.AudioData.IO.WMA;
+                Assert.IsNotNull(metadata);
+
+                // These files store IsVBR both for the whole file and for the audio stream.
+                var fields = metadata.GetAdditionalFields().Where(field => field.NativeFieldCode == "IsVBR").ToArray();
+                Assert.AreEqual(expectedValue, fields.Single(field => field.StreamNumber == 0).Value);
+                Assert.AreEqual(expectedValue, fields.Single(field => field.StreamNumber == 1).Value);
+            }
+        }
+
+        [TestMethod]
         public void TagIO_R_WMA_Rating()
         {
             assumeRatingInFile("_Ratings/windows7/0.wma", 0, MetaDataIOFactory.TagType.NATIVE, true);
