@@ -228,16 +228,14 @@ namespace ATL.AudioData.IO
         private bool readADTS(Stream source)
         {
             int frames = 0;
-            uint totalSize = 0;
-            bool result = false;
+            long totalSize = 0;
             Span<byte> buffer = stackalloc byte[8];
 
-            source.Seek(sizeInfo.ID3v2Size, SeekOrigin.Begin);
             do
             {
-                frames++;
-
-                if (source.Read(buffer) != 8) return false;
+                // Go to the beginning of the current frame
+                source.Seek(sizeInfo.ID3v2Size + totalSize, SeekOrigin.Begin);
+                if (source.Read(buffer) != 8) break;
 
                 var spanPos = 0;
                 if (SpanUtils.ReadBitsBE(buffer, spanPos, 12) != 0xFFF) break;
@@ -254,7 +252,9 @@ namespace ATL.AudioData.IO
                 ChannelsArrangement = GuessFromChannelNumber((int)channels);
                 spanPos += 7;
 
-                totalSize += SpanUtils.ReadBitsBE(buffer, spanPos, 13); // aac_frame_length
+                uint frameSize = SpanUtils.ReadBitsBE(buffer, spanPos, 13); // aac_frame_length, header included
+                if (frameSize < 7) break; // Smaller than its own header => invalid frame
+                totalSize += frameSize;
                 spanPos += 13;
 
                 if (0x7FF == SpanUtils.ReadBitsBE(buffer, spanPos, 11))
@@ -262,14 +262,16 @@ namespace ATL.AudioData.IO
                 else
                     bitrateTypeID = AAC_BITRATE_TYPE_CBR;
 
-                if (1 == frames) result = true;
+                frames++;
 
                 if (AAC_BITRATE_TYPE_CBR == bitrateTypeID) break;
             }
             while (source.Length > sizeInfo.ID3v2Size + totalSize);
+
+            if (0 == frames) return false;
             bitrate = (int)Math.Round(8 * totalSize / 1024.0 / frames * SampleRate);
 
-            return result;
+            return true;
         }
 
         // Read data from file
