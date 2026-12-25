@@ -11,6 +11,52 @@ namespace ATL
     internal static partial class SpanUtils
     {
         /// <summary>
+        /// Decode an unsigned Little-Endian 32-bit integer from the given array of bytes,
+        /// starting from the given offset
+        /// </summary>
+        /// <param name="data">ReadOnlySpan bytes to read value from</param>
+        /// <param name="offset">Offset to read value from. The offset is updated with the bytes read</param>
+        /// <returns>Decoded value</returns>
+        public static int ReadInt32LittleEndian(this ReadOnlySpan<byte> data, ref int offset)
+        {
+            if (data.Length - offset < 4) throw new InvalidDataException($"Value should at least contain 4 bytes after offset; actual size={data.Length - offset} bytes");
+            var value = BinaryPrimitives.ReadInt32LittleEndian(data.Slice(offset, 4));
+            offset += 4;
+            return value;
+        }
+
+        /// <summary>
+        /// Decode an unsigned Big-Endian 32-bit integer from the given array of bytes,
+        /// starting from the given offset
+        /// </summary>
+        /// <param name="data">ReadOnlySpan bytes to read value from</param>
+        /// <param name="offset">Offset to read value from. The offset is updated with the bytes read</param>
+        /// <returns>Decoded value</returns>
+        public static int ReadInt32BigEndian(this ReadOnlySpan<byte> data, ref int offset)
+        {
+            if (data.Length - offset < 4) throw new InvalidDataException($"Value should at least contain 4 bytes after offset; actual size={data.Length - offset} bytes");
+            var value = BinaryPrimitives.ReadInt32BigEndian(data.Slice(offset, 4));
+            offset += 4;
+            return value;
+        }
+
+        /// <summary>
+        /// Returns a slice of the span
+        /// </summary>
+        /// <param name="data">The span from which to cut the slice</param>
+        /// <param name="length">Length of the slice to cut</param>
+        /// <param name="offset">The starting position. This is updated by the bytes sliced.</param>
+        /// <returns></returns>
+        /// <exception cref="InvalidDataException"></exception>
+        public static Span<byte> ReadSpan(this Span<byte> data, int length, ref int offset)
+        {
+            if (data.Length - offset < length) throw new InvalidDataException($"Value should at least contain {length} bytes after offset; actual size={data.Length - offset} bytes");
+            var value = data.Slice(offset, length);
+            offset += length;
+            return value;
+        }
+
+        /// <summary>
         /// Decode an unsigned Big-Endian 24-bit integer from the given array of bytes, starting from the given offset
         /// </summary>
         /// <param name="data">Array of bytes to read value from</param>
