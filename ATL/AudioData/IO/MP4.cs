@@ -934,7 +934,9 @@ namespace ATL.AudioData.IO
                 {
                     if (!TryParseAudioData(source))
                     {
-                        return;
+                        // Keep on reading the track : its chunk offsets are needed to write the file properly
+                        LogDelegator.GetLogDelegate()(Log.LV_DEBUG, "audio description could not be fully parsed on track " + currentTrakIndex);
+                        break;
                     }
 
                     // there might be some trailing zeros
