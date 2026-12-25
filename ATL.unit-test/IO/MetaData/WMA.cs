@@ -502,6 +502,51 @@ namespace ATL.test.IO.MetaData
         }
 
         [TestMethod]
+        public void TagIO_RW_WMA_PublisherSortAndOriginalFields()
+        {
+            new ConsoleLogger();
+
+            string testFileLocation = TestUtils.CopyAsTempTestFile(emptyFile);
+            Track theTrack = new Track(testFileLocation)
+            {
+                Publisher = "publisher",
+                SortAlbumArtist = "sort album artist",
+                OriginalArtist = "original artist",
+                OriginalAlbum = "original album"
+            };
+            Assert.IsTrue(theTrack.Save());
+
+            theTrack = new Track(testFileLocation);
+            Assert.AreEqual("publisher", theTrack.Publisher);
+            Assert.AreEqual("sort album artist", theTrack.SortAlbumArtist);
+            Assert.AreEqual("original artist", theTrack.OriginalArtist);
+            Assert.AreEqual("original album", theTrack.OriginalAlbum);
+            Assert.AreEqual(0, theTrack.AdditionalFields.Count);
+
+            // Fields must be saved using the names other taggers use
+            string fileContents = System.Text.Encoding.Unicode.GetString(File.ReadAllBytes(testFileLocation));
+            string fileContentsOdd = System.Text.Encoding.Unicode.GetString(File.ReadAllBytes(testFileLocation)[1..]);
+            foreach (string name in new[] { "WM/Publisher", "WM/AlbumArtistSortOrder", "WM/OriginalArtist", "WM/OriginalAlbumTitle" })
+                Assert.IsTrue(fileContents.Contains(name + "\0") || fileContentsOdd.Contains(name + "\0"), name);
+
+            // Removal
+            theTrack.Publisher = "";
+            theTrack.SortAlbumArtist = "";
+            theTrack.OriginalArtist = "";
+            theTrack.OriginalAlbum = "";
+            Assert.IsTrue(theTrack.Save());
+
+            theTrack = new Track(testFileLocation);
+            Assert.AreEqual("", theTrack.Publisher);
+            Assert.AreEqual("", theTrack.SortAlbumArtist);
+            Assert.AreEqual("", theTrack.OriginalArtist);
+            Assert.AreEqual("", theTrack.OriginalAlbum);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
         public void TagIO_R_WMA_Rating()
         {
             assumeRatingInFile("_Ratings/windows7/0.wma", 0, MetaDataIOFactory.TagType.NATIVE, true);
