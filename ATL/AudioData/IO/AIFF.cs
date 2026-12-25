@@ -54,7 +54,7 @@ namespace ATL.AudioData.IO
 
 
         // AIFx timestamp are defined as "the number of seconds since January 1, 1904"
-        private static readonly DateTime timestampBase = new DateTime(1904, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        private static readonly DateTime timestampBase = new(1904, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
         public class CommentData
         {
@@ -73,10 +73,10 @@ namespace ATL.AudioData.IO
 
         private string compression;
 
-        private readonly FileStructureHelper id3v2StructureHelper = new FileStructureHelper(false);
+        private readonly FileStructureHelper id3v2StructureHelper = new(false);
 
         // Mapping between AIFx frame codes and ATL frame codes
-        private static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>
+        private static readonly Dictionary<string, Field> frameMapping = new()
         {
             { CHUNKTYPE_NAME, Field.TITLE },
             { CHUNKTYPE_AUTHOR, Field.ARTIST },

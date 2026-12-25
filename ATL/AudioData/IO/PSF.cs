@@ -256,12 +256,12 @@ namespace ATL.AudioData.IO
 
                 while (s != "")
                 {
-                    var equalIndex = s.IndexOf("=", StringComparison.Ordinal);
+                    var equalIndex = s.IndexOf('=');
                     if (equalIndex != -1)
                     {
                         var keyStr = s.Substring(0, equalIndex).Trim();
                         var lowKeyStr = keyStr.ToLowerInvariant();
-                        var valueStr = s.Substring(equalIndex + 1, s.Length - (equalIndex + 1)).Trim();
+                        var valueStr = s.Substring(equalIndex + 1).Trim();
 
                         if (lowKeyStr.Equals("utf8") && valueStr.Equals("1")) encoding = Encoding.UTF8;
 
@@ -318,7 +318,7 @@ namespace ATL.AudioData.IO
             if (-1 != sepIndex)
             {
                 sepIndex++;
-                dStr = durationStr.Substring(sepIndex, durationStr.Length - sepIndex);
+                dStr = durationStr.Substring(sepIndex);
                 durationStr = durationStr[..Math.Max(0, sepIndex - 1)];
             }
 
@@ -327,7 +327,7 @@ namespace ATL.AudioData.IO
             sepIndex = durationStr.LastIndexOf(':');
 
             sepIndex++;
-            var sStr = durationStr.Substring(sepIndex, durationStr.Length - sepIndex);
+            var sStr = durationStr.Substring(sepIndex);
 
             durationStr = durationStr[..Math.Max(0, sepIndex - 1)];
 
@@ -337,7 +337,7 @@ namespace ATL.AudioData.IO
                 sepIndex = durationStr.LastIndexOf(':');
 
                 sepIndex++;
-                mStr = durationStr.Substring(sepIndex, durationStr.Length - sepIndex);
+                mStr = durationStr.Substring(sepIndex);
 
                 durationStr = durationStr[..Math.Max(0, sepIndex - 1)];
             }
@@ -348,7 +348,7 @@ namespace ATL.AudioData.IO
                 sepIndex = durationStr.LastIndexOf(':');
 
                 sepIndex++;
-                hStr = durationStr.Substring(sepIndex, durationStr.Length - sepIndex);
+                hStr = durationStr.Substring(sepIndex);
             }
 
             if (dStr != "") result += (int.Parse(dStr) * 100);

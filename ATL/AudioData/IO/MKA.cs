@@ -1045,11 +1045,10 @@ namespace ATL.AudioData.IO
             IDictionary<Field, string> map = data.ToStringMap();
             var writtenFieldCodes = new HashSet<string>();
 
-            IDictionary<string, int> targetTypeInverted = new Dictionary<string, int>();
+            Dictionary<string, int> targetTypeInverted = [];
             foreach (var metaType in targetTypePrefixesMapping) targetTypeInverted[metaType.Value] = metaType.Key;
 
-            IDictionary<int, ISet<Tuple<string, string>>>
-                tagFields = new Dictionary<int, ISet<Tuple<string, string>>>();
+            Dictionary<int, ISet<Tuple<string, string>>> tagFields = [];
             foreach (Field frameType in map.Keys)
             {
                 foreach (string s in frameMapping.Keys)

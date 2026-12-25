@@ -97,7 +97,7 @@ namespace ATL.AudioData.IO
             // == Sample loops
 
             // How many of them do we have ? -> count distinct indexes
-            IList<string> keys = new List<string>();
+            List<string> keys = [];
             foreach (var s in additionalFields.Keys.Where(s => s.StartsWith("sample.SampleLoop")))
             {
                 string key = s[..(s.IndexOf(']') + 1)];

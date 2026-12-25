@@ -552,11 +552,11 @@ namespace ATL.AudioData.IO
 
         private bool getInfo(BufferedBinaryReader source, FileInfo info, ReadTagParams readParams)
         {
-            IList<long> pageOffsets = new List<long>();
-            IDictionary<int, MemoryStream> bitstreams = new Dictionary<int, MemoryStream>();
-            IDictionary<int, int> pageCount = new Dictionary<int, int>();
-            IDictionary<int, bool> isSupported = new Dictionary<int, bool>();
-            IDictionary<int, bool> multiPagecommentPacket = new Dictionary<int, bool>();
+            List<long> pageOffsets = [];
+            Dictionary<int, MemoryStream> bitstreams = [];
+            Dictionary<int, int> pageCount = [];
+            Dictionary<int, bool> isSupported = [];
+            Dictionary<int, bool> multiPagecommentPacket = [];
             bool isValidHeader = false;
 
             try
@@ -585,7 +585,7 @@ namespace ATL.AudioData.IO
 
                     // Make sure next byte after page end is a page header; try to auto-correct if not
                     // NB : Only useful when reading the first two pages as page 4 doesn't need to be parsed
-                    if (pageCount.ContainsKey(pageHeader.StreamId) && pageCount[pageHeader.StreamId] < 2)
+                    if (pageCount.TryGetValue(pageHeader.StreamId, out int value1) && value1 < 2)
                     {
                         source.Position = pageHeader.Offset + pageHeader.HeaderSize + pageHeader.GetPageSize();
                         byte[] data = source.ReadBytes(OGG_PAGE_ID.Length);
@@ -789,17 +789,17 @@ namespace ATL.AudioData.IO
 
         private static void readCommentPacket(Stream source, Contents contentType, VorbisTag tag, ReadTagParams readParams)
         {
-            byte[] buffer = new byte[8];
+            Span<byte> buffer = stackalloc byte[8];
             bool isValidTagHeader = false;
             if (contentType.Equals(Contents.VORBIS))
             {
-                if (source.Read(buffer, 0, 7) < 7) return;
-                isValidTagHeader = buffer.AsSpan().StartsWith(VORBIS_COMMENT_ID);
+                if (source.Read(buffer[..7]) < 7) return;
+                isValidTagHeader = buffer.StartsWith(VORBIS_COMMENT_ID);
             }
             else if (contentType.Equals(Contents.OPUS))
             {
-                if (source.Read(buffer, 0, 8) < 8) return;
-                isValidTagHeader = buffer.AsSpan().StartsWith(OPUS_TAG_ID);
+                if (source.Read(buffer) < 8) return;
+                isValidTagHeader = buffer.StartsWith(OPUS_TAG_ID);
             }
             else if (contentType.Equals(Contents.SPEEX))
             {
@@ -807,7 +807,7 @@ namespace ATL.AudioData.IO
             }
             else if (contentType.Equals(Contents.FLAC))
             {
-                if (source.Read(buffer, 0, 4) < 4) return;
+                if (source.Read(buffer[..4]) < 4) return;
                 //uint blockLength = StreamUtils.DecodeBEUInt24(buffer, 1);
                 byte blockType = (byte)(buffer[0] & 0x7F); // decode metablock type
                 isValidTagHeader = blockType < 7;
@@ -1097,7 +1097,7 @@ namespace ATL.AudioData.IO
             int pagedBytes = 0;
             long position;
 
-            IList<KeyValuePair<long, int>> pageHeaderOffsets = new List<KeyValuePair<long, int>>();
+            List<KeyValuePair<long, int>> pageHeaderOffsets = [];
 
             // Repaging
             while (segmentsLeftToPage > 0)

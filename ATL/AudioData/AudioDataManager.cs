@@ -44,8 +44,8 @@ namespace ATL.AudioData
         /// </summary>
         public class SizeInfo
         {
-            private readonly IDictionary<TagType, long> TagSizes = new Dictionary<TagType, long>();
-            private readonly IDictionary<TagType, bool> TagWarnings = new Dictionary<TagType, bool>();
+            private readonly Dictionary<TagType, long> TagSizes = [];
+            private readonly Dictionary<TagType, bool> TagWarnings = [];
             private long audioDataSize = -1;
 
             /// <summary>
@@ -89,21 +89,21 @@ namespace ATL.AudioData
             /// <summary>
             /// Size of the ID3v1 tag (bytes)
             /// </summary>
-            public long ID3v1Size => TagSizes.ContainsKey(TagType.ID3V1) ? TagSizes[TagType.ID3V1] : 0;
+            public long ID3v1Size => TagSizes.TryGetValue(TagType.ID3V1, out long value1) ? value1 : 0;
 
             /// <summary>
             /// Size of the ID3v2 tag (bytes)
             /// </summary>
-            public long ID3v2Size => TagSizes.ContainsKey(TagType.ID3V2) ? TagSizes[TagType.ID3V2] : 0;
+            public long ID3v2Size => TagSizes.TryGetValue(TagType.ID3V2, out long value1) ? value1 : 0;
             /// <summary>
             /// Size of the APE tag (bytes)
             /// </summary>
-            public long APESize => TagSizes.ContainsKey(TagType.APE) ? TagSizes[TagType.APE] : 0;
+            public long APESize => TagSizes.TryGetValue(TagType.APE, out long value1) ? value1 : 0;
 
             /// <summary>
             /// Size of the native tag (bytes)
             /// </summary>
-            public long NativeSize => TagSizes.ContainsKey(TagType.NATIVE) ? TagSizes[TagType.NATIVE] : 0;
+            public long NativeSize => TagSizes.TryGetValue(TagType.NATIVE, out long value1) ? value1 : 0;
             /// <summary>
             /// Total size of all tags (bytes)
             /// </summary>
@@ -233,13 +233,12 @@ namespace ATL.AudioData
         /// <returns>List of tag types available in the current file</returns>
         public ISet<TagType> getAvailableMetas()
         {
-            ISet<TagType> result = new HashSet<TagType>();
-            foreach (var tagType in from TagType tagType in Enum.GetValues<TagType>()
-                                    where HasMeta(tagType)
-                                    select tagType)
-            {
-                result.Add(tagType);
-            }
+            HashSet<TagType> result =
+            [
+                .. from TagType tagType in Enum.GetValues<TagType>()
+                                        where HasMeta(tagType)
+                                        select tagType,
+            ];
 
             return result;
         }
@@ -250,13 +249,12 @@ namespace ATL.AudioData
         /// <returns>Tag types supported by the format of the current file</returns>
         public ISet<TagType> getSupportedMetas()
         {
-            ISet<TagType> result = new HashSet<TagType>();
-            foreach (var tagType in from TagType tagType in Enum.GetValues<TagType>()
-                                    where isMetaSupported(tagType)
-                                    select tagType)
-            {
-                result.Add(tagType);
-            }
+            HashSet<TagType> result =
+            [
+                .. from TagType tagType in Enum.GetValues<TagType>()
+                                        where isMetaSupported(tagType)
+                                        select tagType,
+            ];
 
             return result;
         }
@@ -267,7 +265,7 @@ namespace ATL.AudioData
         /// <returns>Tag types recommended for the format of the current file</returns>
         public ISet<TagType> getRecommendedMetas()
         {
-            ISet<TagType> result = new HashSet<TagType>();
+            HashSet<TagType> result = [];
             var supportedMetas = audioDataIO.GetSupportedMetas();
             switch (supportedMetas.Length)
             {

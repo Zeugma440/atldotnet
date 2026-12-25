@@ -27,7 +27,9 @@ namespace ATL.AudioData.IO
     {
         public const int AA_MAGIC_NUMBER = 1469084982;
 
+#pragma warning disable S1144
         private const int TOC_HEADER_TERMINATOR = 1;
+#pragma warning restore S1144
         private const int TOC_CONTENT_TAGS = 2;
         private const int TOC_AUDIO = 10;
         private const int TOC_COVER_ART = 11;

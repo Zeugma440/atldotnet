@@ -125,7 +125,7 @@ namespace ATL.AudioData.IO
             return data.StartsWith(DFF_ID);
         }
 
-        private ChannelsArrangement computeChannelsArr(IList<string> channels)
+        private static ChannelsArrangement computeChannelsArr(List<string> channels)
         {
             return channels.Count switch
             {
@@ -137,7 +137,7 @@ namespace ATL.AudioData.IO
             };
         }
 
-        private bool readPhilipsDsd(Stream source, SizeInfo sizeNfo, MetaDataIO.ReadTagParams readParams)
+        private bool readPhilipsDsd(Stream source, MetaDataIO.ReadTagParams readParams)
         {
             byte[] buffer = new byte[8];
             long id3v2Size = -1;
@@ -262,7 +262,7 @@ namespace ATL.AudioData.IO
             if (source.Read(buffer, 0, 4) < 4) return false;
             var span = buffer.AsSpan();
 
-            return span.StartsWith(DFF_ID) && readPhilipsDsd(source, sizeNfo, readParams);
+            return span.StartsWith(DFF_ID) && readPhilipsDsd(source, readParams);
         }
 
         /// <inheritdoc/>

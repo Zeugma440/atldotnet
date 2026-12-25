@@ -50,10 +50,10 @@ namespace ATL.AudioData.IO
 
 
         // Standard fields
-        private IList<byte> FChannelTable;
-        private IList<byte> FPatternTable;
-        private IList<IList<IList<S3MEvent>>> FPatterns;
-        private IList<Instrument> FInstruments;
+        private List<byte> FChannelTable;
+        private List<byte> FPatternTable;
+        private List<List<List<S3MEvent>>> FPatterns;
+        private List<Instrument> FInstruments;
 
         private byte initialSpeed;
         private byte initialTempo;
@@ -121,11 +121,11 @@ namespace ATL.AudioData.IO
             Duration = 0;
             BitRate = 0;
 
-            FPatternTable = new List<byte>();
-            FChannelTable = new List<byte>();
+            FPatternTable = [];
+            FChannelTable = [];
 
-            FPatterns = new List<IList<IList<S3MEvent>>>();
-            FInstruments = new List<Instrument>();
+            FPatterns = [];
+            FInstruments = [];
 
             AudioDataOffset = -1;
             AudioDataSize = 0;
@@ -306,7 +306,7 @@ namespace ATL.AudioData.IO
             foreach (ushort pos in instrumentPointers)
             {
                 source.Seek(pos << 4, SeekOrigin.Begin);
-                Instrument instrument = new Instrument
+                Instrument instrument = new()
                 {
                     Type = source.ReadByte(),
                     FileName = Utils.Latin1Encoding.GetString(source.ReadBytes(12)).Trim().Replace("\0", "")
@@ -327,10 +327,10 @@ namespace ATL.AudioData.IO
         {
             foreach (ushort pos in patternPointers)
             {
-                IList<IList<S3MEvent>> aPattern = new List<IList<S3MEvent>>();
+                List<List<S3MEvent>> aPattern = [];
 
                 source.Seek(pos << 4, SeekOrigin.Begin);
-                IList<S3MEvent> aRow = new List<S3MEvent>();
+                List<S3MEvent> aRow = [];
                 byte rowNum = 0;
                 source.Seek(2, SeekOrigin.Current); // patternSize
 
@@ -356,7 +356,7 @@ namespace ATL.AudioData.IO
                     else // what = 0 => end of row
                     {
                         aPattern.Add(aRow);
-                        aRow = new List<S3MEvent>();
+                        aRow = [];
                         rowNum++;
                     }
                 } while (rowNum < MAX_ROWS);
@@ -377,10 +377,10 @@ namespace ATL.AudioData.IO
 
         protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
-            StringBuilder comment = new StringBuilder("");
+            StringBuilder comment = new("");
 
-            IList<ushort> patternPointers = new List<ushort>();
-            IList<ushort> instrumentPointers = new List<ushort>();
+            List<ushort> patternPointers = [];
+            List<ushort> instrumentPointers = [];
 
             resetData();
             BufferedBinaryReader bSource = new BufferedBinaryReader(source);
@@ -389,7 +389,7 @@ namespace ATL.AudioData.IO
             string title = StreamUtils.ReadNullTerminatedStringFixed(bSource, Encoding.ASCII, 28);
             if (readParams.PrepareForWriting)
             {
-                structureHelper.AddZone(0, 28, new byte[28] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ZONE_TITLE);
+                structureHelper.AddZone(0, 28, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ZONE_TITLE);
             }
             tagData.IntegrateValue(Field.TITLE, title.Trim());
             bSource.Seek(4, SeekOrigin.Current);

@@ -142,7 +142,7 @@ namespace ATL.AudioData
             return result;
         }
 
-        private IList<TagType> detectAvailableMetas(bool enrichID3v1, TagType[] defaultTagsWhenNoMetadata)
+        private List<TagType> detectAvailableMetas(bool enrichID3v1, TagType[] defaultTagsWhenNoMetadata)
         {
             ISet<TagType> result = audioManager.getAvailableMetas();
             ISet<TagType> supportedMetas = audioManager.getSupportedMetas();

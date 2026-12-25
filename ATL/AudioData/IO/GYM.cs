@@ -239,10 +239,10 @@ namespace ATL.AudioData.IO
             StreamUtils.WriteBytes(s, Utils.BuildStrictLengthStringBytes(tag[Field.ALBUM], 32, 0, Encoding.UTF8));
             StreamUtils.WriteBytes(s, Utils.BuildStrictLengthStringBytes(tag[Field.COPYRIGHT], 32, 0, Encoding.UTF8));
             string str = "";
-            if (AdditionalFields.ContainsKey("EMULATOR")) str = AdditionalFields["EMULATOR"];
+            if (AdditionalFields.TryGetValue("EMULATOR", out string value1)) str = value1;
             StreamUtils.WriteBytes(s, Utils.BuildStrictLengthStringBytes(str, 32, 0, Encoding.UTF8));
             str = "";
-            if (AdditionalFields.ContainsKey("DUMPER")) str = AdditionalFields["DUMPER"];
+            if (AdditionalFields.TryGetValue("DUMPER", out string value2)) str = value2;
             StreamUtils.WriteBytes(s, Utils.BuildStrictLengthStringBytes(str, 32, 0, Encoding.UTF8));
             StreamUtils.WriteBytes(s, Utils.BuildStrictLengthStringBytes(tag[Field.COMMENT], 256, 0, Encoding.UTF8));
 

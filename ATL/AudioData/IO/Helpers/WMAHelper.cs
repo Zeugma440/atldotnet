@@ -1,9 +1,7 @@
 ﻿using ATL.AudioData.IO;
 using Commons;
-using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
-using System.Drawing;
 using System.IO;
 using System.Text;
 using static ATL.TagData;
@@ -24,7 +22,7 @@ namespace ATL.AudioData
         /// <returns>List of the detected metadata fields</returns>
         public static IList<KeyValuePair<string, string>> ReadFields(Stream source, long atomDataSize)
         {
-            IList<KeyValuePair<string, string>> result = new List<KeyValuePair<string, string>>();
+            List<KeyValuePair<string, string>> result = [];
             byte[] buffer = new byte[8];
 
             long initialPos = source.Position;
@@ -131,7 +129,7 @@ namespace ATL.AudioData
             Field atlCode = getAtlCodeForFrame(frame);
             if (atlCode != Field.NO_FIELD)
             {
-                IDictionary<Field, LiteFieldInfo> dataMap = tagData.ToMap();
+                Dictionary<Field, LiteFieldInfo> dataMap = tagData.ToMap();
                 if (dataMap.TryGetValue(atlCode, out var data)) return data.Value;
             }
             return "";

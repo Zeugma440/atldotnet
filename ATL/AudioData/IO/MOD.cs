@@ -44,7 +44,7 @@ namespace ATL.AudioData.IO
 #pragma warning restore IDE0051 // Remove unused private members
 #pragma warning restore S1144 // Unused private types or members should be removed
 
-        private static readonly IDictionary<string, ModFormat> modFormats = new Dictionary<string, ModFormat>
+        private static readonly Dictionary<string, ModFormat> modFormats = new()
         {
             { "M.K.", new ModFormat(1, 31, 4) },
             { "M!K!", new ModFormat(1, 31, 4) },
@@ -91,9 +91,9 @@ namespace ATL.AudioData.IO
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
         // Standard fields
-        private IList<Sample> FSamples;
-        private IList<IList<IList<int>>> FPatterns;
-        private IList<byte> FPatternTable;
+        private List<Sample> FSamples;
+        private List<List<List<int>>> FPatterns;
+        private List<byte> FPatternTable;
         private byte nbValidPatterns;
         private string formatTag;
         private byte nbChannels;
@@ -201,9 +201,9 @@ namespace ATL.AudioData.IO
             Duration = 0;
             BitRate = 0;
 
-            FSamples = new List<Sample>();
-            FPatterns = new List<IList<IList<int>>>();
-            FPatternTable = new List<byte>();
+            FSamples = [];
+            FPatterns = [];
+            FPatternTable = [];
             nbValidPatterns = 0;
             formatTag = "";
             nbChannels = 0;
@@ -370,8 +370,8 @@ namespace ATL.AudioData.IO
             StringBuilder comment = new StringBuilder("");
 
             Sample sample;
-            IList<IList<int>> pattern;
-            IList<int> row;
+            List<List<int>> pattern;
+            List<int> row;
 
             resetData();
 
@@ -391,7 +391,7 @@ namespace ATL.AudioData.IO
             string title = StreamUtils.ReadNullTerminatedStringFixed(reader, Encoding.ASCII, 20);
             if (readParams.PrepareForWriting)
             {
-                structureHelper.AddZone(0, 20, new byte[20] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ZONE_TITLE);
+                structureHelper.AddZone(0, 20, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ZONE_TITLE);
             }
             tagData.IntegrateValue(Field.TITLE, title.Trim());
 
@@ -400,7 +400,7 @@ namespace ATL.AudioData.IO
 
             // == SAMPLES ==
             nbSamples = detectNbSamples(reader);
-            string charOne = Utils.Latin1Encoding.GetString(new byte[] { 1 });
+            string charOne = Utils.Latin1Encoding.GetString([1]);
 
             for (int i = 0; i < nbSamples; i++)
             {
@@ -451,7 +451,7 @@ namespace ATL.AudioData.IO
 
             for (int p = 0; p < maxPatterns + 1; p++) // Patterns loop
             {
-                FPatterns.Add(new List<IList<int>>());
+                FPatterns.Add(new List<List<int>>());
                 pattern = FPatterns[FPatterns.Count - 1];
                 // Rows loop
                 for (int l = 0; l < MAX_ROWS; l++)

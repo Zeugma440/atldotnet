@@ -185,7 +185,7 @@ namespace ATL.AudioData.IO
             IDictionary<string, string> additionalFields = meta.AdditionalFields;
 
             // 'Classic' fields (NB : usually done within a loop by accessing MetaDataIO.tagData)
-            IDictionary<string, string> writtenFields = new Dictionary<string, string>();
+            Dictionary<string, string> writtenFields = [];
             // Title
             string value = Utils.ProtectValue(meta.Title);
             if (0 == value.Length && additionalFields.TryGetValue("info.INAM", out var field)) value = field;
@@ -247,7 +247,7 @@ namespace ATL.AudioData.IO
 
             foreach (var key in additionalFields.Keys.Where(key => key.StartsWith("info.")))
             {
-                var shortKey = key.Substring(5, key.Length - 5).ToUpperInvariant();
+                var shortKey = key.Substring(5).ToUpperInvariant();
                 if (!writtenFields.ContainsKey(key) && additionalFields[key].Length > 0)
                     writeSizeAndNullTerminatedString(shortKey, metaIO.FormatBeforeWriting(additionalFields[key], parameters.AutoFormatAdditionalDates), w, writtenFields);
             }
@@ -256,7 +256,7 @@ namespace ATL.AudioData.IO
         private static void writeDataListPurpose(BinaryWriter w, bool isLittleEndian, IDictionary<string, string> additionalFields)
         {
             // Inventory of all positions
-            IList<string> keys = new List<string>();
+            List<string> keys = [];
             foreach (var s in additionalFields.Keys.Where(s => s.StartsWith("adtl.Labels")))
             {
                 string key = s[..(s.IndexOf(']') + 1)];

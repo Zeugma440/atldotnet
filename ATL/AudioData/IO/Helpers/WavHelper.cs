@@ -33,7 +33,7 @@ namespace ATL.AudioData.IO
         /// <returns>List of keys from the given collection starting with the given prefix</returns>
         public static IList<string> GetEligibleKeys(string prefix, ICollection<string> keys)
         {
-            IList<string> result = new List<string>();
+            List<string> result = [];
             foreach (var s in keys.Where(s => s.StartsWith(prefix + "[")))
             {
                 string key = s[..(s.IndexOf(']') + 1)];
@@ -151,7 +151,7 @@ namespace ATL.AudioData.IO
         /// <param name="defaultValue">Default value to use in case no value is found in the given Map; type determines the type of the written value</param>
         public static void WriteFieldIntValue(string field, IDictionary<string, string> additionalFields, BinaryWriter w, object defaultValue)
         {
-            if (additionalFields.ContainsKey(field))
+            if (additionalFields.TryGetValue(field, out string value1))
             {
                 if (Utils.IsNumeric(additionalFields[field], true))
                 {
@@ -183,7 +183,7 @@ namespace ATL.AudioData.IO
                     return;
                 }
 
-                LogDelegator.GetLogDelegate()(Log.LV_WARNING, "'" + field + "' : error writing field - integer required; " + additionalFields[field] + " found");
+                LogDelegator.GetLogDelegate()(Log.LV_WARNING, "'" + field + "' : error writing field - integer required; " + value1 + " found");
             }
 
             switch (defaultValue)

@@ -1,4 +1,3 @@
-using ATL.AudioData.IO;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,7 +16,7 @@ namespace ATL.AudioData
     internal partial class CrossMetadataReader : IMetaDataIO
     {
         // Contains all IMetaDataIO objects to be read, in priority order (index [0] is the most important)
-        private readonly IList<IMetaDataIO> metaReaders;
+        private readonly List<IMetaDataIO> metaReaders;
 
         public CrossMetadataReader(AudioDataManager audioManager, MetaDataIOFactory.TagType[] tagPriority)
         {
@@ -63,7 +62,7 @@ namespace ATL.AudioData
         {
             get
             {
-                IList<Format> result = new List<Format>();
+                List<Format> result = [];
                 foreach (IMetaDataIO reader in metaReaders)
                 {
                     foreach (Format f in reader.MetadataFormats)
@@ -718,7 +717,7 @@ namespace ATL.AudioData
         {
             get
             {
-                IList<ChapterInfo> chapters = new List<ChapterInfo>();
+                List<ChapterInfo> chapters = [];
 
                 IMetaDataIO reader = metaReaders.FirstOrDefault(r => r.Chapters is { Count: > 0 });
                 if (reader == null) return chapters;
@@ -733,7 +732,7 @@ namespace ATL.AudioData
         {
             get
             {
-                IList<LyricsInfo> result = new List<LyricsInfo>();
+                List<LyricsInfo> result = [];
 
                 IMetaDataIO reader = metaReaders.FirstOrDefault(r => r.Lyrics is { Count: > 0 });
                 if (reader == null) return result;
@@ -748,7 +747,7 @@ namespace ATL.AudioData
         {
             get
             {
-                IList<PictureInfo> pictures = new List<PictureInfo>();
+                List<PictureInfo> pictures = [];
 
                 IMetaDataIO reader = metaReaders.FirstOrDefault(r => r.EmbeddedPictures is { Count: > 0 });
                 if (reader == null) return pictures;

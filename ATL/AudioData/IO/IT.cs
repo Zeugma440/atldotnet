@@ -33,9 +33,9 @@ namespace ATL.AudioData.IO
 
 
         // Standard fields
-        private IList<byte> patternTable;
-        private IList<IList<IList<Event>>> patterns;
-        private IList<Instrument> instruments;
+        private List<byte> patternTable;
+        private List<List<List<Event>>> patterns;
+        private List<Instrument> instruments;
 
         private byte initialSpeed;
         private byte initialTempo;
@@ -99,10 +99,10 @@ namespace ATL.AudioData.IO
             Duration = 0;
             BitRate = 0;
 
-            patternTable = new List<byte>();
+            patternTable = [];
 
-            patterns = new List<IList<IList<Event>>>();
-            instruments = new List<Instrument>();
+            patterns = [];
+            instruments = [];
 
             AudioDataOffset = -1;
             AudioDataSize = 0;
@@ -323,17 +323,17 @@ namespace ATL.AudioData.IO
             ushort rowNum;
             byte what;
             byte maskVariable = 0;
-            IList<Event> aRow;
-            IList<IList<Event>> aPattern;
-            IDictionary<int, byte> maskVariables = new Dictionary<int, byte>();
+            List<Event> aRow;
+            List<List<Event>> aPattern;
+            Dictionary<int, byte> maskVariables = [];
 
             foreach (uint pos in patternPointers)
             {
-                aPattern = new List<IList<Event>>();
+                aPattern = [];
                 if (pos > 0)
                 {
                     source.Seek(pos, SeekOrigin.Begin);
-                    aRow = new List<Event>();
+                    aRow = [];
                     rowNum = 0;
                     source.Seek(2, SeekOrigin.Current); // patternSize
                     nbRows = source.ReadUInt16();
@@ -345,7 +345,7 @@ namespace ATL.AudioData.IO
 
                         if (what > 0)
                         {
-                            Event theEvent = new Event
+                            Event theEvent = new()
                             {
                                 Channel = (what - 1) & 63
                             };
@@ -354,9 +354,9 @@ namespace ATL.AudioData.IO
                                 maskVariable = source.ReadByte();
                                 maskVariables[theEvent.Channel] = maskVariable;
                             }
-                            else if (maskVariables.ContainsKey(theEvent.Channel))
+                            else if (maskVariables.TryGetValue(theEvent.Channel, out byte value1))
                             {
-                                maskVariable = maskVariables[theEvent.Channel];
+                                maskVariable = value1;
                             }
                             else
                             {
@@ -377,7 +377,7 @@ namespace ATL.AudioData.IO
                         else // what = 0 => end of row
                         {
                             aPattern.Add(aRow);
-                            aRow = new List<Event>();
+                            aRow = [];
                             rowNum++;
                         }
                     } while (rowNum < nbRows);
@@ -420,9 +420,9 @@ namespace ATL.AudioData.IO
             uint messageOffset;
             string message = "";
 
-            IList<uint> patternPointers = new List<uint>();
-            IList<uint> instrumentPointers = new List<uint>();
-            IList<uint> samplePointers = new List<uint>();
+            List<uint> patternPointers = [];
+            List<uint> instrumentPointers = [];
+            List<uint> samplePointers = [];
 
             resetData();
             BufferedBinaryReader bSource = new BufferedBinaryReader(source);
@@ -437,9 +437,9 @@ namespace ATL.AudioData.IO
             string title = StreamUtils.ReadNullTerminatedStringFixed(bSource, Utils.Latin1Encoding, 26);
             if (readParams.PrepareForWriting)
             {
-                structureHelper.AddZone(4, 26, new byte[26] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ZONE_TITLE);
+                structureHelper.AddZone(4, 26, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ZONE_TITLE);
             }
-            tagData.IntegrateValue(TagData.Field.TITLE, title.Trim());
+            tagData.IntegrateValue(Field.TITLE, title.Trim());
             bSource.Seek(2, SeekOrigin.Current); // Pattern row highlight information
 
             AudioDataOffset = bSource.Position;

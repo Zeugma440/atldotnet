@@ -498,7 +498,7 @@ namespace ATL.AudioData.IO
         /// </summary>
         private static FrameHeader findNextFrame(Stream source, FrameHeader startingFrame, Span<byte> buffer)
         {
-            FrameHeader result = new FrameHeader();
+            FrameHeader result = new();
             result.Reset();
 
             source.Seek(startingFrame.Offset + startingFrame.Size, SeekOrigin.Begin);
@@ -696,7 +696,7 @@ namespace ATL.AudioData.IO
             if (!readParams.Params.MP3_parseExactDuration) return true;
 
             var parsingResult = parseExactAudioDataSize(reader, FirstFrame);
-            IList<FrameParsingResult> results = new List<FrameParsingResult> { parsingResult };
+            List<FrameParsingResult> results = [parsingResult];
             var altSize = parsingResult.AudioDataSize;
 
             // If too much difference between rough size and precise size, look for other MPEG streams

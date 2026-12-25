@@ -122,7 +122,7 @@ namespace ATL.AudioData.IO
 
             public MidiEvent LastEvent = null;
 
-            public readonly IList<MidiEvent> events = new List<MidiEvent>();
+            public readonly List<MidiEvent> events = [];
 
             public void Add(MidiEvent evt)
             {

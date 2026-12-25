@@ -207,7 +207,7 @@ namespace ATL.AudioData.IO
 
         // Inner technical information to remember for writing purposes
         private uint globalTimeScale;
-        private readonly IDictionary<int, int> trackTimescales = new Dictionary<int, int>();
+        private readonly Dictionary<int, int> trackTimescales = [];
 
         private long trackCounterPosition;
         private int qtChapterTextTrackId;
@@ -228,7 +228,7 @@ namespace ATL.AudioData.IO
         private AudioDataManager.SizeInfo sizeInfo;
         private string codecId;
         private readonly AudioFormat containerFormat;
-        private readonly IDictionary<string, string> customNamespaces = new Dictionary<string, string>();
+        private readonly Dictionary<string, string> customNamespaces = [];
 
 
         // ---------- INFORMATIVE INTERFACE IMPLEMENTATIONS & MANDATORY OVERRIDES
@@ -970,7 +970,7 @@ namespace ATL.AudioData.IO
                 }
                 if (chapSize > 8)
                 {
-                    IList<int> thisTrackIndexes = new List<int>();
+                    List<int> thisTrackIndexes = [];
                     for (int i = 0; i < (chapSize - 8) / 4; i++)
                     {
                         if (source.Read(data32) < 4) return;
@@ -1522,7 +1522,7 @@ namespace ATL.AudioData.IO
             StringBuilder atomHeaderBuilder = new StringBuilder();
             // Browse all metadata
             long iListPosition = 0;
-            IList<string> values = new List<string>();
+            List<string> values = [];
             string atomHeader = "";
 
             while (iListPosition < iListSize - 8)
@@ -1801,10 +1801,7 @@ namespace ATL.AudioData.IO
             if (!readAllMetaFrames || ID.Length <= 0) return; // Store it in the additional fields Dictionary
 
             MetaFieldInfo fieldInfo = new MetaFieldInfo(getImplementedTagType(), ID, data, 0, "", "");
-            if (tagData.AdditionalFields.Contains(fieldInfo)) // Prevent duplicates
-            {
-                tagData.AdditionalFields.Remove(fieldInfo);
-            }
+            tagData.AdditionalFields.Remove(fieldInfo);
             tagData.AdditionalFields.Add(fieldInfo);
         }
 
@@ -1924,7 +1921,7 @@ namespace ATL.AudioData.IO
 
         protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
-            if (readParams is null) throw new ArgumentNullException(nameof(readParams));
+            ArgumentNullException.ThrowIfNull(readParams);
 
             resetData();
             // ID3v2 isn't supported but some files can contain it anyway (illegal tagging)
@@ -2408,11 +2405,11 @@ namespace ATL.AudioData.IO
                 bool isNumeric = false;
                 // Hack to format popularity tag with the ASF convention rather than the convention that MP4 uses
                 // so that it is parsed properly by Windows
-                if ("wm/shareduserrating" == fieldInfo.NativeFieldCode.ToLowerInvariant())
+                if ("wm/shareduserrating".Equals(fieldInfo.NativeFieldCode, StringComparison.InvariantCultureIgnoreCase))
                 {
                     if (double.TryParse(value, out var popularity))
                     {
-                        value = TrackUtils.EncodePopularity(popularity * 5, MetaDataIO.RC_ASF) + "";
+                        value = TrackUtils.EncodePopularity(popularity * 5, RC_ASF) + "";
                         isNumeric = true;
                     }
                     else continue;

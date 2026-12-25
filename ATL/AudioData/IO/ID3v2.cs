@@ -89,12 +89,15 @@ namespace ATL.AudioData.IO
         private const char VALUE_SEPARATOR_22 = '/';
         private const char VALUE_SEPARATOR_24 = '\0';
 
+        private static readonly char[] separator = ['\0'];
+
+
         // ID3v2 tag ID
         private const string ID3V2_ID = "ID3";
 
         // Mapping between revisions and allowed encodings
-        private static readonly IDictionary<int, ISet<Encoding>> allowedEncodings = new Dictionary<int, ISet<Encoding>>
-            {
+        private static readonly Dictionary<int, ISet<Encoding>> allowedEncodings = new()
+        {
                 { TAG_VERSION_2_2, new HashSet<Encoding> { Utils.Latin1Encoding, Encoding.Unicode } },
                 { TAG_VERSION_2_3, new HashSet<Encoding> { Utils.Latin1Encoding, Encoding.Unicode } },
                 { TAG_VERSION_2_4, new HashSet<Encoding> { Utils.Latin1Encoding, Encoding.Unicode, Encoding.UTF8, Encoding.BigEndianUnicode } }
@@ -105,22 +108,22 @@ namespace ATL.AudioData.IO
 #pragma warning disable S125 // Sections of code should not be commented out
         //private static readonly ICollection<string> standardFrames_v22 = new List<string>() { "BUF", "CNT", "COM", "CRA", "CRM", "ETC", "EQU", "GEO", "IPL", "LNK", "MCI", "MLL", "PIC", "POP", "REV", "RVA", "SLT", "STC", "TAL", "TBP", "TCM", "TCO", "TCR", "TDA", "TDY", "TEN", "TFT", "TIM", "TKE", "TLA", "TLE", "TMT", "TOA", "TOF", "TOL", "TOR", "TOT", "TP1", "TP2", "TP3", "TP4", "TPA", "TPB", "TRC", "TRD", "TRK", "TSI", "TSS", "TT1", "TT2", "TT3", "TXT", "TXX", "TYE", "UFI", "ULT", "WAF", "WAR", "WAS", "WCM", "WCP", "WPB", "WXX" };
 #pragma warning restore S125 // Sections of code should not be commented out
-        private static readonly ICollection<string> standardFrames_v23 = new HashSet<string> { "AENC", "APIC", "COMM", "COMR", "ENCR", "EQUA", "ETCO", "GEOB", "GRID", "IPLS", "LINK", "MCDI", "MLLT", "OWNE", "PRIV", "PCNT", "POPM", "POSS", "RBUF", "RVAD", "RVRB", "SYLT", "SYTC", "TALB", "TBPM", "TCOM", "TCON", "TCOP", "TDAT", "TDLY", "TENC", "TEXT", "TFLT", "TIME", "TIT1", "TIT2", "TIT3", "TKEY", "TLAN", "TLEN", "TMED", "TOAL", "TOFN", "TOLY", "TOPE", "TORY", "TOWN", "TPE1", "TPE2", "TPE3", "TPE4", "TPOS", "TPUB", "TRCK", "TRDA", "TRSN", "TRSO", "TSIZ", "TSRC", "TSSE", "TYER", "TXXX", "UFID", "USER", "USLT", "WCOM", "WCOP", "WOAF", "WOAR", "WOAS", "WORS", "WPAY", "WPUB", "WXXX", "CHAP", "CTOC" };
-        private static readonly ICollection<string> standardFrames_v24 = new HashSet<string> { "AENC", "APIC", "ASPI", "COMM", "COMR", "ENCR", "EQU2", "ETCO", "GEOB", "GRID", "LINK", "MCDI", "MLLT", "OWNE", "PRIV", "PCNT", "POPM", "POSS", "RBUF", "RVA2", "RVRB", "SEEK", "SIGN", "SYLT", "SYTC", "TALB", "TBPM", "TCOM", "TCON", "TCOP", "TDEN", "TDLY", "TDOR", "TDRC", "TDRL", "TDTG", "TENC", "TEXT", "TFLT", "TIPL", "TIT1", "TIT2", "TIT3", "TKEY", "TLAN", "TLEN", "TMCL", "TMED", "TMOO", "TOAL", "TOFN", "TOLY", "TOPE", "TORY", "TOWN", "TPE1", "TPE2", "TPE3", "TPE4", "TPOS", "TPRO", "TPUB", "TRCK", "TRSN", "TRSO", "TSOA", "TSOP", "TSOT", "TSRC", "TSSE", "TSST", "TXXX", "UFID", "USER", "USLT", "WCOM", "WCOP", "WOAF", "WOAR", "WOAS", "WORS", "WPAY", "WPUB", "WXXX", "CHAP", "CTOC",
+        private static readonly HashSet<string> standardFrames_v23 = ["AENC", "APIC", "COMM", "COMR", "ENCR", "EQUA", "ETCO", "GEOB", "GRID", "IPLS", "LINK", "MCDI", "MLLT", "OWNE", "PRIV", "PCNT", "POPM", "POSS", "RBUF", "RVAD", "RVRB", "SYLT", "SYTC", "TALB", "TBPM", "TCOM", "TCON", "TCOP", "TDAT", "TDLY", "TENC", "TEXT", "TFLT", "TIME", "TIT1", "TIT2", "TIT3", "TKEY", "TLAN", "TLEN", "TMED", "TOAL", "TOFN", "TOLY", "TOPE", "TORY", "TOWN", "TPE1", "TPE2", "TPE3", "TPE4", "TPOS", "TPUB", "TRCK", "TRDA", "TRSN", "TRSO", "TSIZ", "TSRC", "TSSE", "TYER", "TXXX", "UFID", "USER", "USLT", "WCOM", "WCOP", "WOAF", "WOAR", "WOAS", "WORS", "WPAY", "WPUB", "WXXX", "CHAP", "CTOC"];
+        private static readonly HashSet<string> standardFrames_v24 = [ "AENC", "APIC", "ASPI", "COMM", "COMR", "ENCR", "EQU2", "ETCO", "GEOB", "GRID", "LINK", "MCDI", "MLLT", "OWNE", "PRIV", "PCNT", "POPM", "POSS", "RBUF", "RVA2", "RVRB", "SEEK", "SIGN", "SYLT", "SYTC", "TALB", "TBPM", "TCOM", "TCON", "TCOP", "TDEN", "TDLY", "TDOR", "TDRC", "TDRL", "TDTG", "TENC", "TEXT", "TFLT", "TIPL", "TIT1", "TIT2", "TIT3", "TKEY", "TLAN", "TLEN", "TMCL", "TMED", "TMOO", "TOAL", "TOFN", "TOLY", "TOPE", "TORY", "TOWN", "TPE1", "TPE2", "TPE3", "TPE4", "TPOS", "TPRO", "TPUB", "TRCK", "TRSN", "TRSO", "TSOA", "TSOP", "TSOT", "TSRC", "TSSE", "TSST", "TXXX", "UFID", "USER", "USLT", "WCOM", "WCOP", "WOAF", "WOAR", "WOAS", "WORS", "WPAY", "WPUB", "WXXX", "CHAP", "CTOC",
           "RGAD", "TCMP", "TSO2", "TSOC", "XRVA"  // Unoffical fields used by modern apps like itunes & Musicbrainz - see "Unofficial Frames Seen in the Wild" on ID3.org
-        };
+        ];
 
         // Field codes that need to be persisted in a COMMENT field
-        private static readonly ISet<string> commentsFields = new HashSet<string> { "iTunNORM", "iTunSMPB", "iTunPGAP" };
+        private static readonly HashSet<string> commentsFields = ["iTunNORM", "iTunSMPB", "iTunPGAP"];
 
         // Fields where text encoding descriptor byte is not required
-        private static readonly ISet<string> noTextEncodingFields = new HashSet<string> { "POPM", "WCOM", "WCOP", "WOAF", "WOAR", "WOAS", "WORS", "WPAY", "WPUB" };
+        private static readonly HashSet<string> noTextEncodingFields = ["POPM", "WCOM", "WCOP", "WOAF", "WOAR", "WOAS", "WORS", "WPAY", "WPUB"];
 
         // Fields which ID3v2.4 size descriptor is known to be misencoded by some implementation
-        private static readonly ISet<string> misencodedSizev4Fields = new HashSet<string> { "CTOC" };
+        private static readonly HashSet<string> misencodedSizev4Fields = ["CTOC"];
 
         // Fields allowed to have multiple values according to ID3v2.2-3 specs
-        private static readonly ISet<string> multipleValuev23Fields = new HashSet<string> { "TP1", "TCM", "TXT", "TLA", "TOA", "TOL", "TCOM", "TEXT", "TOLY", "TOPE", "TPE1" };
+        private static readonly HashSet<string> multipleValuev23Fields = ["TP1", "TCM", "TXT", "TLA", "TOA", "TOL", "TCOM", "TEXT", "TOLY", "TOPE", "TPE1"];
 
         // Note on date field identifiers
         //
@@ -141,8 +144,8 @@ namespace ATL.AudioData.IO
         //   ID3v2.4 : TDRC (timestamp)
 
         // Mapping between standard fields and ID3v2.2 identifiers
-        private static readonly IDictionary<string, Field> frameMapping_v22 = new Dictionary<string, Field>
-            {
+        private static readonly Dictionary<string, Field> frameMapping_v22 = new()
+        {
                 { "TT1", Field.GROUP },
                 { "TT2", Field.TITLE },
                 { "TT3", Field.GENERAL_DESCRIPTION },
@@ -175,8 +178,8 @@ namespace ATL.AudioData.IO
             };
 
         // Mapping between standard fields and ID3v2.3 identifiers
-        private static readonly IDictionary<string, Field> frameMapping_v23 = new Dictionary<string, Field>
-            {
+        private static readonly Dictionary<string, Field> frameMapping_v23 = new()
+        {
                 { "TIT2", Field.TITLE },
                 { "TPE1", Field.ARTIST },
                 { "TPE2", Field.ALBUM_ARTIST }, // De facto standard, regardless of spec
@@ -219,8 +222,8 @@ namespace ATL.AudioData.IO
             };
 
         // Mapping between standard fields and ID3v2.4 identifiers
-        private static readonly IDictionary<string, Field> frameMapping_v24 = new Dictionary<string, Field>
-            {
+        private static readonly Dictionary<string, Field> frameMapping_v24 = new()
+        {
                 { "TIT2", Field.TITLE },
                 { "TPE1", Field.ARTIST },
                 { "TPE2", Field.ALBUM_ARTIST }, // De facto standard, regardless of spec
@@ -261,8 +264,8 @@ namespace ATL.AudioData.IO
             };
 
         // Mapping between ID3v2.2/3 fields and ID3v2.4 fields not included in frameMapping_v2x, and that have changed between versions
-        private static readonly IDictionary<string, string> frameMapping_v22_4 = new Dictionary<string, string>
-            {
+        private static readonly Dictionary<string, string> frameMapping_v22_4 = new()
+        {
                 { "BUF", "RBUF" },
                 { "CNT", "PCNT" },
                 { "CRA", "AENC" },
@@ -307,8 +310,8 @@ namespace ATL.AudioData.IO
                 { "WXX", "WXXX" }
                 // TYE, TDA and TIM are converted on the fly when writing
         };
-        private static readonly IDictionary<string, string> frameMapping_v23_4 = new Dictionary<string, string>
-            {
+        private static readonly Dictionary<string, string> frameMapping_v23_4 = new()
+        {
                 { "EQUA", "EQU2" },
                 { "IPLS", "TIPL" },
                 { "RVAD", "RVA2" },
@@ -317,8 +320,8 @@ namespace ATL.AudioData.IO
             };
 
         // Mapping between ID3v2.2/4 fields and ID3v2.3 fields not included in frameMapping_v2x, and that have changed between versions (populated at runtime)
-        private static readonly IDictionary<string, string> frameMapping_v22_3 = new Dictionary<string, string>();
-        private static readonly IDictionary<string, string> frameMapping_v24_3 = new Dictionary<string, string>();
+        private static readonly Dictionary<string, string> frameMapping_v22_3 = [];
+        private static readonly Dictionary<string, string> frameMapping_v24_3 = [];
 
         // Frame header (universal)
         private sealed class FrameHeader
@@ -1050,7 +1053,7 @@ namespace ATL.AudioData.IO
                     // Parse Involved People frame for ID3v2.2-2.3 (IPL/IPLS) where value separator is a \0
                     else if (frame.ID.StartsWith("IPL"))
                     {
-                        string[] parts = strData.Trim().Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries);
+                        string[] parts = strData.Trim().Split(separator, StringSplitOptions.RemoveEmptyEntries);
                         // Individual parts of that field may have a BOM
                         if (1 == encodingCode)
                         {
@@ -1568,7 +1571,7 @@ namespace ATL.AudioData.IO
             // Keep these in memory to prevent setting them twice using AdditionalFields
             var writtenFieldCodes = new HashSet<string>(StringComparer.InvariantCultureIgnoreCase);
 
-            IDictionary<Field, string> stringMap = new Dictionary<Field, string>();
+            Dictionary<Field, string> stringMap = [];
             foreach (var e in map) { stringMap[e.Key] = e.Value.Value; }
 
             foreach (Field frameType in map.Keys)
@@ -2260,7 +2263,7 @@ namespace ATL.AudioData.IO
         {
             if (string.IsNullOrEmpty(iGenre)) return string.Empty;
 
-            ISet<string> genres = new HashSet<string>();
+            HashSet<string> genres = [];
 
             // Handle ID3v2.4 separators and ID3v2.2-3 parenthesis
             // If unicode is used, there might be BOMs converted to 'ZERO WIDTH NO-BREAK SPACE' character before each genre
@@ -2486,7 +2489,7 @@ namespace ATL.AudioData.IO
 
         // Copies the stream while unsynchronizing it (Cf. paragraph5 of ID3v2.2 specs; paragraph6 of ID3v2.3+ specs)
         // => every "0xff 0xex" becomes "0xff 0x00 0xex"; every "0xff 0x00" becomes "0xff 0x00 0x00"
-        private static void encodeUnsynchronizedStreamTo(Stream from, BinaryWriter to)
+        private static void encodeUnsynchronizedStreamTo(MemoryStream from, BinaryWriter to)
         {
             /* TODO PERF : profile I/O speed using
              *
@@ -2494,16 +2497,16 @@ namespace ATL.AudioData.IO
              *   BinaryWriter.Write vs. Stream.WriteByte
              */
 
-            byte[] data = new byte[2];
+            Span<byte> data = stackalloc byte[2];
             long streamLength = from.Length;
             long position = from.Position;
 
-            if (from.Read(data, 0, 1) < 1) return;
+            if (from.Read(data[..1]) < 1) return;
             position++;
 
             while (position < streamLength)
             {
-                if (from.Read(data, 1, 1) < 1) return;
+                if (from.Read(data.Slice(1, 1)) < 1) return;
                 position++;
 
                 to.Write(data[0]);

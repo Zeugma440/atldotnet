@@ -41,7 +41,7 @@ namespace ATL.AudioData.IO
 
         private AudioDataManager.SizeInfo sizeInfo;
 
-        IList<Zone> zones; // TODO - That's one hint of why interactions with VorbisTag need to be redesigned...
+        List<Zone> zones; // TODO - That's one hint of why interactions with VorbisTag need to be redesigned...
 
         // Initial offset of the padding block; used to handle padding the smart way when rewriting data
         private long initialPaddingOffset, initialPaddingSize;
