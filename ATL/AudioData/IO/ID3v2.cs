@@ -324,7 +324,7 @@ namespace ATL.AudioData.IO
         private sealed class FrameHeader
         {
             public string ID;                           // Frame ID
-            public int Size;                            // Size excluding header
+            public uint Size;                            // Size excluding header
             public ushort Flags;                        // Flags
         }
 
@@ -562,49 +562,49 @@ namespace ATL.AudioData.IO
             return Utils.Latin1Encoding.GetString(data).StartsWith(ID3V2_ID);
         }
 
-        private static bool readHeader(BufferedBinaryReader SourceFile, TagInfo Tag, long offset)
+        private static bool readHeader(BufferedBinaryReader source, TagInfo tag, long offset)
         {
             // Reads mandatory (base) header
-            SourceFile.Seek(offset, SeekOrigin.Begin);
-            SourceFile.ReadBytes(3, Tag.ID);
+            source.Seek(offset, SeekOrigin.Begin);
+            source.ReadBytes(3, tag.ID);
 
-            if (!IsValidHeader(Tag.ID)) return false;
+            if (!IsValidHeader(tag.ID)) return false;
 
-            Tag.Version = SourceFile.ReadByte();
-            Tag.Revision = SourceFile.ReadByte();
-            Tag.Flags = SourceFile.ReadByte();
+            tag.Version = source.ReadByte();
+            tag.Revision = source.ReadByte();
+            tag.Flags = source.ReadByte();
 
             // ID3v2 tag size
-            SourceFile.ReadBytes(4, Tag.Size);
+            source.ReadBytes(4, tag.Size);
 
             // Reads optional (extended) header
-            if (Tag.HasExtendedHeader)
+            if (tag.HasExtendedHeader)
             {
-                long extendedHeaderOffset = SourceFile.Position;
-                if (TAG_VERSION_2_3 == Tag.Version) extendedHeaderOffset += 4; // In ID3v2.3, header size excludes the size descriptor
-                Tag.ExtendedHeaderSize = StreamUtils.DecodeSynchSafeInt(SourceFile.ReadBytes(4)); // Extended header size
-                SourceFile.Seek(1, SeekOrigin.Current); // Number of flag bytes; always 1 according to spec
+                long extendedHeaderOffset = source.Position;
+                if (TAG_VERSION_2_3 == tag.Version) extendedHeaderOffset += 4; // In ID3v2.3, header size excludes the size descriptor
+                tag.ExtendedHeaderSize = StreamUtils.DecodeSynchSafeInt(source.ReadBytes(4)); // Extended header size
+                source.Seek(1, SeekOrigin.Current); // Number of flag bytes; always 1 according to spec
 
-                Tag.ExtendedFlags = SourceFile.ReadByte();
+                tag.ExtendedFlags = source.ReadByte();
 
-                if ((Tag.ExtendedFlags & 64) > 0) // Tag is an update
+                if ((tag.ExtendedFlags & 64) > 0) // Tag is an update
                 {
                     // This flag is informative and has no corresponding data
                 }
-                if ((Tag.ExtendedFlags & 32) > 0) // CRC present
+                if ((tag.ExtendedFlags & 32) > 0) // CRC present
                 {
-                    Tag.CRC = StreamUtils.DecodeSynchSafeInt(SourceFile.ReadBytes(5));
+                    tag.CRC = StreamUtils.DecodeSynchSafeInt(source.ReadBytes(5));
                 }
-                if ((Tag.ExtendedFlags & 16) > 0) // Tag has at least one restriction
+                if ((tag.ExtendedFlags & 16) > 0) // Tag has at least one restriction
                 {
-                    Tag.TagRestrictions = SourceFile.ReadByte();
+                    tag.TagRestrictions = source.ReadByte();
                 }
-                SourceFile.Seek(extendedHeaderOffset + Tag.ExtendedHeaderSize, SeekOrigin.Begin);
+                source.Seek(extendedHeaderOffset + tag.ExtendedHeaderSize, SeekOrigin.Begin);
             }
-            Tag.HeaderEnd = SourceFile.Position;
+            tag.HeaderEnd = source.Position;
 
             // File size
-            Tag.FileSize = SourceFile.Length;
+            tag.FileSize = source.Length;
 
             return true;
         }
@@ -689,6 +689,7 @@ namespace ATL.AudioData.IO
         {
             FrameHeader frame = new FrameHeader();
             byte encodingCode;
+            Span<byte> buffer = stackalloc byte[8];
 
             long initialTagPos = source.Position;
 
@@ -702,7 +703,8 @@ namespace ATL.AudioData.IO
 
             // Read frame header and check frame ID
             int frameIdSize = TAG_VERSION_2_2 == m_tagVersion ? 3 : 4;
-            frame.ID = Utils.Latin1Encoding.GetString(source.ReadBytes(frameIdSize));
+            if (source.Read(buffer, frameIdSize) < frameIdSize) return false;
+            frame.ID = Utils.Latin1Encoding.GetString(buffer[..frameIdSize]);
 
             // Tag ID couldn't be read (EOF)
             if (frame.ID.Length < frameIdSize)
@@ -742,15 +744,18 @@ namespace ATL.AudioData.IO
             switch (m_tagVersion)
             {
                 case TAG_VERSION_2_2:
-                    frame.Size = StreamUtils.DecodeBEInt24(source.ReadBytes(3));
+                    if (source.Read(buffer, 3) < 3) return false;
+                    frame.Size = SpanUtils.DecodeBEUInt24(buffer[..3]);
                     break;
                 case TAG_VERSION_2_3:
-                    frame.Size = BinaryPrimitives.ReadInt32BigEndian(source.ReadBytes(4));
+                    if (source.Read(buffer, 4) < 4) return false;
+                    frame.Size = BinaryPrimitives.ReadUInt32BigEndian(buffer[..4]);
                     break;
                 case TAG_VERSION_2_4:
                     long sizePosition = source.Position;
-                    byte[] sizeDescriptor = source.ReadBytes(4);
-                    frame.Size = SpanUtils.DecodeSynchSafeInt32(sizeDescriptor);
+                    Span<byte> sizeDescriptor = stackalloc byte[4];
+                    if (source.Read(sizeDescriptor) < 4) return false;
+                    frame.Size = (uint)SpanUtils.DecodeSynchSafeInt32(sizeDescriptor);
                     // Important: Certain implementation of ID3v2.4 still use the ID3v2.3 size descriptor (e.g.FFMpeg 4.3.1 for the CTOC frame).
                     // => We have to test reading the frame to "guess" which convention its size descriptor uses
                     // when its size is described on more than 1 byte
@@ -763,24 +768,26 @@ namespace ATL.AudioData.IO
                         // Check if the end of the frame is immediately followed by 4 uppercase chars or by padding chars
                         // If not, try again by reading frame size as a plain integer
                         source.Seek(sizePosition + 6 + frame.Size, SeekOrigin.Begin);
-                        string frameId = Utils.Latin1Encoding.GetString(source.ReadBytes(4));
-                        if (!isUpperAlpha(frameId) && !frameId.Equals("\0\0\0\0")) frame.Size = BinaryPrimitives.ReadInt32BigEndian(sizeDescriptor);
+                        if (source.Read(buffer, 4) < 4) return false;
+                        string frameId = Utils.Latin1Encoding.GetString(buffer[..4]);
+                        if (!isUpperAlpha(frameId) && !frameId.Equals("\0\0\0\0")) frame.Size = BinaryPrimitives.ReadUInt32BigEndian(sizeDescriptor);
                         source.Seek(sizePosition + 4, SeekOrigin.Begin);
                     }
                     break;
             }
 
-            frame.Flags = TAG_VERSION_2_2 == m_tagVersion ? (ushort)0 : BinaryPrimitives.ReadUInt16BigEndian(source.ReadBytes(2));
+            if (m_tagVersion > TAG_VERSION_2_2 && source.Read(buffer, 2) < 2) return false;
+            frame.Flags = TAG_VERSION_2_2 == m_tagVersion ? (ushort)0 : BinaryPrimitives.ReadUInt16BigEndian(buffer[..2]);
 
-            var dataSize = frame.Size;
-            var targetSize = dataSize; // Size after unsynchronization decoding
+            int dataSize = (int)frame.Size;
+            int targetSize = dataSize; // Size after unsynchronization decoding
             int delta = 0;
 
             // Skips data size indicator if signaled by the flag
             if ((frame.Flags & 1) > 0)
             {
-                byte[] sizeDescriptor = source.ReadBytes(4);
-                targetSize = SpanUtils.DecodeSynchSafeInt32(sizeDescriptor);
+                if (source.Read(buffer, 4) < 4) return false;
+                targetSize = SpanUtils.DecodeSynchSafeInt32(buffer[..4]);
                 dataSize -= 4;
             }
 
@@ -959,10 +966,14 @@ namespace ATL.AudioData.IO
                     long initPos = source.Position;
                     chapter.UniqueID = StreamUtils.ReadNullTerminatedString(source, frameEncoding);
 
-                    chapter.StartTime = BinaryPrimitives.ReadUInt32BigEndian(source.ReadBytes(4));
-                    chapter.EndTime = BinaryPrimitives.ReadUInt32BigEndian(source.ReadBytes(4));
-                    chapter.StartOffset = BinaryPrimitives.ReadUInt32BigEndian(source.ReadBytes(4));
-                    chapter.EndOffset = BinaryPrimitives.ReadUInt32BigEndian(source.ReadBytes(4));
+                    if (source.Read(buffer, 4) < 4) return false;
+                    chapter.StartTime = BinaryPrimitives.ReadUInt32BigEndian(buffer[..4]);
+                    if (source.Read(buffer, 4) < 4) return false;
+                    chapter.EndTime = BinaryPrimitives.ReadUInt32BigEndian(buffer[..4]);
+                    if (source.Read(buffer, 4) < 4) return false;
+                    chapter.StartOffset = BinaryPrimitives.ReadUInt32BigEndian(buffer[..4]);
+                    if (source.Read(buffer, 4) < 4) return false;
+                    chapter.EndOffset = BinaryPrimitives.ReadUInt32BigEndian(buffer[..4]);
 
                     chapter.UseOffset = chapter.StartOffset != uint.MaxValue;
 
