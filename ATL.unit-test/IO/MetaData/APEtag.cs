@@ -214,6 +214,9 @@ namespace ATL.test.IO.MetaData
             saved = track.Save();
             Assert.IsTrue(saved);
             Assert.AreEqual("Bob", track.AlbumArtist);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
         [TestMethod]
@@ -248,6 +251,9 @@ namespace ATL.test.IO.MetaData
             // the alt key "ALBUMARTIST" is sent to AdditionalFields
             Assert.AreEqual("Bob", track.AlbumArtist);
             Assert.AreEqual("Willis", track.AdditionalFields["ALBUMARTIST"]);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
     }

@@ -615,6 +615,9 @@ namespace ATL.test.IO.MetaData
             // "TOTALDISCS" is relegated to AdditionalFields ATL adds the 0 prefix
             Assert.AreEqual(4, track.DiscTotal);
             Assert.AreEqual("01", track.AdditionalFields["TOTALDISCS"]);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
         [TestMethod]
