@@ -157,18 +157,24 @@ namespace ATL.AudioData
                                 BaseStream.Position = loopOffset;
                             }
                             if (nbFound == criteria.Count) result = SeekResult.FOUND_MATCH;
+                            else skipElement();
                         }
                     }
                 }
                 else
                 {
-                    var size = readVint();
-                    var seekTo2 = Math.Min(BaseStream.Position + size, BaseStream.Length);
-                    BaseStream.Seek(seekTo2, SeekOrigin.Begin);
+                    skipElement();
                 }
             }
             if (resultOffset > -1) BaseStream.Seek(resultOffset, SeekOrigin.Begin);
             return result;
+        }
+
+        // Given stream must be positioned before the element's size descriptor
+        private void skipElement()
+        {
+            var size = readVint();
+            BaseStream.Seek(Math.Min(BaseStream.Position + size, BaseStream.Length), SeekOrigin.Begin);
         }
 
         // Given stream must be positioned before the container's size descriptor

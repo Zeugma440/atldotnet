@@ -309,6 +309,27 @@ namespace ATL.AudioData.IO
             return Format.UNKNOWN_FORMAT;
         }
 
+        // Set AudioDataOffset if the current block belongs to the given track and has a zero timestamp
+        // Given reader must be positioned before the block's size descriptor
+        // Returns the size of the audio data inside the block; -1 if it's another block
+        private long readFirstBlock(EBMLReader reader, long trackNumber)
+        {
+            var blockSize = reader.readVint(); // size
+            var blockOffset = reader.Position;
+            var trackId = reader.readVint(); // trackId
+            if (trackNumber > -1 && trackId != trackNumber) return -1;
+            if (0 != BinaryPrimitives.ReadUInt16BigEndian(reader.readBytes(2))) return -1; // Timestamp zero
+
+            AudioDataOffset = reader.Position + 1; // Ignore flags
+            // TODO adjust offset according to lacing mode
+            return blockSize - AudioDataOffset + blockOffset;
+        }
+
+        private static bool isLossless(int codecId)
+        {
+            return codecId is AudioCodecs.Linear_PCM or AudioCodecs.IEEE_FLOAT or AudioCodecs.ALAC or AudioCodecs.FLAC or AudioCodecs.TrueAudio or AudioCodecs.WAVPack;
+        }
+
         private void indexSilentZones(EBMLReader reader)
         {
             indexSilentZone(reader, ID_INFO);
@@ -360,8 +381,10 @@ namespace ATL.AudioData.IO
         {
             if (!reader.seekElement(ID_TRACKS)) return false;
             long audioOffset = -1;
+            long trackNumber = -1;
 
             // Find proper TrackEntry
+            var tracksOffset = reader.Position;
             var crits = new HashSet<Tuple<long, int>>
             {
                 new(0x83, TRACKTYPE_AUDIO), // TrackType
@@ -369,6 +392,13 @@ namespace ATL.AudioData.IO
                 new(0x88, 1) // FlagDefault
             };
             var res = reader.seekElement(0xAE, crits); // TrackEntry
+            if (res != EBMLReader.SeekResult.FOUND_MATCH)
+            {
+                // No default audio track => use the first one
+                reader.seek(tracksOffset);
+                crits = [new(0x83, TRACKTYPE_AUDIO)];
+                res = reader.seekElement(0xAE, crits);
+            }
             if (res == EBMLReader.SeekResult.FOUND_MATCH)
             {
                 var trackEntryOffset = reader.Position;
@@ -380,6 +410,9 @@ namespace ATL.AudioData.IO
 
                 reader.seek(trackEntryOffset);
                 if (reader.seekElement(0xE1)) audioOffset = reader.Position; // Audio
+
+                reader.seek(trackEntryOffset);
+                if (reader.seekElement(0xD7)) trackNumber = (long)reader.readUint(); // TrackNumber
             }
             else
             {
@@ -406,47 +439,22 @@ namespace ATL.AudioData.IO
             long firstClusterOffset = reader.Position;
 
             long blockAudioSize = -1;
-            while (-1 == AudioDataOffset)
+            foreach (var groupOffset in reader.seekElements(ID_BLOCKGROUP)) // BlockGroup
             {
-                if (reader.seekElement(ID_BLOCKGROUP)) // BlockGroup
-                {
-                    var loopOffset = reader.Position;
-                    if (reader.seekElement(ID_BLOCK)) // Block
-                    {
-                        var blockSize = reader.readVint(); // size
-                        var blockOffset = reader.Position;
-                        reader.readVint(); // trackId
-                        if (0 == BinaryPrimitives.ReadUInt16BigEndian(reader.readBytes(2))) // Timestamp zero
-                        {
-                            AudioDataOffset = reader.Position + 1; // Ignore flags
-                            blockAudioSize = blockSize - AudioDataOffset + blockOffset;
-                        }
-                    }
-
-                    if (-1 == AudioDataOffset) reader.seek(loopOffset);
-                }
-                else break;
+                reader.seek(groupOffset);
+                if (reader.seekElement(ID_BLOCK)) blockAudioSize = readFirstBlock(reader, trackNumber); // Block
+                if (AudioDataOffset > -1) break;
             }
 
-            reader.seek(firstClusterOffset);
-            while (-1 == AudioDataOffset)
+            if (-1 == AudioDataOffset)
             {
-                if (reader.seekElement(ID_SIMPLEBLOCK)) // SimpleBlock
+                reader.seek(firstClusterOffset);
+                foreach (var blockOffset in reader.seekElements(ID_SIMPLEBLOCK)) // SimpleBlock
                 {
-                    var loopOffset = reader.Position;
-                    var blockSize = reader.readVint(); // size
-                    var blockOffset = reader.Position;
-                    reader.readVint(); // trackId
-                    if (0 == BinaryPrimitives.ReadUInt16BigEndian(reader.readBytes(2))) // Timestamp zero
-                    {
-                        AudioDataOffset = reader.Position + 1; // Ignore flags
-                        // TODO adjust offset according to lacing mode
-                        blockAudioSize = blockSize - AudioDataOffset + blockOffset;
-                    }
-
-                    if (-1 == AudioDataOffset) reader.seek(loopOffset);
+                    reader.seek(blockOffset);
+                    blockAudioSize = readFirstBlock(reader, trackNumber);
+                    if (AudioDataOffset > -1) break;
                 }
-                else break;
             }
 
             if (AudioDataOffset > -1)
@@ -466,7 +474,7 @@ namespace ATL.AudioData.IO
                         memStream.Seek(0, SeekOrigin.Begin);
 
                         IAudioDataIO audioData = AudioDataIOFactory.GetInstance().GetFromStream(memStream);
-                        if (audioData.AudioFormat.MainID != Format.UNKNOWN_FORMAT.MainID && audioData.Read(memStream,
+                        if (audioData.AudioFormat.MainID == audioFormat.DataFormat.MainID && audioData.Read(memStream,
                                 new AudioDataManager.SizeInfo(), new ReadTagParams(new ReadWriteOptions())))
                         {
                             LogDelegator.GetLogDelegate()(Log.LV_INFO, "Reading physical attributes from audio data");
@@ -559,7 +567,7 @@ namespace ATL.AudioData.IO
             }
 
             // Approximate bitrate
-            if (Utils.ApproxEquals(BitRate, 0)) BitRate = AudioDataSize / Duration;
+            if (Utils.ApproxEquals(BitRate, 0) && Duration > 0) BitRate = AudioDataSize * 8.0 / Duration;
 
             if (audioOffset > -1 && (0 == SampleRate || null == ChannelsArrangement || UNKNOWN == ChannelsArrangement))
             {
@@ -572,6 +580,13 @@ namespace ATL.AudioData.IO
                 if (reader.seekElement(0x9F)) nbChannels = (int)reader.readUint(); // Channels
 
                 ChannelsArrangement ??= GuessFromChannelNumber(nbChannels);
+            }
+
+            if (audioOffset > -1 && isLossless(audioFormat.DataFormat.MainID))
+            {
+                CodecFamily = AudioDataIOFactory.CF_LOSSLESS;
+                reader.seek(audioOffset);
+                if (reader.seekElement(0x6264)) BitDepth = (int)reader.readUint(); // BitDepth
             }
 
             return true;
