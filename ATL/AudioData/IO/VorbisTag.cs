@@ -77,7 +77,10 @@ namespace ATL.AudioData.IO
                 { "CATALOGNUMBER", Field.CATALOG_NUMBER },
                 { "LYRICIST", Field.LYRICIST },
                 { "ALBUMARTISTSORT", Field.SORT_ALBUM_ARTIST },
-                { "ARTISTSORT", Field.SORT_ARTIST }
+                { "ARTISTSORT", Field.SORT_ARTIST },
+                { "ALBUMSORT", Field.SORT_ALBUM },
+                { "TITLESORT", Field.SORT_TITLE },
+                { "GROUPING", Field.GROUP }
         };
 
         private static readonly Dictionary<string, Field> altFrameMapping = new()
