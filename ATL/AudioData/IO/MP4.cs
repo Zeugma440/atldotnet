@@ -2205,7 +2205,8 @@ namespace ATL.AudioData.IO
                 // Non-Microsoft custom metadata
                 if (frameCode.Length != FieldCodeFixedLength)
                 {
-                    string[] frameCodeComponents = frameCode.Split(':');
+                    // Custom namespaces are read as "----:namespace:field"
+                    string[] frameCodeComponents = (frameCode.StartsWith("----:") ? frameCode[5..] : frameCode).Split(':', 2);
                     string nmespace = DEFAULT_NAMESPACE;
                     if (2 == frameCodeComponents.Length && !frameCodeComponents[0].StartsWith("--")) nmespace = frameCodeComponents[0];
                     string fieldCode = frameCodeComponents[^1];

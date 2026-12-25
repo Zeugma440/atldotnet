@@ -1567,6 +1567,45 @@ namespace ATL.test.IO.MetaData
         }
 
         [TestMethod]
+        public void TagIO_RW_MP4_CustomNamespaces()
+        {
+            new ConsoleLogger();
+
+            string testFileLocation = TestUtils.CopyAsTempTestFile(emptyFile);
+
+            // Add fields with a custom namespace
+            Track theTrack = new Track(testFileLocation);
+            theTrack.AdditionalFields["----:com.serato.dj:beatgrid"] = "some data";
+            theTrack.AdditionalFields["com.serato.dj:key"] = "8A"; // Without the leading ----
+            theTrack.AdditionalFields["----:com.serato.dj:a:b"] = "colon"; // Field name contains a colon
+            Assert.IsTrue(theTrack.Save());
+
+            // Edit another field
+            theTrack = new Track(testFileLocation);
+            theTrack.Title = "New title";
+            Assert.IsTrue(theTrack.Save());
+
+            // Custom namespaces should be conserved
+            theTrack = new Track(testFileLocation);
+            Assert.AreEqual("New title", theTrack.Title);
+            Assert.AreEqual(3, theTrack.AdditionalFields.Count);
+            Assert.AreEqual("some data", theTrack.AdditionalFields["----:com.serato.dj:beatgrid"]);
+            Assert.AreEqual("8A", theTrack.AdditionalFields["----:com.serato.dj:key"]);
+            Assert.AreEqual("colon", theTrack.AdditionalFields["----:com.serato.dj:a:b"]);
+
+            // Remove one of the fields
+            theTrack.AdditionalFields.Remove("----:com.serato.dj:beatgrid");
+            Assert.IsTrue(theTrack.Save());
+
+            theTrack = new Track(testFileLocation);
+            Assert.AreEqual(2, theTrack.AdditionalFields.Count);
+            Assert.IsFalse(theTrack.AdditionalFields.ContainsKey("----:com.serato.dj:beatgrid"));
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
         public void TagIO_RW_MP4_Uuid_Existing()
         {
             new ConsoleLogger();
