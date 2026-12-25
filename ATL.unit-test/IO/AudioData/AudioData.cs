@@ -153,6 +153,8 @@ namespace ATL.test.IO
         {
             // should be 7646 ms as well
             testGenericAudio("AAC/adts_CBR88_8s.aac", CID_AAC, AudioCodecs.AAC, 7742, 88, -1, 44100, false, CF_LOSSY, STEREO, "Advanced Audio Coding", 0, 85022);
+            // VBR : bitrate and duration are computed using all frames (36 frames x 1024 samples / 8000 Hz = 4608 ms)
+            testGenericAudio("_Ratings/empty/0.aac", CID_AAC, AudioCodecs.AAC, 4608, 13, -1, 8000, true, CF_LOSSY, MONO, "Advanced Audio Coding", 0, 7346);
         }
 
         [TestMethod]
