@@ -148,6 +148,42 @@ namespace ATL.test.IO.MetaData
         }
 
         [TestMethod]
+        public void TagIO_RW_APE_SortAlbumArtistAndDescription()
+        {
+            new ConsoleLogger();
+
+            string testFileLocation = TestUtils.CopyAsTempTestFile("AC3/empty.ac3");
+            Track theTrack = new Track(testFileLocation)
+            {
+                SortAlbumArtist = "sort album artist",
+                Description = "description"
+            };
+            Assert.IsTrue(theTrack.Save());
+
+            theTrack = new Track(testFileLocation);
+            Assert.AreEqual("sort album artist", theTrack.SortAlbumArtist);
+            Assert.AreEqual("description", theTrack.Description);
+            Assert.AreEqual(0, theTrack.AdditionalFields.Count);
+
+            // Fields must be saved using the names other taggers use
+            string fileContents = Encoding.Latin1.GetString(File.ReadAllBytes(testFileLocation));
+            Assert.IsTrue(fileContents.Contains("ALBUMARTISTSORT\0"));
+            Assert.IsTrue(fileContents.Contains("DESCRIPTION\0"));
+
+            // Removal
+            theTrack.SortAlbumArtist = "";
+            theTrack.Description = "";
+            Assert.IsTrue(theTrack.Save());
+
+            theTrack = new Track(testFileLocation);
+            Assert.AreEqual("", theTrack.SortAlbumArtist);
+            Assert.AreEqual("", theTrack.Description);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
         public void TagIO_R_APE_Rating()
         {
             assumeRatingInFile("_Ratings/mediaMonkey_4.1.19.1859/0.ape", 0, MetaDataIOFactory.TagType.APE);
