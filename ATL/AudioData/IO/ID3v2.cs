@@ -1614,6 +1614,8 @@ namespace ATL.AudioData.IO
                         if (TAG_VERSION_2_2 == m_tagVersion)
                         {
                             if (frameMapping_v22_4.TryGetValue(fieldCode, out var value)) fieldCode = value;
+                            // Handle case of composed fieldCodes (e.g. GEO.FileName)
+                            else if (fieldCode.StartsWith("GEO", StringComparison.OrdinalIgnoreCase)) fieldCode = fieldCode.Replace("GEO", frameMapping_v22_4["GEO"]);
                         }
                         else if (TAG_VERSION_2_3 == m_tagVersion && frameMapping_v23_4.TryGetValue(fieldCode, out var value))
                         {
@@ -1625,6 +1627,8 @@ namespace ATL.AudioData.IO
                         if (TAG_VERSION_2_2 == m_tagVersion)
                         {
                             if (frameMapping_v22_3.TryGetValue(fieldCode, out var value)) fieldCode = value;
+                            // Handle case of composed fieldCodes (e.g. GEO.FileName)
+                            else if (fieldCode.StartsWith("GEO", StringComparison.OrdinalIgnoreCase)) fieldCode = fieldCode.Replace("GEO", frameMapping_v22_3["GEO"]);
                         }
                         else if (TAG_VERSION_2_4 == m_tagVersion && frameMapping_v24_3.TryGetValue(fieldCode, out var value))
                         {
