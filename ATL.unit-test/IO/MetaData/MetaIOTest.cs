@@ -1000,7 +1000,7 @@ namespace ATL.test.IO.MetaData
             Assert.AreEqual(1, meta.AdditionalFields.Count);
 
             theTag = new TagData();
-            theTag.AdditionalFields.Add(new MetaFieldInfo(tagType, tagId.ToLower(), "This is another test"));
+            theTag.AdditionalFields.Add(new MetaFieldInfo(tagType, tagId.ToLowerInvariant(), "This is another test"));
 
             ArrayLogger log = new ArrayLogger();
 

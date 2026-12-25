@@ -508,7 +508,7 @@ namespace ATL.AudioData.IO
             // Other textual fields
             foreach (MetaFieldInfo fieldInfo in tag.AdditionalFields.Where(isMetaFieldWritable))
             {
-                if (!writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpper()))
+                if (!writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpperInvariant()))
                 {
                     writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates), parameters.DefaultTextEncoding);
                     nbFrames++;

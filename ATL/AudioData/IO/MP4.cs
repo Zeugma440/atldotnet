@@ -2145,7 +2145,7 @@ namespace ATL.AudioData.IO
                             string value = formatBeforeWriting(frameType, tag, map, parameters);
 
                             writeTextFrame(w, code, value);
-                            writtenFieldCodes.Add(code.ToUpper());
+                            writtenFieldCodes.Add(code.ToUpperInvariant());
                             counter++;
                         }
                         break;
@@ -2158,7 +2158,7 @@ namespace ATL.AudioData.IO
             {
                 if (fieldInfo.NativeFieldCode.StartsWith(UUID_PREFIX)
                     || fieldInfo.NativeFieldCode.StartsWith("xmp.")
-                    || writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpper())) continue;
+                    || writtenFieldCodes.Contains(fieldInfo.NativeFieldCode.ToUpperInvariant())) continue;
 
                 writeTextFrame(w, fieldInfo.NativeFieldCode, FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates));
                 counter++;
@@ -2387,7 +2387,7 @@ namespace ATL.AudioData.IO
 
         private int writeXtraFrames(TagData tag, BinaryWriter w)
         {
-            IEnumerable<MetaFieldInfo> xtraTags = tag.AdditionalFields.Where(fi => (fi.TagType.Equals(MetaDataIOFactory.TagType.ANY) || fi.TagType.Equals(getImplementedTagType())) && !fi.MarkedForDeletion && fi.NativeFieldCode.ToLower().StartsWith("wm/", StringComparison.OrdinalIgnoreCase));
+            IEnumerable<MetaFieldInfo> xtraTags = tag.AdditionalFields.Where(fi => (fi.TagType.Equals(MetaDataIOFactory.TagType.ANY) || fi.TagType.Equals(getImplementedTagType())) && !fi.MarkedForDeletion && fi.NativeFieldCode.ToLowerInvariant().StartsWith("wm/", StringComparison.OrdinalIgnoreCase));
 
             if (!xtraTags.Any()) return 0;
 
@@ -2408,7 +2408,7 @@ namespace ATL.AudioData.IO
                 bool isNumeric = false;
                 // Hack to format popularity tag with the ASF convention rather than the convention that MP4 uses
                 // so that it is parsed properly by Windows
-                if ("wm/shareduserrating" == fieldInfo.NativeFieldCode.ToLower())
+                if ("wm/shareduserrating" == fieldInfo.NativeFieldCode.ToLowerInvariant())
                 {
                     if (double.TryParse(value, out var popularity))
                     {
@@ -2931,13 +2931,13 @@ namespace ATL.AudioData.IO
             var existingUuids =
                 structureHelper.ZoneNames
                     .Where(n => n.StartsWith(UUID_PREFIX, StringComparison.OrdinalIgnoreCase))
-                    .Select(n => n[5..].Replace(" ", "").ToUpper());
+                    .Select(n => n[5..].Replace(" ", "").ToUpperInvariant());
 
             var extraUuids = tag.AdditionalFields
                 .Where(f => f.TagType.Equals(MetaDataIOFactory.TagType.ANY) || f.TagType.Equals(getImplementedTagType()))
                 .Where(f => !f.MarkedForDeletion)
                 .Where(f => f.NativeFieldCode.StartsWith(UUID_PREFIX, StringComparison.OrdinalIgnoreCase))
-                .Where(f => !existingUuids.Contains(f.NativeFieldCode[5..].Replace(" ", "").ToUpper()));
+                .Where(f => !existingUuids.Contains(f.NativeFieldCode[5..].Replace(" ", "").ToUpperInvariant()));
 
             var written = 0;
             foreach (var data in extraUuids)

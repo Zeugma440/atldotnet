@@ -138,7 +138,7 @@ namespace ATL.AudioData.IO
         protected override Field getFrameMapping(string zone, string ID, byte tagVersion)
         {
             Field supportedMetaId = Field.NO_FIELD;
-            ID = ID.ToUpper();
+            ID = ID.ToUpperInvariant();
 
             // Finds the ATL field identifier according to the ID3v2 version
             if (frameMapping.TryGetValue(ID, out var value)) supportedMetaId = value;

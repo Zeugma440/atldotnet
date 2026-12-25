@@ -448,7 +448,7 @@ namespace Commons
             if (float.TryParse(value, out var f)) return !ApproxEquals(f, 0);
 
             // Boolean conversion
-            value = value.ToLower();
+            value = value.ToLowerInvariant();
             return "true".Equals(value);
         }
 

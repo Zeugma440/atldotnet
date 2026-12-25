@@ -69,7 +69,7 @@ namespace ATL
         {
             IList<T> result = null;
             int index = path.LastIndexOf('.');
-            string extension = -1 == index ? path : path[index..].ToLower();
+            string extension = -1 == index ? path : path[index..].ToLowerInvariant();
 
             if (formatListByExt.TryGetValue(extension, out var formats) && formats != null && formats.Count > 0)
             {
@@ -88,7 +88,7 @@ namespace ATL
         public IList<T> getFormatsFromMimeType(string mimeType)
         {
             IList<T> result = null;
-            string mime = mimeType.ToLower();
+            string mime = mimeType.ToLowerInvariant();
 
             if (formatListByMime.TryGetValue(mime, out var formats) && formats is { Count: > 0 })
             {

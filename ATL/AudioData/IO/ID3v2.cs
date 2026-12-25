@@ -531,7 +531,7 @@ namespace ATL.AudioData.IO
         {
             Field supportedMetaId = Field.NO_FIELD;
 
-            if (ID.Length < 5) ID = ID.ToUpper(); // Preserve the case of non-standard ID3v2 fields -- TODO : use the TagData.Origin property !
+            if (ID.Length < 5) ID = ID.ToUpperInvariant(); // Preserve the case of non-standard ID3v2 fields -- TODO : use the TagData.Origin property !
 
             // Finds the ATL field identifier according to the ID3v2 version
             switch (tagVersion)
@@ -1923,7 +1923,7 @@ namespace ATL.AudioData.IO
             }
 
             var actualFrameCode = frameCode; // Used for writing TXXX frames
-            if (frameCode.Length < 5) frameCode = frameCode.ToUpper(); // Only capitalize standard ID3v2 fields -- TODO : Use TagData.Origin property !
+            if (frameCode.Length < 5) frameCode = frameCode.ToUpperInvariant(); // Only capitalize standard ID3v2 fields -- TODO : Use TagData.Origin property !
 
             // If frame is only supported through Comment field, it has to be added through COMM frame
             if (commentsFields.Contains(frameCode))
@@ -2178,7 +2178,7 @@ namespace ATL.AudioData.IO
             {
                 // Force JPEG if encoding restriction is enabled and mime-type is not among authorized types
                 // TODO : make target format customizable (JPEG or PNG)
-                if (tagHeader.HasPictureEncodingRestriction && (!(mimeType.ToLower().Equals("image/jpeg") || mimeType.ToLower().Equals("image/png"))))
+                if (tagHeader.HasPictureEncodingRestriction && (!(mimeType.ToLowerInvariant().Equals("image/jpeg") || mimeType.ToLowerInvariant().Equals("image/png"))))
                 {
                     LogDelegator.GetLogDelegate()(Log.LV_INFO, "Embedded picture format (" + mimeType + ") does not respect ID3v2 restrictions (jpeg or png required)");
                 }
