@@ -323,6 +323,10 @@ namespace ATL.test.IO
             testGenericAudio("WV/lossyv3.WV", CID_WAVPACK, AudioCodecs.WAVPack, 7646, 342, 4, 44100, false, CF_LOSSY, STEREO, "WAVPack", 44, 326945, testStream: false);
             testGenericAudio("WV/lossyv440.wv", CID_WAVPACK, AudioCodecs.WAVPack, 7646, 206, 16, 44100, false, CF_LOSSY, STEREO, "WAVPack", 132, 196658);
             testGenericAudio("WV/losslessv4.wv", CID_WAVPACK, AudioCodecs.WAVPack, 6082, 645, 16, 44100, false, CF_LOSSLESS, STEREO, "WAVPack", 154, 490420);
+            // Mono, 8 bits per sample
+            testGenericAudio("WV/mono_8bit.wv", CID_WAVPACK, AudioCodecs.WAVPack, 100, 121, 8, 48000, false, CF_LOSSLESS, MONO, "WAVPack", 32, 1516);
+            // Six channels in three blocks, sample rate stored in a sub-block
+            testGenericAudio("WV/5.1_37800hz.wv", CID_WAVPACK, AudioCodecs.WAVPack, 100, 322, 16, 37800, false, CF_LOSSLESS, ISO_3_2_1, "WAVPack", 32, 4026);
         }
 
         [TestMethod]

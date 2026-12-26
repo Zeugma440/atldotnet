@@ -55,8 +55,8 @@ namespace ATL.AudioData.IO
             public byte[] ckID = new byte[4];
             public uint ckSize;
             public ushort version;
-            public byte track_no;
-            public byte index_no;
+            public byte block_index_high;
+            public byte total_samples_high;
             public uint total_samples;
             public uint block_index;
             public uint block_samples;
@@ -68,8 +68,8 @@ namespace ATL.AudioData.IO
                 Array.Clear(ckID, 0, 4);
                 ckSize = 0;
                 version = 0;
-                track_no = 0;
-                index_no = 0;
+                block_index_high = 0;
+                total_samples_high = 0;
                 total_samples = 0;
                 block_index = 0;
                 block_samples = 0;
@@ -119,6 +119,21 @@ namespace ATL.AudioData.IO
                                                     //private const 	int 	NEW_DECORR_FLAG_v3	= 0x2000;	// new high-mode decorrelator
                                                     //private const 	int 	JOINT_STEREO_v3		= 0x4000;	// joint stereo (lossy and high lossless)
         private const int EXTREME_DECORR_v3 = 0x8000;   // extra decorrelation (+ enables other flags)
+
+        //version 4 flags
+        private const uint BYTES_STORED_v4 = 3;     // bytes per sample, minus 1
+        private const uint MONO_FLAG_v4 = 4;        // not stereo
+        private const uint HYBRID_FLAG_v4 = 8;      // hybrid mode
+        private const int SHIFT_LSB_v4 = 13;        // unused low bits of each sample (5 bits)
+        private const int SAMPLE_RATE_LSB_v4 = 23;  // index of the sample rate (4 bits)
+
+        //version 4 metadata sub-blocks
+        private const byte SUB_BLOCK_ID_MASK = 0x3F;
+        private const byte SUB_BLOCK_ODD_SIZE = 0x40;
+        private const byte SUB_BLOCK_LARGE = 0x80;
+        private const byte SUB_BLOCK_CHANNEL_INFO = 0x0D;
+        private const byte SUB_BLOCK_CONFIG = 0x25;
+        private const byte SUB_BLOCK_SAMPLE_RATE = 0x27;
 
         private static readonly int[] sample_rates = [  6000, 8000, 9600, 11025, 12000, 16000, 22050,
                                                      24000, 32000, 44100, 48000, 64000, 88200, 96000, 192000 ];
@@ -215,7 +230,6 @@ namespace ATL.AudioData.IO
         private bool _ReadV4(BufferedBinaryReader source)
         {
             WavPackHeader4 wvh4 = new WavPackHeader4();
-            byte[] EncBuf = new byte[4096];
             string encoder;
 
             bool result = false;
@@ -226,8 +240,8 @@ namespace ATL.AudioData.IO
             wvh4.ckID = source.ReadBytes(4);
             wvh4.ckSize = source.ReadUInt32();
             wvh4.version = source.ReadUInt16();
-            wvh4.track_no = source.ReadByte();
-            wvh4.index_no = source.ReadByte();
+            wvh4.block_index_high = source.ReadByte();
+            wvh4.total_samples_high = source.ReadByte();
             wvh4.total_samples = source.ReadUInt32();
             wvh4.block_index = source.ReadUInt32();
             wvh4.block_samples = source.ReadUInt32();
@@ -239,21 +253,14 @@ namespace ATL.AudioData.IO
             if (WAVPACK_HEADER.SequenceEqual(wvh4.ckID))  // wavpack header found  -- TODO handle exceptions better
             {
                 result = true;
-                ChannelsArrangement = GuessFromChannelNumber((int)(2 - (wvh4.flags & 4)));
+                int nbChannels = (wvh4.flags & MONO_FLAG_v4) > 0 ? 1 : 2;
 
-                uint samples = wvh4.total_samples;
-                SampleRate = (int)((wvh4.flags & (0x1F << 23)) >> 23);
-                BitDepth = (int)((wvh4.flags & 3) * 16);
-                if (SampleRate > 14 || SampleRate < 0)
-                {
-                    SampleRate = 44100;
-                }
-                else
-                {
-                    SampleRate = sample_rates[SampleRate];
-                }
+                BitDepth = (int)((wvh4.flags & BYTES_STORED_v4) + 1) * 8 - (int)(wvh4.flags >> SHIFT_LSB_v4 & 0x1F);
+                uint sampleRateIndex = wvh4.flags >> SAMPLE_RATE_LSB_v4 & 0xF;
+                // Other sample rates are stored in a sub-block
+                SampleRate = sampleRateIndex < sample_rates.Length ? sample_rates[sampleRateIndex] : 44100;
 
-                if (8 == (wvh4.flags & 8))  // hybrid flag
+                if ((wvh4.flags & HYBRID_FLAG_v4) > 0)
                 {
                     encoderBuilder.Append("hybrid lossy");
                     CodecFamily = AudioDataIOFactory.CF_LOSSY;
@@ -264,31 +271,57 @@ namespace ATL.AudioData.IO
                     CodecFamily = AudioDataIOFactory.CF_LOSSLESS;
                 }
 
-                Duration = wvh4.total_samples * 1000.0 / SampleRate;
-
-                long initPos = source.Position;
-                Array.Clear(EncBuf, 0, 4096);
-                EncBuf = source.ReadBytes(4096);
-
-                for (int i = 0; i < 4096; i++)
+                AudioDataOffset = source.Position;
+                long blockEnd = Math.Min(source.Length, 8 + (long)wvh4.ckSize);
+                while (source.Position + 4 <= blockEnd)
                 {
-                    if (0x65 == EncBuf[i] && 0x02 == EncBuf[i + 1])
+                    long subBlockOffset = source.Position;
+                    byte id = source.ReadByte();
+                    int size = source.ReadByte() * 2;
+                    if ((id & SUB_BLOCK_LARGE) > 0) size += source.ReadUInt16() * 512;
+                    long nextOffset = source.Position + size;
+                    if (nextOffset > blockEnd) break;
+                    if ((id & SUB_BLOCK_ODD_SIZE) > 0) size--;
+
+                    switch (id & SUB_BLOCK_ID_MASK)
                     {
-                        var encoderbyte = EncBuf[i + 2];
-                        switch (encoderbyte)
-                        {
-                            case 8: encoderBuilder.Append(" (high)"); break;
-                            case 0: encoderBuilder.Append(" (normal)"); break;
-                            case 2: encoderBuilder.Append(" (fast)"); break;
-                            case 6: encoderBuilder.Append(" (very fast)"); break;
-                        }
-                        AudioDataOffset = initPos + i;
-                        break;
+                        case SUB_BLOCK_CHANNEL_INFO when size > 0:
+                            // The first block only holds one or two channels of a multichannel file
+                            byte[] channelInfo = source.ReadBytes(size);
+                            nbChannels = channelInfo[0];
+                            if (size >= 6) nbChannels = (nbChannels | (channelInfo[2] & 0xF) << 8) + 1;
+                            break;
+                        case SUB_BLOCK_SAMPLE_RATE when size is 3 or 4:
+                            byte[] rate = source.ReadBytes(size);
+                            int customRate = rate[0] | rate[1] << 8 | rate[2] << 16;
+                            if (size > 3) customRate |= (rate[3] & 0x7F) << 24;
+                            if (customRate > 0) SampleRate = customRate;
+                            break;
+                        case SUB_BLOCK_CONFIG when size > 0:
+                            switch (source.ReadByte())
+                            {
+                                case 8: encoderBuilder.Append(" (high)"); break;
+                                case 0: encoderBuilder.Append(" (normal)"); break;
+                                case 2: encoderBuilder.Append(" (fast)"); break;
+                                case 6: encoderBuilder.Append(" (very fast)"); break;
+                            }
+                            AudioDataOffset = subBlockOffset;
+                            break;
                     }
+                    source.Seek(nextOffset, SeekOrigin.Begin);
+                }
+
+                ChannelsArrangement = GuessFromChannelNumber(nbChannels);
+
+                // All bits set = unknown number of samples
+                if (wvh4.total_samples != uint.MaxValue)
+                {
+                    long samples = wvh4.total_samples + ((long)wvh4.total_samples_high << 32) - wvh4.total_samples_high;
+                    Duration = samples * 1000.0 / SampleRate;
                 }
 
                 AudioDataSize = sizeInfo.FileSize - sizeInfo.APESize - sizeInfo.ID3v1Size - AudioDataOffset;
-                if (Duration > 0) BitRate = AudioDataSize * 8.0 / (samples * 1000.0 / SampleRate);
+                if (Duration > 0) BitRate = AudioDataSize * 8.0 / Duration;
             }
             encoder = encoderBuilder.ToString();
             return result;
