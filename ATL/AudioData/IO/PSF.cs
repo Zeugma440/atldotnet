@@ -411,7 +411,7 @@ namespace ATL.AudioData.IO
             w.Write(Utils.Latin1Encoding.GetBytes(TAG_HEADER));
 
             // Announce UTF-8 support
-            w.Write("utf8=1");
+            w.Write("utf8=1"u8);
             w.Write(LINE_FEED);
 
             IDictionary<Field, string> map = tag.ToStringMap();
