@@ -63,32 +63,38 @@ namespace ATL.AudioData.IO
         /// <summary>
         /// Container class describing tag reading parameters
         /// </summary>
-        public class ReadTagParams
+        /// <remarks>
+        /// Create a new ReadTagParams
+        /// </remarks>
+        /// <param name="parameters">Parameters governing read/write behaviour</param>
+        /// <param name="forceReadPictures">true if pictures have to be read</param>
+        /// <param name="forceReadAllMetaFrames">true if all meta frames have to be read regardless of the value of parameters.ReadAllMetaFrames</param>
+        public class ReadTagParams(ReadWriteOptions parameters, bool forceReadPictures = false, bool? forceReadAllMetaFrames = null)
         {
             /// <summary>
             /// Parameters that govern various behaviours of the library
             /// </summary>
-            public ReadWriteOptions Params { get; set; }
+            public ReadWriteOptions Params { get; set; } = parameters;
 
             /// <summary>
             /// True : read metadata; False : do not read metadata (only "physical" audio data)
             /// </summary>
-            public bool ReadTag { get; set; }
+            public bool ReadTag { get; set; } = true;
 
             /// <summary>
             /// True : read all metadata frames; False : only read metadata frames that match IMetaDataIO public properties (="supported" metadata)
             /// </summary>
-            public bool ReadAllMetaFrames { get; set; }
+            public bool ReadAllMetaFrames { get; set; } = forceReadAllMetaFrames ?? parameters.ReadAllMetaFrames;
 
             /// <summary>
             /// True : read embedded pictures; False : skip embedded pictures (faster, less memory taken)
             /// </summary>
-            public bool ReadPictures { get; set; }
+            public bool ReadPictures { get; set; } = forceReadPictures || !parameters.LoadPicturesOnDemand;
 
             /// <summary>
             /// True : read all data that will be useful for writing; False : only read metadata values
             /// </summary>
-            public bool PrepareForWriting { get; set; }
+            public bool PrepareForWriting { get; set; } = false;
 
             /// <summary>
             /// True : read all data that will be useful for removing metadata; False : only read metadata values
@@ -98,54 +104,31 @@ namespace ATL.AudioData.IO
             /// <summary>
             /// True : read extra padding bytes at the end of ID3v2 block
             /// </summary>
-            public bool ExtraID3v2PaddingDetection { get; set; }
+            public bool ExtraID3v2PaddingDetection { get; set; } = true;
 
             /// <summary>
             /// File offset to start reading metadata from (bytes)
             /// </summary>
-            public long Offset { get; set; }
-
-            /// <summary>
-            /// Create a new ReadTagParams
-            /// </summary>
-            /// <param name="parameters">Parameters governing read/write behaviour</param>
-            /// <param name="forceReadPictures">true if pictures have to be read</param>
-            /// <param name="forceReadAllMetaFrames">true if all meta frames have to be read regardless of the value of parameters.ReadAllMetaFrames</param>
-            public ReadTagParams(ReadWriteOptions parameters, bool forceReadPictures = false, bool? forceReadAllMetaFrames = null)
-            {
-                Params = parameters;
-                ReadAllMetaFrames = forceReadAllMetaFrames ?? parameters.ReadAllMetaFrames;
-                ReadPictures = forceReadPictures || !parameters.LoadPicturesOnDemand;
-                ReadTag = true;
-                PrepareForWriting = false;
-                ExtraID3v2PaddingDetection = true;
-                Offset = 0;
-            }
+            public long Offset { get; set; } = 0;
         }
 
         /// <summary>
         /// Container class describing tag writing parameters
         /// </summary>
-        public class WriteTagParams
+        /// <remarks>
+        /// Create a new ReadTagParams
+        /// </remarks>
+        public class WriteTagParams(ReadWriteOptions parameters)
         {
             /// <summary>
             /// Parameters that govern various behaviours of the library
             /// </summary>
-            public ReadWriteOptions Params { get; set; }
+            public ReadWriteOptions Params { get; set; } = parameters;
 
             /// <summary>
             /// True : read extra padding bytes at the end of ID3v2 block
             /// </summary>
-            public bool ExtraID3v2PaddingDetection { get; set; }
-
-            /// <summary>
-            /// Create a new ReadTagParams
-            /// </summary>
-            public WriteTagParams(ReadWriteOptions parameters)
-            {
-                Params = parameters;
-                ExtraID3v2PaddingDetection = true;
-            }
+            public bool ExtraID3v2PaddingDetection { get; set; } = true;
         }
 
 
@@ -160,7 +143,7 @@ namespace ATL.AudioData.IO
         /// </summary>
         protected IMetaDataEmbedder m_embedder;
 
-        private IList<KeyValuePair<string, int>> picturePositions;
+        private List<KeyValuePair<string, int>> picturePositions;
 
         internal FileStructureHelper structureHelper;
 
@@ -358,7 +341,7 @@ namespace ATL.AudioData.IO
             IsEmbedded = false;
 
             tagData.Clear();
-            if (null == picturePositions) picturePositions = new List<KeyValuePair<string, int>>(); else picturePositions.Clear();
+            if (null == picturePositions) picturePositions = []; else picturePositions.Clear();
             if (null == structureHelper) structureHelper = new FileStructureHelper(isLittleEndian); else structureHelper.Clear();
         }
 
@@ -396,10 +379,7 @@ namespace ATL.AudioData.IO
             else if (readAllMetaFrames && ID.Length > 0) // ...else store it in the additional fields Dictionary
             {
                 MetaFieldInfo fieldInfo = new MetaFieldInfo(getImplementedTagType(), ID, data, streamNumber, language, mimeType, fileName, zone: zone);
-                if (tagData.AdditionalFields.Contains(fieldInfo)) // Prevent duplicates
-                {
-                    tagData.AdditionalFields.Remove(fieldInfo);
-                }
+                tagData.AdditionalFields.Remove(fieldInfo);
                 tagData.AdditionalFields.Add(fieldInfo);
             }
         }
@@ -606,7 +586,7 @@ namespace ATL.AudioData.IO
             // Constraint check on non-supported values
             if (FieldCodeFixedLength > 0)
             {
-                ISet<MetaFieldInfo> infoToRemove = new HashSet<MetaFieldInfo>();
+                HashSet<MetaFieldInfo> infoToRemove = [];
                 foreach (MetaFieldInfo fieldInfo in tag.AdditionalFields)
                 {
                     if (fieldInfo.TagType.Equals(getImplementedTagType()) || MetaDataIOFactory.TagType.ANY == fieldInfo.TagType)
@@ -623,7 +603,7 @@ namespace ATL.AudioData.IO
             }
 
             // Read all the fields in the existing tag (including unsupported fields)
-            ReadTagParams readParams = new ReadTagParams(args.Params, true, true)
+            ReadTagParams readParams = new(args.Params, true, true)
             {
                 PrepareForWriting = true,
                 ExtraID3v2PaddingDetection = args.ExtraID3v2PaddingDetection

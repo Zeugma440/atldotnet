@@ -2,7 +2,6 @@
 using ATL.Logging;
 using System;
 using System.Buffers.Binary;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 
@@ -87,12 +86,12 @@ namespace Commons
     internal static class ImageUtils
     {
         // JPEG Start of Frame (SOF) signatures
-        private static readonly IList<byte[]> jpegSofSignatures = new List<byte[]>  {
-            new byte[] { 0xFF, 0xC0 }, new byte[] { 0xFF, 0xC1 }, new byte[] { 0xFF, 0xC2 }, new byte[] { 0xFF, 0xC3 },
-            new byte[] { 0xFF, 0xC5 }, new byte[] { 0xFF, 0xC6 }, new byte[] { 0xFF, 0xC7 }, new byte[] { 0xFF, 0xC9 },
-            new byte[] { 0xFF, 0xCA }, new byte[] { 0xFF, 0xCB }, new byte[] { 0xFF, 0xCD }, new byte[] { 0xFF, 0xCE },
-            new byte[] { 0xFF, 0xCF }
-        };
+        private static readonly List<byte[]> jpegSofSignatures = [
+            [0xFF, 0xC0], [0xFF, 0xC1], [0xFF, 0xC2], [0xFF, 0xC3],
+            [0xFF, 0xC5], [0xFF, 0xC6], [0xFF, 0xC7], [0xFF, 0xC9],
+            [0xFF, 0xCA], [0xFF, 0xCB], [0xFF, 0xCD], [0xFF, 0xCE],
+            [0xFF, 0xCF]
+        ];
 
         /// <summary>
         /// Return the mime-type of the given .NET image format
@@ -209,7 +208,7 @@ namespace Commons
         /// <returns>Properties of the given image</returns>
         public static ImageProperties GetImageProperties(byte[] imageData, ImageFormat format = ImageFormat.Undefined)
         {
-            ImageProperties props = new ImageProperties();
+            ImageProperties props = new();
 
             if (ImageFormat.Undefined.Equals(format) && imageData.Length > 11) format = GetImageFormatFromPictureHeader(imageData);
 
@@ -218,8 +217,8 @@ namespace Commons
             props.NumColorsInPalette = 0;
             props.Format = format;
 
-            using (MemoryStream s = new MemoryStream(imageData))
-            using (BinaryReader r = new BinaryReader(s))
+            using (MemoryStream s = new(imageData))
+            using (BinaryReader r = new(s))
             {
                 long limit = (long)Math.Round(s.Length * 0.25); // TODO - test and adjust limit
 
@@ -294,7 +293,7 @@ namespace Commons
 
                         break;
                     case ImageFormat.Gif:
-                        byte[] GraphicControlExtensionBlockSignature = { 0x21, 0xf9 };
+                        byte[] GraphicControlExtensionBlockSignature = [0x21, 0xf9];
 
                         props.ColorDepth = 24; // 1 byte for each component
 
@@ -329,7 +328,7 @@ namespace Commons
                                 LogDelegator.GetLogDelegate()(Log.LV_WARNING, "Invalid v89a GIF file; no graphic control extension block found");
                                 // GIF is malformed; trying to find the image block directly
                                 s.Seek(initialPos, SeekOrigin.Begin);
-                                if (StreamUtils.FindSequence(s, new byte[] { 0x2c }))
+                                if (StreamUtils.FindSequence(s, [0x2c]))
                                 {
                                     s.Seek(-1, SeekOrigin.Current);
                                 }
@@ -503,7 +502,7 @@ namespace Commons
             return props;
         }
 
-        private static uint findPngChunk(Stream s, byte[] chunkID, long limit)
+        private static uint findPngChunk(MemoryStream s, byte[] chunkID, long limit)
         {
             Span<byte> intData = stackalloc byte[4];
 

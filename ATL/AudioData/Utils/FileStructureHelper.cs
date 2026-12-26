@@ -54,7 +54,10 @@ namespace ATL.AudioData
         /// <summary>
         /// Container class describing a frame header
         /// </summary>
-        public class FrameHeader
+        /// <remarks>
+        /// Constructs a new frame header using the given field values
+        /// </remarks>
+        public class FrameHeader(FrameHeader.TYPE type, long position, object value, bool isLittleEndian = true, string parentZone = "", string valueZone = "", long relativityOffset = 0)
         {
             /// <summary>
             /// Header types
@@ -82,105 +85,85 @@ namespace ATL.AudioData
             /// <summary>
             /// Header type (allowed values are TYPE_XXX within FrameHeader class)
             /// </summary>
-            public readonly TYPE Type;
+            public readonly TYPE Type = type;
             /// <summary>
             /// Position of the header
             /// </summary>
-            public readonly long Position;
+            public readonly long Position = position;
             /// <summary>
             /// Offset to apply to relative position (e.g. "relative to the offset of the container where the header is located")
             /// If set to 0, use the header's own offset
             /// </summary>
-            public readonly long RelativityOffset;
+            public readonly long RelativityOffset = relativityOffset;
             /// <summary>
             /// True if header value is stored using little-endian convention; false if big-endian
             /// </summary>
-            public readonly bool IsLittleEndian;
+            public readonly bool IsLittleEndian = isLittleEndian;
             /// <summary>
             /// Zone where the header is located physically
             /// </summary>
-            public readonly string ParentZone;
+            public readonly string ParentZone = parentZone;
             /// <summary>
             /// Zone to which the header value is pointing to (index-type header only; for post-processing only)
             /// </summary>
-            public readonly string ValueZone;
+            public readonly string ValueZone = valueZone;
             /// <summary>
             /// Current value of the header (counter : number of frames / size : frame size / index : frame index (absolute) / rindex : frame index (relative to header position))
             /// </summary>
-            public object Value { get; set; }
-
-            /// <summary>
-            /// Constructs a new frame header using the given field values
-            /// </summary>
-            public FrameHeader(TYPE type, long position, object value, bool isLittleEndian = true, string parentZone = "", string valueZone = "", long relativityOffset = 0)
-            {
-                Type = type; Position = position; Value = value; IsLittleEndian = isLittleEndian;
-                ParentZone = parentZone; ValueZone = valueZone;
-                RelativityOffset = relativityOffset;
-            }
+            public object Value { get; set; } = value;
         }
 
         /// <summary>
         /// Container class describing a chunk/frame within a structured file 
         /// </summary>
-        public class Zone
+        /// <remarks>
+        /// Construct a new Zone using the given field values
+        /// </remarks>
+        public class Zone(string name, long offset, int offsetPosition, long size, byte[] coreSignature, bool isDeletable = true, byte flag = 0, bool resizable = true)
         {
             /// <summary>
             /// Zone name (any unique value will do; used as internal reference only)
             /// </summary>
-            public string Name { get; set; }
-            /// <summary>
-            /// Offset in bytes
-            /// </summary>
-            public long Offset { get; set; }
+            public string Name { get; set; } = name;             /// <summary>
+                                                                 /// Offset in bytes
+                                                                 /// </summary>
+            public long Offset { get; set; } = offset;
             /// <summary>
             /// Position among zones starting at the same Offset
             /// </summary>
-            public long OffsetPosition { get; set; }
+            public long OffsetPosition { get; set; } = offsetPosition;
             /// <summary>
             /// Size in bytes
             /// </summary>
-            public long Size { get; set; }
+            public long Size { get; set; } = size;
             /// <summary>
             /// Data sequence that has to be written in the zone when the zone does not contain any other data
             /// </summary>
-            public byte[] CoreSignature { get; set; }
+            public byte[] CoreSignature { get; set; } = coreSignature;
             /// <summary>
             /// Indicates whether the zone contents are deletable by ATL (e.g. non-metadata zone is not deletable)
             /// </summary>
-            public bool IsDeletable { get; set; }
+            public bool IsDeletable { get; set; } = isDeletable;
             /// <summary>
             /// Generic usage flag for storing information
             /// </summary>
-            public byte Flag { get; set; }
+            public byte Flag { get; set; } = flag;
             /// <summary>
             /// Size descriptors and item counters referencing the zone elsehwere on the file
             /// </summary>
-            public IList<FrameHeader> Headers { get; set; }
+            public IList<FrameHeader> Headers { get; set; } = new List<FrameHeader>();
             /// <summary>
             /// True if the zone might shrink or enlarge, false if it must keep its original size
             /// </summary>
-            public bool IsResizable { get; set; }
+            public bool IsResizable { get; set; } = resizable;
             /// <summary>
             /// True if the zone has been deleted
             /// </summary>
-            public bool IsDeleted { get; set; }
+            public bool IsDeleted { get; set; } = false;
             /// <summary>
             /// True if the zone can't be edited in any way
             /// </summary>
             public bool IsReadonly => 0 == Size && !IsResizable && !IsDeletable;
-
-            /// <summary>
-            /// Construct a new Zone using the given field values
-            /// </summary>
-            public Zone(string name, long offset, int offsetPosition, long size, byte[] coreSignature, bool isDeletable = true, byte flag = 0, bool resizable = true)
-            {
-                Name = name; Offset = offset;
-                OffsetPosition = offsetPosition;
-                Size = size; CoreSignature = coreSignature; IsDeletable = isDeletable; Flag = flag; IsResizable = resizable;
-                IsDeleted = false;
-                Headers = new List<FrameHeader>();
-            }
 
             /// <summary>
             /// Remove all headers
@@ -191,16 +174,10 @@ namespace ATL.AudioData
             }
         }
 
-        private sealed class ZoneInfo
+        private sealed class ZoneInfo(string name, int regionId)
         {
-            public string Name { get; }
-            public int RegionId { get; }
-
-            public ZoneInfo(string name, int regionId)
-            {
-                Name = name;
-                RegionId = regionId;
-            }
+            public string Name { get; } = name;
+            public int RegionId { get; } = regionId;
 
             public override string ToString()
             {
@@ -209,7 +186,7 @@ namespace ATL.AudioData
 
             public override bool Equals(object obj)
             {
-                if (ReferenceEquals(null, obj)) return false;
+                if (obj is null) return false;
                 if (ReferenceEquals(this, obj)) return true;
 
                 // Actually check the type, should not throw exception from Equals override
@@ -226,16 +203,16 @@ namespace ATL.AudioData
         }
 
         // Recorded zones
-        private readonly IDictionary<string, Zone> zones;
+        private readonly Dictionary<string, Zone> zones;
 
-        private readonly IDictionary<long, int> offsetCounter = new Dictionary<long, int>();
+        private readonly Dictionary<long, int> offsetCounter = [];
 
         // Stores offset variations caused by zone editing (add/remove/shrink/expand) within current file
         //      1st dictionary key  : region id (-1 = file-wide offset correction that records cumulative changes across all regions)
         //      2nd dictionary key  : zone information
         //      KVP Key         : initial end offset of given zone (i.e. position of last byte within zone)
         //      KVP Value       : variation applied to given zone (can be positive or negative)
-        private readonly IDictionary<int, IDictionary<ZoneInfo, KeyValuePair<long, long>>> dynamicOffsetCorrection = new Dictionary<int, IDictionary<ZoneInfo, KeyValuePair<long, long>>>();
+        private readonly Dictionary<int, Dictionary<ZoneInfo, KeyValuePair<long, long>>> dynamicOffsetCorrection = [];
 
         // True if attached file uses little-endian convention for number representation; false if big-endian
         private readonly bool isLittleEndian;
@@ -252,20 +229,14 @@ namespace ATL.AudioData
         /// <summary>
         /// Recorded zones, sorted by offset
         /// </summary>
-        public ICollection<Zone> Zones
-        {
-            get
-            {
-                // 1. Ignore zones declared but not added
-                // 2. Ignore deleted zones
-                // 3. Sort by offset and offset position
-                return zones.Values.Where(zone => zone.Offset > -1 && !zone.IsDeleted)
+        public ICollection<Zone> Zones =>
+            // 1. Ignore zones declared but not added
+            // 2. Ignore deleted zones
+            // 3. Sort by offset and offset position
+            [.. zones.Values.Where(static zone => zone.Offset > -1 && !zone.IsDeleted)
                     .OrderBy(zone => zone.Offset)
                     .ThenBy(zone => zone.OffsetPosition)
-                    .ThenBy(zone => zone.Name)
-                    .ToList();
-            }
-        }
+                    .ThenBy(zone => zone.Name)];
 
 
         /// <summary>
@@ -275,10 +246,10 @@ namespace ATL.AudioData
         public FileStructureHelper(bool isLittleEndian = true)
         {
             this.isLittleEndian = isLittleEndian;
-            zones = new Dictionary<string, Zone>();
+            zones = [];
 
             // Init global region
-            dynamicOffsetCorrection.Add(-1, new Dictionary<ZoneInfo, KeyValuePair<long, long>>());
+            dynamicOffsetCorrection.Add(-1, []);
         }
 
         /// <summary>
@@ -295,7 +266,7 @@ namespace ATL.AudioData
                 zones.Clear();
             }
             dynamicOffsetCorrection.Clear();
-            dynamicOffsetCorrection.Add(-1, new Dictionary<ZoneInfo, KeyValuePair<long, long>>());
+            dynamicOffsetCorrection.Add(-1, []);
         }
 
         /// <summary>
@@ -327,7 +298,7 @@ namespace ATL.AudioData
         /// </summary>
         public void AddZone(long offset, long size, string name = DEFAULT_ZONE_NAME, bool isDeletable = true, bool resizable = true)
         {
-            AddZone(offset, size, Array.Empty<byte>(), name, isDeletable, resizable);
+            AddZone(offset, size, [], name, isDeletable, resizable);
         }
 
         /// <summary>
@@ -341,24 +312,25 @@ namespace ATL.AudioData
                 offsetPosition = value;
             }
 
-            if (!zones.ContainsKey(name))
+            if (!zones.TryGetValue(name, out Zone value2))
             {
                 if (offset > -1) offsetCounter[offset] = offsetPosition + 1;
                 zones.Add(name, new Zone(name, offset, offsetPosition, size, coreSignature, isDeletable, 0, resizable));
             }
             else // Existing zone might already contain headers
             {
-                zones[name].Name = name;
-                zones[name].Offset = offset;
+                value2.Name = name;
+                value2.Offset = offset;
                 if (0 == zones[name].OffsetPosition && offset > -1)
                 {
                     zones[name].OffsetPosition = offsetPosition;
                     offsetCounter[offset] = offsetPosition + 1;
                 }
-                zones[name].Size = size;
-                zones[name].CoreSignature = coreSignature;
-                zones[name].IsDeletable = isDeletable;
-                zones[name].IsResizable = resizable;
+
+                value2.Size = size;
+                value2.CoreSignature = coreSignature;
+                value2.IsDeletable = isDeletable;
+                value2.IsResizable = resizable;
             }
         }
 
@@ -471,7 +443,7 @@ namespace ATL.AudioData
             {
                 case byte b:
                     updatedValue = (byte)(b + delta);
-                    return new[] { (byte)updatedValue };
+                    return [(byte)updatedValue];
                 case short s:
                     updatedValue = (short)(s + delta);
                     return BitConverter.GetBytes((short)updatedValue);
@@ -502,7 +474,7 @@ namespace ATL.AudioData
                     }
                 default:
                     updatedValue = value;
-                    return Array.Empty<byte>();
+                    return [];
             }
         }
 
@@ -710,7 +682,7 @@ namespace ATL.AudioData
                                     int => BitConverter.GetBytes(0),
                                     uint => BitConverter.GetBytes((uint)0),
                                     ushort => BitConverter.GetBytes((ushort)0),
-                                    byte => new byte[] { 0 },
+                                    byte => [0],
                                     _ => value
                                 };
                             }
@@ -727,7 +699,7 @@ namespace ATL.AudioData
             // Record size variations into dynamic offset corrections
             if (deltaSize == 0) return true;
 
-            ZoneInfo zoneInfo = new ZoneInfo(zoneName, regionId);
+            ZoneInfo zoneInfo = new(zoneName, regionId);
             // Update local dynamic offset correction if non-null
             if (!localDynamicOffsetCorrection.ContainsKey(zoneInfo))
                 localDynamicOffsetCorrection.Add(zoneInfo, new KeyValuePair<long, long>(currentZone.Offset + currentZone.Size, deltaSize));
@@ -735,10 +707,12 @@ namespace ATL.AudioData
             // If working with local dynamic offset correction, update global dynamic offset correction
             if (regionId <= -1) return true;
 
-            IDictionary<ZoneInfo, KeyValuePair<long, long>> globalRegion = dynamicOffsetCorrection[-1];
+            Dictionary<ZoneInfo, KeyValuePair<long, long>> globalRegion = dynamicOffsetCorrection[-1];
             // Add new region
             if (!globalRegion.ContainsKey(zoneInfo))
+            {
                 globalRegion.Add(zoneInfo, new KeyValuePair<long, long>(currentZone.Offset + currentZone.Size, deltaSize));
+            }
             else // Increment current delta to existing region
             {
                 KeyValuePair<long, long> currentValues = globalRegion[zoneInfo];
@@ -747,6 +721,5 @@ namespace ATL.AudioData
 
             return true;
         }
-
     }
 }

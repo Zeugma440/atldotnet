@@ -17,26 +17,20 @@ namespace ATL.AudioData
         private readonly Func<string, bool> isCollection;
         private readonly Func<string, bool> isIndex;
 
-        private readonly ISet<string> structuralAttributes = new HashSet<string>();
-        private readonly IDictionary<string, string> defaultNamespaces = new Dictionary<string, string>();
+        private readonly HashSet<string> structuralAttributes = [];
+        private readonly Dictionary<string, string> defaultNamespaces = [];
         // Specific anchors for namespaces
         //   Key = Anchor node name
         //   Value = Namespace name
         // NB1 : If no anchor is defined for a given namespace, it will be written on the root element
         // NB2 : If no namespace is defined for a given node name, all namespaces without an explicit anchor will be written on that node
-        private readonly IDictionary<string, ISet<string>> namespaceAnchors = new Dictionary<string, ISet<string>>();
+        private readonly Dictionary<string, ISet<string>> namespaceAnchors = [];
 
-        private sealed class Node
+        private sealed class Node(string prefix, string name)
         {
-            public string Prefix { get; }
-            public string Name { get; }
+            public string Prefix { get; } = prefix;
+            public string Name { get; } = name;
             public string FullName => Prefix?.Length > 0 ? Prefix + ":" + Name : Name;
-
-            public Node(string prefix, string name)
-            {
-                Prefix = prefix;
-                Name = name;
-            }
         }
 
 
@@ -78,17 +72,17 @@ namespace ATL.AudioData
             IDictionary<string, string> customNamespaces,
             long chunkSize)
         {
-            Stack<string> position = new Stack<string>();
+            Stack<string> position = new();
             position.Push(displayPrefix);
 
             long initialOffset = source.Position;
-            int nbSkipBegin = StreamUtils.SkipValues(source, new[] { 10, 13, 32, 0 }); // Ignore leading CR, LF, whitespace, null
+            int nbSkipBegin = StreamUtils.SkipValues(source, [10, 13, 32, 0]); // Ignore leading CR, LF, whitespace, null
             source.Seek(initialOffset + chunkSize, SeekOrigin.Begin);
-            int nbSkipEnd = StreamUtils.SkipValuesEnd(source, new[] { 10, 13, 32, 0, 0xFF }); // Ignore ending CR, LF, whitespace, null, 0xFF
+            int nbSkipEnd = StreamUtils.SkipValuesEnd(source, [10, 13, 32, 0, 0xFF]); // Ignore ending CR, LF, whitespace, null, 0xFF
             source.Seek(initialOffset + nbSkipBegin, SeekOrigin.Begin);
 
             int memStreamSize = (int)chunkSize - nbSkipBegin - nbSkipEnd;
-            using MemoryStream mem = new MemoryStream(memStreamSize);
+            using MemoryStream mem = new(memStreamSize);
             StreamUtils.CopyStream(source, mem, memStreamSize); // Isolate XML structure in a clean memory chunk
             mem.Seek(0, SeekOrigin.Begin);
 
@@ -115,8 +109,8 @@ namespace ATL.AudioData
             MetaDataIO.ReadTagParams readParams,
             IDictionary<string, string> customNamespaces)
         {
-            Stack<int> listDepth = new Stack<int>();
-            IDictionary<int, int> listCounter = new Dictionary<int, int>();
+            Stack<int> listDepth = new();
+            Dictionary<int, int> listCounter = [];
 
             using XmlReader reader = null == encoding ? XmlReader.Create(mem) : XmlReader.Create(new StreamReader(mem, encoding));
             while (reader.Read())
@@ -187,7 +181,7 @@ namespace ATL.AudioData
             IDictionary<string, string> customNamespaces = null)
         {
             // Filter eligible additionalData
-            IDictionary<string, string> additionalFields = meta.AdditionalFields
+            Dictionary<string, string> additionalFields = meta.AdditionalFields
                 .Where(f => f.Key.StartsWith(displayPrefix + ".", StringComparison.OrdinalIgnoreCase))
                 .ToDictionary(x => x.Key, x => x.Value);
 
@@ -211,7 +205,7 @@ namespace ATL.AudioData
             }
 
             // Detect all used namespaces
-            ISet<string> usedNamespaces = new HashSet<string>();
+            HashSet<string> usedNamespaces = [];
             var nonNsKeys = meta.AdditionalFields.Keys.Where(k => !k.Contains("xmlns:")).ToHashSet();
             foreach (var nsKey in nonNsKeys)
             {
@@ -220,7 +214,7 @@ namespace ATL.AudioData
             }
 
             // Start writing
-            XmlWriterSettings settings = new XmlWriterSettings
+            XmlWriterSettings settings = new()
             {
                 CloseOutput = false,
                 Encoding = Encoding.UTF8
@@ -259,9 +253,9 @@ namespace ATL.AudioData
             }
 
             // Path notes : key = node path; value = node name
-            Dictionary<string, string> pathNodes = new Dictionary<string, string>();
-            List<string> previousPathNodes = new List<string>();
-            Stack<string> openedNodes = new Stack<string>();
+            Dictionary<string, string> pathNodes = [];
+            List<string> previousPathNodes = [];
+            Stack<string> openedNodes = new();
             var valuesWritten = 0;
             foreach (var key in additionalFields.Keys
                          .Where(key => key.StartsWith(displayPrefix + "."))
@@ -269,9 +263,9 @@ namespace ATL.AudioData
                     )
             {
                 // Create the list of path nodes for the current element
-                List<string> singleNodes = new List<string>(key.Split('.'));
+                List<string> singleNodes = [.. key.Split('.')];
                 singleNodes.RemoveAt(0);// Remove the root node
-                StringBuilder nodePrefix = new StringBuilder();
+                StringBuilder nodePrefix = new();
                 pathNodes.Clear();
                 foreach (string nodeName in singleNodes)
                 {
@@ -341,7 +335,7 @@ namespace ATL.AudioData
                 }
                 valuesWritten++;
 
-                previousPathNodes = pathNodes.Keys.ToList();
+                previousPathNodes = [.. pathNodes.Keys];
             }
 
             // Close all terminated paths

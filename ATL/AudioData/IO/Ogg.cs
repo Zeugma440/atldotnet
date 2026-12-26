@@ -787,7 +787,7 @@ namespace ATL.AudioData.IO
             return isSupportedHeader;
         }
 
-        private static void readCommentPacket(Stream source, Contents contentType, VorbisTag tag, ReadTagParams readParams)
+        private static void readCommentPacket(MemoryStream source, Contents contentType, VorbisTag tag, ReadTagParams readParams)
         {
             Span<byte> buffer = stackalloc byte[8];
             bool isValidTagHeader = false;

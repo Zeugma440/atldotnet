@@ -787,5 +787,19 @@ namespace Commons
         {
             return size > 0 && size <= (s.Length - s.Position);
         }
+
+        /// <summary>
+        /// Replaces the first instance of the given search string by the given replacement string
+        /// </summary>
+        /// <returns>Modified search string</returns>
+        internal static string ReplaceFirst(this string text, string search, string replace)
+        {
+            int pos = text.IndexOf(search);
+            if (pos < 0)
+            {
+                return text;
+            }
+            return string.Concat(text.AsSpan(0, pos), replace, text.AsSpan(pos + search.Length));
+        }
     }
 }

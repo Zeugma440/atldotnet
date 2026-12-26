@@ -20,7 +20,6 @@ namespace ATL.AudioData.IO
         private static readonly byte[] XM_SIGNATURE = Utils.Latin1Encoding.GetBytes("Extended Module: ");
 
 #pragma warning disable S1144 // Unused private types or members should be removed
-#pragma warning disable IDE0051 // Remove unused private members
         // Effects (NB : very close to the MOD effect codes)
         private const byte EFFECT_POSITION_JUMP = 0xB;
         private const byte EFFECT_PATTERN_BREAK = 0xD;
@@ -31,15 +30,14 @@ namespace ATL.AudioData.IO
         private const byte EFFECT_NOTE_CUT = 0xC;
         private const byte EFFECT_NOTE_DELAY = 0xD;
         private const byte EFFECT_PATTERN_DELAY = 0xE;
-#pragma warning restore IDE0051 // Remove unused private members
 #pragma warning restore S1144 // Unused private types or members should be removed
 
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE];
 
         // Standard fields
-        private IList<byte> FPatternTable;
-        private IList<IList<IList<Event>>> FPatterns;
-        private IList<Instrument> FInstruments;
+        private List<byte> FPatternTable;
+        private List<List<List<Event>>> FPatterns;
+        private List<Instrument> FInstruments;
 
         private ushort initialSpeed; // Ticks per line
         private ushort initialTempo; // BPM
@@ -59,7 +57,7 @@ namespace ATL.AudioData.IO
         {
             get
             {
-                AudioFormat f = new AudioFormat(baseAudioFormat);
+                AudioFormat f = new(baseAudioFormat);
                 // Specific behaviour : one can't predict the tracker name
                 f.SpecifyCodec(new Format(baseAudioFormat.ContainerId, trackerName));
                 return f;
@@ -114,10 +112,10 @@ namespace ATL.AudioData.IO
             Duration = 0;
             BitRate = 0;
 
-            FPatternTable = new List<byte>();
+            FPatternTable = [];
 
-            FPatterns = new List<IList<IList<Event>>>();
-            FInstruments = new List<Instrument>();
+            FPatterns = [];
+            FInstruments = [];
 
             trackerName = "";
             nbChannels = 0;
@@ -144,7 +142,7 @@ namespace ATL.AudioData.IO
 
             // Jump and break control variables
             int currentPatternIndex = 0;    // Index in the pattern table
-            int currentPattern = 0;         // Pattern number per se
+            int currentPattern;         // Pattern number per se
             int currentRow = 0;
             bool positionJump = false;
             bool patternBreak = false;
@@ -257,7 +255,7 @@ namespace ATL.AudioData.IO
 
         private void readInstruments(BufferedBinaryReader source, int nbInstruments)
         {
-            IList<UInt32> sampleSizes = new List<uint>();
+            List<uint> sampleSizes = [];
 
             for (int i = 0; i < nbInstruments; i++)
             {
@@ -290,15 +288,15 @@ namespace ATL.AudioData.IO
         private void readPatterns(BufferedBinaryReader source, int nbPatterns)
         {
             byte firstByte;
-            IList<Event> aRow;
-            IList<IList<Event>> aPattern;
+            List<Event> aRow;
+            List<List<Event>> aPattern;
 
             ushort nbRows;
             uint packedDataSize;
 
             for (int i = 0; i < nbPatterns; i++)
             {
-                aPattern = new List<IList<Event>>();
+                aPattern = [];
 
                 source.Seek(4, SeekOrigin.Current); // Header length
                 source.Seek(1, SeekOrigin.Current); // Packing type
@@ -310,11 +308,11 @@ namespace ATL.AudioData.IO
                 {
                     for (int j = 0; j < nbRows; j++)
                     {
-                        aRow = new List<Event>();
+                        aRow = [];
 
                         for (int k = 0; k < nbChannels; k++)
                         {
-                            Event e = new Event();
+                            Event e = new();
                             firstByte = source.ReadByte();
                             if ((firstByte & 0x80) > 0) // Most Significant Byte (MSB) is set => packed data layout
                             {
@@ -363,10 +361,10 @@ namespace ATL.AudioData.IO
         protected override IMetaDataIO.ReadStatus read(Stream source, ReadTagParams readParams)
         {
             var result = IMetaDataIO.ReadStatus.OK;
-            StringBuilder comment = new StringBuilder("");
+            StringBuilder comment = new("");
 
             resetData();
-            BufferedBinaryReader bSource = new BufferedBinaryReader(source);
+            BufferedBinaryReader bSource = new(source);
 
             // File format signature
             if (!IsValidHeader(bSource.ReadBytes(17)))
@@ -378,7 +376,7 @@ namespace ATL.AudioData.IO
             string title = StreamUtils.ReadNullTerminatedStringFixed(bSource, System.Text.Encoding.ASCII, 20);
             if (readParams.PrepareForWriting)
             {
-                structureHelper.AddZone(17, 20, new byte[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, ZONE_TITLE);
+                structureHelper.AddZone(17, 20, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ZONE_TITLE);
             }
             tagData.IntegrateValue(Field.TITLE, title.Trim());
 
@@ -440,7 +438,7 @@ namespace ATL.AudioData.IO
             if (ZONE_TITLE.Equals(zone))
             {
                 string title = tag[Field.TITLE];
-                if (title.Length > 20) title = title.Substring(0, 20);
+                if (title.Length > 20) title = title[..20];
                 else if (title.Length < 20) title = Utils.BuildStrictLengthString(title, 20, '\0');
                 StreamUtils.WriteBytes(s, Utils.Latin1Encoding.GetBytes(title));
                 result = 1;

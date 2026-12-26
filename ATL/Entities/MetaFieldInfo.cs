@@ -10,7 +10,7 @@ namespace ATL
     /// <summary>
     /// Information describing a metadata field
     /// </summary>
-    public class MetaFieldInfo : IEquatable<MetaFieldInfo>
+    public sealed class MetaFieldInfo : IEquatable<MetaFieldInfo>
     {
         /// <summary>
         /// Origin of the field
@@ -47,9 +47,9 @@ namespace ATL
         /// <summary>
         /// AdditionalData key prefixes that map to native tagging systems (ATL convention; may not be equal to standard IDs)
         /// </summary>
-        private static readonly string[] reservedNativePrefixes = {
+        private static readonly string[] reservedNativePrefixes = [
             "info", "adtl", "ixml", "disp", "cue", "bext", "sample", "xmp", "cart"
-        };
+        ];
 
         /// <summary>
         /// Tag type where the picture originates from (see <see cref="ATL.AudioData.MetaDataIOFactory"/> static fields)
@@ -185,7 +185,7 @@ namespace ATL
         /// <returns>Result of the comparison as per Equals convention</returns>
         public bool EqualsApproximate(MetaFieldInfo obj)
         {
-            if (ReferenceEquals(null, obj)) return false;
+            if (obj is null) return false;
             if (ReferenceEquals(this, obj)) return true;
 
             bool result = MetaDataIOFactory.TagType.ANY == obj.TagType
@@ -205,7 +205,7 @@ namespace ATL
         /// <returns>Result of the comparison as per Equals convention, without taking zones into account</returns>
         public bool EqualsWithoutZone(object obj)
         {
-            if (ReferenceEquals(null, obj)) return false;
+            if (obj is null) return false;
             if (ReferenceEquals(this, obj)) return true;
 
             // Actually check the type, should not throw exception from Equals override
@@ -222,7 +222,7 @@ namespace ATL
         /// <returns>Result of the comparison as per Equals convention, without taking zones into account</returns>
         public bool EqualsWithoutZone(MetaFieldInfo obj)
         {
-            if (ReferenceEquals(null, obj)) return false;
+            if (obj is null) return false;
             if (ReferenceEquals(this, obj)) return true;
 
             return (this.TagType == obj.TagType) 

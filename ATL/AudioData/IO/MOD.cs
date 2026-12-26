@@ -424,9 +424,9 @@ namespace ATL.AudioData.IO
 
             // File format tag
             formatTag = Utils.Latin1Encoding.GetString(reader.ReadBytes(4)).Trim();
-            if (modFormats.ContainsKey(formatTag))
+            if (modFormats.TryGetValue(formatTag, out ModFormat value1))
             {
-                nbChannels = modFormats[formatTag].NbChannels;
+                nbChannels = value1.NbChannels;
             }
             else // Default
             {

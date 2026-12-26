@@ -140,13 +140,12 @@ namespace ATL
                 bool success = false;
 
                 // The field may be holding multiple values => split it and order it by size desc
-                string[] dateValues = Array.Empty<string>();
+                string[] dateValues = [];
                 if (tagData.hasKey(Field.RECORDING_DATE))
                 {
-                    dateValues = tagData[Field.RECORDING_DATE]
+                    dateValues = [.. tagData[Field.RECORDING_DATE]
                         .Split(Settings.InternalValueSeparator)
-                        .OrderByDescending(s => s.Length)
-                        .ToArray();
+                        .OrderByDescending(s => s.Length)];
 
                     // First try with a proper Recording date field
                     foreach (var dateValue in dateValues)
@@ -163,7 +162,7 @@ namespace ATL
                     string year = Utils.ProtectValue(tagData[Field.RECORDING_YEAR]);
                     if (4 == dayMonth.Length && 4 == year.Length)
                     {
-                        StringBuilder dateTimeBuilder = new StringBuilder();
+                        StringBuilder dateTimeBuilder = new();
                         dateTimeBuilder.Append(year).Append('-');
                         dateTimeBuilder.Append(dayMonth.AsSpan(2, 2)).Append('-');
                         dateTimeBuilder.Append(dayMonth.AsSpan(0, 2));
@@ -289,7 +288,7 @@ namespace ATL
                 if (Settings.NullAbsentValues) return null;
                 return 0f;
             }
-            set => tagData.IntegrateValue(Field.RATING, (null == value) ? null : value.ToString());
+            set => tagData.IntegrateValue(Field.RATING, value?.ToString());
         }
         /// <inheritdoc/>
         public string Copyright
@@ -435,7 +434,7 @@ namespace ATL
                 if (Settings.NullAbsentValues) return null;
                 return 0;
             }
-            set => tagData.IntegrateValue(Field.BPM, (null == value) ? null : value.ToString());
+            set => tagData.IntegrateValue(Field.BPM, value?.ToString());
         }
         /// <inheritdoc/>
         public string EncodedBy
@@ -459,7 +458,7 @@ namespace ATL
         {
             get
             {
-                IDictionary<string, string> result = new Dictionary<string, string>();
+                Dictionary<string, string> result = [];
 
                 IList<MetaFieldInfo> additionalFields = GetAdditionalFields(0);
                 foreach (MetaFieldInfo fieldInfo in additionalFields)
@@ -487,7 +486,7 @@ namespace ATL
         /// <returns>Additional fields associated with the given stream and language</returns>
         public IList<MetaFieldInfo> GetAdditionalFields(int streamNumber = -1, string language = "")
         {
-            IList<MetaFieldInfo> result = new List<MetaFieldInfo>();
+            List<MetaFieldInfo> result = [];
 
             foreach (MetaFieldInfo fieldInfo in tagData.AdditionalFields)
             {
@@ -509,7 +508,7 @@ namespace ATL
         {
             get
             {
-                IList<PictureInfo> result = new List<PictureInfo>();
+                List<PictureInfo> result = [];
 
                 foreach (PictureInfo picInfo in tagData.Pictures)
                 {
@@ -531,7 +530,7 @@ namespace ATL
         /// <inheritdoc/>
         public IList<ChapterInfo> Chapters
         {
-            get => tagData.Chapters != null ? new List<ChapterInfo>(tagData.Chapters) : new List<ChapterInfo>();
+            get => tagData.Chapters != null ? [.. tagData.Chapters] : new List<ChapterInfo>();
             set => tagData.Chapters = value;
         }
 
@@ -545,7 +544,7 @@ namespace ATL
         /// <inheritdoc/>
         public IList<LyricsInfo> Lyrics
         {
-            get => tagData.Lyrics != null ? new List<LyricsInfo>(tagData.Lyrics) : new List<LyricsInfo>();
+            get => tagData.Lyrics != null ? [.. tagData.Lyrics] : new List<LyricsInfo>();
             set => tagData.Lyrics = value;
         }
 
@@ -556,7 +555,7 @@ namespace ATL
         /// <inheritdoc/>
         public override bool Equals(object obj)
         {
-            return !ReferenceEquals(obj, null) && obj.GetType() == this.GetType() &&
+            return obj is not null && obj.GetType() == this.GetType() &&
                    ((MetaDataHolder)obj).Equals(this);
         }
 

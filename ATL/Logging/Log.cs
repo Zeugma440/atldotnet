@@ -52,13 +52,13 @@ namespace ATL.Logging
 
 
         // Storage structure containing each LogItem logged since last reset 
-        private readonly IList<LogItem> masterLog;
+        private readonly List<LogItem> masterLog;
 
         // Storage structure containing each LogDevice registered by this class
-        private readonly IList<ILogDevice> logDevices;
+        private readonly List<ILogDevice> logDevices;
 
         // Storage structure containing current locations according to calling thread ID
-        private readonly IDictionary<int, string> locations;
+        private readonly Dictionary<int, string> locations;
 
 
         // ASYNCHRONOUS LOGGING
@@ -67,7 +67,7 @@ namespace ATL.Logging
         private bool asynchronous;
 
         // Queued LogItems waiting to be logged when asynchronous mode is on
-        private readonly IList<LogItem> asyncQueue = new List<LogItem>();
+        private readonly List<LogItem> asyncQueue = [];
 
 
         // ---------------------------------------------------------------------------
@@ -77,12 +77,13 @@ namespace ATL.Logging
         /// </summary>
         public Log()
         {
-            masterLog = new List<LogItem>();
-            logDevices = new List<ILogDevice>();
-            locations = new Dictionary<int, string>();
-
-            // Define default location
-            locations[Environment.CurrentManagedThreadId] = "";
+            masterLog = [];
+            logDevices = [];
+            locations = new Dictionary<int, string>
+            {
+                // Define default location
+                [Environment.CurrentManagedThreadId] = ""
+            };
         }
 
         /// <summary>
@@ -151,7 +152,7 @@ namespace ATL.Logging
         private void write(int level, string msg, bool forceDisplay)
         {
             // Creation and filling of the new LogItem
-            LogItem theItem = new LogItem
+            LogItem theItem = new()
             {
                 When = DateTime.Now,
                 Level = level,
@@ -226,7 +227,7 @@ namespace ATL.Logging
         /// <returns>List of the matching logged items</returns>
         public IList<LogItem> GetAllItems(int levelMask)
         {
-            IList<LogItem> result = new List<LogItem>();
+            List<LogItem> result = [];
 
             lock (masterLog)
             {
@@ -293,14 +294,14 @@ namespace ATL.Logging
         /// <returns>Name of the given logging level</returns>
         public static string getLevelName(int level)
         {
-            switch (level)
+            return level switch
             {
-                case LV_DEBUG: return "DEBUG";
-                case LV_INFO: return "INFO";
-                case LV_WARNING: return "WARNING";
-                case LV_ERROR: return "ERROR";
-                default: return "";
-            }
+                LV_DEBUG => "DEBUG",
+                LV_INFO => "INFO",
+                LV_WARNING => "WARNING",
+                LV_ERROR => "ERROR",
+                _ => "",
+            };
         }
 
     }

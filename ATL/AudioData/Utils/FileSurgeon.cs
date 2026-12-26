@@ -73,7 +73,7 @@ namespace ATL.AudioData.IO
             /// <summary>
             /// Zones belonging to the region
             /// </summary>
-            public readonly IList<Zone> Zones = new List<Zone>();
+            public readonly List<Zone> Zones = [];
 
             public long StartOffset => getLowestOffset(Zones);
 
@@ -105,16 +105,10 @@ namespace ATL.AudioData.IO
         public delegate WriteResult WriteDelegate(Stream w, TagData tag, Zone zone, ReadWriteOptions parameters);
 
 
-        public class WriteResult
+        public class WriteResult(WriteMode requiredMode, int writtenFields)
         {
-            public readonly WriteMode RequiredMode;
-            public readonly int WrittenFields;
-
-            public WriteResult(WriteMode requiredMode, int writtenFields)
-            {
-                RequiredMode = requiredMode;
-                WrittenFields = writtenFields;
-            }
+            public readonly WriteMode RequiredMode = requiredMode;
+            public readonly int WrittenFields = writtenFields;
         }
 
         public FileSurgeon(
@@ -502,9 +496,9 @@ namespace ATL.AudioData.IO
         /// <param name="zones">Zones to calculate Regions from, ordered by their offset</param>
         /// <param name="streamSize">Total size of the corresponding file, in bytes</param>
         /// <returns>Buffering Regions containing the given zones</returns>
-        private IList<ZoneRegion> computeZoneRegions(ICollection<Zone> zones, long streamSize)
+        private List<ZoneRegion> computeZoneRegions(ICollection<Zone> zones, long streamSize)
         {
-            IList<ZoneRegion> result = new List<ZoneRegion>();
+            List<ZoneRegion> result = [];
 
             bool isFirst = true;
             bool embedderProcessed = false;
@@ -512,7 +506,7 @@ namespace ATL.AudioData.IO
             bool previousIsResizable = false;
             long previousZoneEndOffset = -1;
             int regionId = 0;
-            ZoneRegion region = new ZoneRegion(regionId++);
+            ZoneRegion region = new(regionId++);
 
             foreach (Zone zone in zones)
             {

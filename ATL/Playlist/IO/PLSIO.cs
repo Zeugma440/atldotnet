@@ -9,16 +9,10 @@ namespace ATL.Playlist.IO
     /// <summary>
     /// PLS playlist manager
     /// </summary>
-    public class PLSIO : PlaylistIO
+    /// <param name="filePath">Path of playlist file to load</param>
+    /// <param name="fallbackEncoding">Encoding to use when auto-detection fails</param>
+    public class PLSIO(string filePath, Encoding fallbackEncoding) : PlaylistIO(filePath, fallbackEncoding)
     {
-        /// <summary>
-        /// Constructor
-        /// </summary>
-        /// <param name="filePath">Path of playlist file to load</param>
-        /// <param name="fallbackEncoding">Encoding to use when auto-detection fails</param>
-        public PLSIO(string filePath, Encoding fallbackEncoding) : base(filePath, fallbackEncoding)
-        {
-        }
 
         /// <inheritdoc/>
         protected override void load(FileStream fs, IList<FileLocation> locations, IList<Track> tracks)
@@ -47,11 +41,11 @@ namespace ATL.Playlist.IO
                         currentIndex = index;
                     }
 
-                    if (parts[0].ToLowerInvariant().StartsWith("file"))
+                    if (parts[0].StartsWith("file", System.StringComparison.InvariantCultureIgnoreCase))
                     {
                         location = decodeLocation(parts[1]);
                     }
-                    else if (parts[0].ToLowerInvariant().StartsWith("title"))
+                    else if (parts[0].StartsWith("title", System.StringComparison.InvariantCultureIgnoreCase))
                     {
                         title = parts[1];
                     }

@@ -249,7 +249,7 @@ namespace ATL
         /// <summary>
         /// All standard fields, stored according to their code
         /// </summary>
-        private IDictionary<Field, LiteFieldInfo> Fields { get; }
+        private Dictionary<Field, LiteFieldInfo> Fields { get; }
 
         /// <summary>
         /// Additional fields = non-classic fields
@@ -295,7 +295,7 @@ namespace ATL
         /// </summary>
         public TagData()
         {
-            Fields = new Dictionary<Field, LiteFieldInfo>();
+            Fields = [];
             AdditionalFields = [];
             Pictures = [];
         }
@@ -307,9 +307,9 @@ namespace ATL
         /// <param name="supportsSynchronizedLyrics">True if the current tagging system supports synchronized lyrics</param>
         public TagData(TagData tagData, bool supportsSynchronizedLyrics = false)
         {
-            Fields = new Dictionary<Field, LiteFieldInfo>();
-            AdditionalFields = new List<MetaFieldInfo>();
-            Pictures = new List<PictureInfo>();
+            Fields = [];
+            AdditionalFields = [];
+            Pictures = [];
             TrackDigitsForLeadingZeroes = tagData.TrackDigitsForLeadingZeroes;
             DiscDigitsForLeadingZeroes = tagData.DiscDigitsForLeadingZeroes;
 
@@ -363,7 +363,7 @@ namespace ATL
                 {
                     case Field.LYRICS_UNSYNCH:
                         {
-                            Lyrics ??= new List<LyricsInfo>();
+                            Lyrics ??= [];
                             LyricsInfo info;
                             if (0 == Lyrics.Count)
                             {
@@ -469,7 +469,7 @@ namespace ATL
             }
             else
             {
-                AdditionalFields = new List<MetaFieldInfo>(targetData.AdditionalFields);
+                AdditionalFields = [.. targetData.AdditionalFields];
             }
 
             // Chapters, processed as a whole
@@ -477,7 +477,7 @@ namespace ATL
             {
                 // Sending an existing but empty chapter list counts as a "marked for deletion"
                 if (Chapters != null) Chapters.Clear();
-                else Chapters = new List<ChapterInfo>();
+                else Chapters = [];
 
                 foreach (ChapterInfo chapter in targetData.Chapters)
                 {
@@ -489,7 +489,7 @@ namespace ATL
             {
                 // Sending an existing but empty lyrics list counts as a "marked for deletion"
                 if (Lyrics != null) Lyrics.Clear();
-                else Lyrics = new List<LyricsInfo>();
+                else Lyrics = [];
 
                 foreach (LyricsInfo lyrics in targetData.Lyrics)
                 {
@@ -502,9 +502,9 @@ namespace ATL
 
         private IList<PictureInfo> integratePics(IList<PictureInfo> targetPics)
         {
-            IList<PictureInfo> resultPictures = new List<PictureInfo>();
-            IList<PictureInfo> targetPictures = new List<PictureInfo>(targetPics.Where(p => !p.MarkedForDeletion));
-            IList<KeyValuePair<string, int>> picturePositions = new List<KeyValuePair<string, int>>();
+            List<PictureInfo> resultPictures = [];
+            List<PictureInfo> targetPictures = [.. targetPics.Where(p => !p.MarkedForDeletion)];
+            List<KeyValuePair<string, int>> picturePositions = [];
 
             // Remove contradictory target pictures (same ID with both keep and delete flags)
             var deleteOrders = targetPics.Where(p => p.MarkedForDeletion).ToHashSet();
@@ -574,7 +574,7 @@ namespace ATL
             }
 
             // Order according to input list
-            IList<PictureInfo> orderedResultPictures = new List<PictureInfo>();
+            List<PictureInfo> orderedResultPictures = [];
             foreach (PictureInfo target in targetPics)
             {
                 foreach (PictureInfo tgt in resultPictures.ToHashSet())
@@ -735,13 +735,13 @@ namespace ATL
         {
             Dictionary<Field, LiteFieldInfo> richRes = ToMap(supportsSyncLyrics);
 
-            Dictionary<Field, string> result = new();
+            Dictionary<Field, string> result = [];
             foreach (var e in richRes) { result[e.Key] = e.Value.Value; }
 
             return result;
         }
 
-        private void checkField(IDictionary<Field, LiteFieldInfo> map, Field index, bool supportsSyncLyrics = false)
+        private void checkField(Dictionary<Field, LiteFieldInfo> map, Field index, bool supportsSyncLyrics = false)
         {
             if (map.ContainsKey(index)) return;
             var value = getField(index, supportsSyncLyrics);
@@ -772,10 +772,10 @@ namespace ATL
         /// </summary>
         public void Cleanup()
         {
-            if (Fields.ContainsKey(Field.TRACK_NUMBER))
+            if (Fields.TryGetValue(Field.TRACK_NUMBER, out LiteFieldInfo? value1))
             {
-                string trackNumber = Fields[Field.TRACK_NUMBER].Value;
-                string trackNumberFrameName = Fields[Field.TRACK_NUMBER].FrameName;
+                string trackNumber = value1.Value;
+                string trackNumberFrameName = value1.FrameName;
                 string? trackTotal = null;
                 if (Fields.TryGetValue(Field.TRACK_TOTAL, out var field))
                 {
@@ -809,10 +809,10 @@ namespace ATL
                 Fields[Field.TRACK_NUMBER_TOTAL] = new LiteFieldInfo(trackNumberTotal);
             }
 
-            if (Fields.ContainsKey(Field.DISC_NUMBER))
+            if (Fields.TryGetValue(Field.DISC_NUMBER, out LiteFieldInfo? value2))
             {
-                string discNumber = Fields[Field.DISC_NUMBER].Value;
-                string discNumberFrameName = Fields[Field.DISC_NUMBER].FrameName;
+                string discNumber = value2.Value;
+                string discNumberFrameName = value2.FrameName;
                 string? discTotal = null;
                 if (Fields.TryGetValue(Field.DISC_TOTAL, out var field))
                 {
@@ -850,8 +850,8 @@ namespace ATL
             if (Chapters is { Count: > 0 })
             {
                 // Sort by start offset or time
-                Chapters = Chapters[0].UseOffset ? Chapters.OrderBy(chapter => chapter.StartOffset).ToList() :
-                    Chapters.OrderBy(chapter => chapter.StartTime).ToList();
+                Chapters = Chapters[0].UseOffset ? [.. Chapters.OrderBy(chapter => chapter.StartOffset)] :
+                    [.. Chapters.OrderBy(chapter => chapter.StartTime)];
 
                 // Auto-fill end offsets or times except for final chapter
                 ChapterInfo? previousChapter = null;
@@ -883,7 +883,7 @@ namespace ATL
         /// <returns>If null or zero ("0"), empty string (""); else initial value</returns>
         private static LiteFieldInfo emptyIfZero(string s, string frameName)
         {
-            LiteFieldInfo result = new LiteFieldInfo(s, frameName: frameName);
+            LiteFieldInfo result = new(s, frameName: frameName);
 
             if (!Settings.NullAbsentValues && s is "0") result = new LiteFieldInfo("", frameName: frameName);
 
@@ -909,7 +909,7 @@ namespace ATL
         /// <inheritdoc />
         public override bool Equals(object? obj)
         {
-            if (ReferenceEquals(obj, null) || obj.GetType() != this.GetType()) return false;
+            if (obj is null || obj.GetType() != this.GetType()) return false;
             return ((TagData)obj).Equals(this);
         }
 

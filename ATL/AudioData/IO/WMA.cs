@@ -717,7 +717,7 @@ namespace ATL.AudioData.IO
             };
         }
 
-        private static int writeContentDescription(TagData tag, ISet<string> writtenFieldCodes, BinaryWriter w)
+        private static int writeContentDescription(TagData tag, HashSet<string> writtenFieldCodes, BinaryWriter w)
         {
             var beginPos = w.BaseStream.Position;
             w.Write(WMA_CONTENT_DESCRIPTION_ID);
@@ -791,7 +791,7 @@ namespace ATL.AudioData.IO
             return (title.Length > 0 ? 1 : 0) + (author.Length > 0 ? 1 : 0) + (copyright.Length > 0 ? 1 : 0) + (comment.Length > 0 ? 1 : 0) + (rating.Length > 0 ? 1 : 0);
         }
 
-        private int writeExtendedContentDescription(TagData tag, ISet<string> writtenFieldCodes, ReadWriteOptions parameters, BinaryWriter w)
+        private int writeExtendedContentDescription(TagData tag, HashSet<string> writtenFieldCodes, ReadWriteOptions parameters, BinaryWriter w)
         {
             ushort counter = 0;
 
@@ -1089,7 +1089,7 @@ namespace ATL.AudioData.IO
                 result.IntegrateValue(b, "");
             }
 
-            foreach (var fieldInfo in GetAdditionalFields().Where(fieldInfo => fieldInfo.NativeFieldCode.ToUpperInvariant().StartsWith("WM/")))
+            foreach (var fieldInfo in GetAdditionalFields().Where(fieldInfo => fieldInfo.NativeFieldCode.StartsWith("WM/", StringComparison.InvariantCultureIgnoreCase)))
             {
                 MetaFieldInfo emptyFieldInfo = new MetaFieldInfo(fieldInfo)
                 {

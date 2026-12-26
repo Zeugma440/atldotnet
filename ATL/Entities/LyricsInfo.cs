@@ -131,7 +131,7 @@ namespace ATL
                 TimestampStart = timestampStart;
                 TimestampEnd = timestampEnd;
                 Text = text;
-                if (beats != null) Beats = beats.Select(b => new LyricsPhrase(b)).ToList();
+                if (beats != null) Beats = [.. beats.Select(b => new LyricsPhrase(b))];
             }
 
             /// <summary>
@@ -151,7 +151,7 @@ namespace ATL
                 TimestampStart = Utils.DecodeTimecodeToMs(timestampStart);
                 TimestampEnd = Utils.DecodeTimecodeToMs(timestampEnd);
                 Text = text;
-                if (beats != null) Beats = beats.Select(b => new LyricsPhrase(b)).ToList();
+                if (beats != null) Beats = [.. beats.Select(b => new LyricsPhrase(b))];
             }
 
             /// <summary>
@@ -163,7 +163,7 @@ namespace ATL
                 TimestampStart = phrase.TimestampStart;
                 TimestampEnd = phrase.TimestampEnd;
                 Text = phrase.Text;
-                if (phrase.Beats != null) Beats = phrase.Beats.Select(b => new LyricsPhrase(b)).ToList();
+                if (phrase.Beats != null) Beats = [.. phrase.Beats.Select(b => new LyricsPhrase(b))];
             }
 
             /// <summary>
@@ -204,7 +204,7 @@ namespace ATL
             /// </summary>
             /// <param name="toCompare">The LyricsPhrase object to compare</param>
             /// <returns>True if equals, else false</returns>
-            public bool Equals(LyricsPhrase toCompare) => !ReferenceEquals(toCompare, null)
+            public bool Equals(LyricsPhrase toCompare) => toCompare is not null
                 && TimestampStart == toCompare.TimestampStart
                 && TimestampEnd == toCompare.TimestampEnd
                 && Text == toCompare.Text
@@ -225,11 +225,11 @@ namespace ATL
             /// <returns>True if a == b, else false</returns>
             public static bool operator ==(LyricsPhrase a, LyricsPhrase b)
             {
-                if (ReferenceEquals(a, null) && ReferenceEquals(b, null))
+                if (a is null && b is null)
                 {
                     return true;
                 }
-                return !ReferenceEquals(a, null) && a.Equals(b);
+                return a is not null && a.Equals(b);
             }
 
             /// <summary>
@@ -240,11 +240,11 @@ namespace ATL
             /// <returns>True if a != b, else false</returns>
             public static bool operator !=(LyricsPhrase a, LyricsPhrase b)
             {
-                if ((!ReferenceEquals(a, null) && ReferenceEquals(b, null)) || (ReferenceEquals(a, null) && !ReferenceEquals(b, null)))
+                if ((a is not null && b is null) || (a is null && b is not null))
                 {
                     return true;
                 }
-                return !ReferenceEquals(a, null) && !a.Equals(b);
+                return a is not null && !a.Equals(b);
             }
 
             /// <summary>
@@ -253,7 +253,7 @@ namespace ATL
             /// <param name="a">The first LyricsPhrase object</param>
             /// <param name="b">The second LyricsPhrase object</param>
             /// <returns>True if a is greater than b, else false</returns>
-            public static bool operator <(LyricsPhrase a, LyricsPhrase b) => !ReferenceEquals(a, null) && !ReferenceEquals(b, null) && a.TimestampStart < b.TimestampStart && a.Text.CompareTo(b.Text) < 0;
+            public static bool operator <(LyricsPhrase a, LyricsPhrase b) => a is not null && b is not null && a.TimestampStart < b.TimestampStart && a.Text.CompareTo(b.Text) < 0;
 
             /// <summary>
             /// Compares two LyricsPhrase objects by superior
@@ -261,7 +261,7 @@ namespace ATL
             /// <param name="a">The first LyricsPhrase object</param>
             /// <param name="b">The second LyricsPhrase object</param>
             /// <returns>True if a is less than b, else false</returns>
-            public static bool operator >(LyricsPhrase a, LyricsPhrase b) => !ReferenceEquals(a, null) && !ReferenceEquals(b, null) && a.TimestampStart > b.TimestampStart && a.Text.CompareTo(b.Text) > 0;
+            public static bool operator >(LyricsPhrase a, LyricsPhrase b) => a is not null && b is not null && a.TimestampStart > b.TimestampStart && a.Text.CompareTo(b.Text) > 0;
 
             /// <summary>
             /// Compares two LyricsPhrase objects by inferior-or-equals
@@ -269,7 +269,7 @@ namespace ATL
             /// <param name="a">The first LyricsPhrase object</param>
             /// <param name="b">The second LyricsPhrase object</param>
             /// <returns>True if a is greater than b, else false</returns>
-            public static bool operator <=(LyricsPhrase a, LyricsPhrase b) => !ReferenceEquals(a, null) && !ReferenceEquals(b, null) && a.TimestampStart <= b.TimestampStart && a.Text.CompareTo(b.Text) <= 0;
+            public static bool operator <=(LyricsPhrase a, LyricsPhrase b) => a is not null && b is not null && a.TimestampStart <= b.TimestampStart && a.Text.CompareTo(b.Text) <= 0;
 
             /// <summary>
             /// Compares two LyricsPhrase objects by superior-or-equals
@@ -277,7 +277,7 @@ namespace ATL
             /// <param name="a">The first LyricsPhrase object</param>
             /// <param name="b">The second LyricsPhrase object</param>
             /// <returns>True if a is less than b, else false</returns>
-            public static bool operator >=(LyricsPhrase a, LyricsPhrase b) => !ReferenceEquals(a, null) && !ReferenceEquals(b, null) && a.TimestampStart >= b.TimestampStart && a.Text.CompareTo(b.Text) >= 0;
+            public static bool operator >=(LyricsPhrase a, LyricsPhrase b) => a is not null && b is not null && a.TimestampStart >= b.TimestampStart && a.Text.CompareTo(b.Text) >= 0;
         }
 
         /// <summary>
@@ -323,7 +323,7 @@ namespace ATL
         /// <returns>New object marked for removal</returns>
         public static LyricsInfo ForRemoval()
         {
-            LyricsInfo result = new LyricsInfo
+            LyricsInfo result = new()
             {
                 IsMarkedForRemoval = true
             };
@@ -340,7 +340,7 @@ namespace ATL
             UnsynchronizedLyrics = "";
             ContentType = LyricsType.LYRICS;
             Format = LyricsFormat.OTHER;
-            SynchronizedLyrics = new List<LyricsPhrase>();
+            SynchronizedLyrics = [];
             Metadata = new Dictionary<string, string>();
         }
 
@@ -355,7 +355,7 @@ namespace ATL
             UnsynchronizedLyrics = info.UnsynchronizedLyrics;
             ContentType = info.ContentType;
             Format = info.Format;
-            SynchronizedLyrics = info.SynchronizedLyrics != null ? info.SynchronizedLyrics.Select(x => new LyricsPhrase(x)).ToList()
+            SynchronizedLyrics = info.SynchronizedLyrics != null ? [.. info.SynchronizedLyrics.Select(x => new LyricsPhrase(x))]
                 : new List<LyricsPhrase>();
             Metadata = info.Metadata.ToDictionary(x => x.Key, x => x.Value);
         }
@@ -388,25 +388,38 @@ namespace ATL
         public void GuessFormat()
         {
             if (Format != LyricsFormat.OTHER) return;
-            if (UnsynchronizedLyrics.Length > 0 && SynchronizedLyrics.Count == 0) Format = LyricsFormat.UNSYNCHRONIZED;
-            else if (SynchronizedLyrics.Count > 0)
+
+            if (SynchronizedLyrics.Count == 0)
             {
-                if (SynchronizedLyrics.Any(sl => sl.Beats is { Count: > 0 })) Format = LyricsFormat.LRC_A2;
-                else if (Metadata.Count > 0) Format = LyricsFormat.LRC;
-                else
+                if (UnsynchronizedLyrics.Length > 0) Format = LyricsFormat.UNSYNCHRONIZED;
+                return;
+            }
+
+            if (SynchronizedLyrics.Any(sl => sl.Beats is { Count: > 0 }))
+            {
+                Format = LyricsFormat.LRC_A2;
+            }
+            else if (Metadata.Count > 0)
+            {
+                Format = LyricsFormat.LRC;
+            }
+            else if (HasGapsBetweenPhrases(SynchronizedLyrics))
+            {
+                Format = LyricsFormat.SRT;
+            }
+        }
+
+        private static bool HasGapsBetweenPhrases(IList<LyricsPhrase> syncLyrics)
+        {
+            for (int i = 1; i < syncLyrics.Count; i++)
+            {
+                int prevEnd = syncLyrics[i - 1].TimestampEnd;
+                if (prevEnd > -1 && prevEnd < syncLyrics[i].TimestampStart)
                 {
-                    int prevEndTimestamp = -1;
-                    foreach (LyricsPhrase sl in SynchronizedLyrics)
-                    {
-                        if (prevEndTimestamp > -1 && prevEndTimestamp < sl.TimestampStart)
-                        {
-                            Format = LyricsFormat.SRT;
-                            break;
-                        }
-                        prevEndTimestamp = sl.TimestampEnd;
-                    }
+                    return true;
                 }
             }
+            return false;
         }
 
         /// <summary>
@@ -435,10 +448,10 @@ namespace ATL
         /// </summary>
         private bool ParseLRC(string data)
         {
-            IList<string> rawLines = data.Split('\n').Select(l => l.Trim()).ToList();
+            List<string> rawLines = [.. data.Split('\n').Select(l => l.Trim())];
 
             // Preprocess : add any line without any timestamp to the line that precedes it
-            IList<string> lines = new List<string>();
+            List<string> lines = [];
             foreach (string line in rawLines)
             {
                 if (0 == line.Length) continue;
@@ -458,23 +471,23 @@ namespace ATL
                     // Metadata
                     int metaIndex = line.IndexOf(':');
                     if (metaIndex < 0) continue;
-                    string key = line.Substring(1, metaIndex - 1);
+                    string key = line[1..metaIndex];
                     string value = line.Substring(metaIndex + 1, endIndex - metaIndex - 1);
                     Metadata[key.Trim()] = value.Trim();
                 }
                 else
                 {
                     // Regular lyrics
-                    string start = line.Substring(1, endIndex - 1);
+                    string start = line[1..endIndex];
                     string lyrics = line[(endIndex + 1)..].Trim();
                     LyricsPhrase phrase;
 
                     // Look for beats (LRC A2)
-                    if (lyrics.Contains('<') && lyrics.Contains('>') && rxLRCA2Beat.Value.Match(lyrics).Success)
+                    if (lyrics.Contains('<') && lyrics.Contains('>') && rxLRCA2Beat.Value.IsMatch(lyrics))
                     {
                         hasLrcA2 = true;
                         var beats = new List<LyricsPhrase>();
-                        string[] parts = lyrics.Split('<').Select(s => s.Trim()).ToArray();
+                        string[] parts = [.. lyrics.Split('<').Select(s => s.Trim())];
                         foreach (string part in parts)
                         {
                             int endIdx = part.IndexOf('>');
@@ -521,12 +534,12 @@ namespace ATL
         /// </summary>
         private bool ParseSRT(string data)
         {
-            List<string> lines = data.Split('\n').Select(l => l.Trim()).ToList();
+            List<string> lines = [.. data.Split('\n').Select(l => l.Trim())];
             bool insideLyric = false;
             string start = "";
             string end = "";
             bool isFirstLine = false;
-            StringBuilder text = new StringBuilder();
+            StringBuilder text = new();
             foreach (string line in lines)
             {
                 if (line.Contains("-->"))
@@ -573,7 +586,7 @@ namespace ATL
         /// </summary>
         private string FormatSynchToLRC()
         {
-            StringBuilder sb = new StringBuilder();
+            StringBuilder sb = new();
 
             // Metadata
             foreach (var meta in Metadata)
@@ -612,7 +625,7 @@ namespace ATL
         /// </summary>
         private string FormatSynchToSRT()
         {
-            StringBuilder sb = new StringBuilder();
+            StringBuilder sb = new();
 
             var index = 1;
             bool isFirstLine = true;

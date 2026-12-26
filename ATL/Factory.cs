@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 
 namespace ATL
@@ -32,28 +31,28 @@ namespace ATL
 
             foreach (string ext in f)
             {
-                if (!formatListByExt.ContainsKey(ext))
+                if (!formatListByExt.TryGetValue(ext, out IList<T> value1))
                 {
                     matchingFormats = new List<T> { f };
                     formatListByExt.Add(ext, matchingFormats);
                 }
                 else
                 {
-                    matchingFormats = formatListByExt[ext];
+                    matchingFormats = value1;
                     matchingFormats.Add(f);
                 }
             }
 
             foreach (string mimeType in f.MimeList)
             {
-                if (!formatListByMime.ContainsKey(mimeType))
+                if (!formatListByMime.TryGetValue(mimeType, out IList<T> value1))
                 {
                     matchingFormats = new List<T> { f };
                     formatListByMime.Add(mimeType, matchingFormats);
                 }
                 else
                 {
-                    matchingFormats = formatListByMime[mimeType];
+                    matchingFormats = value1;
                     matchingFormats.Add(f);
                 }
             }

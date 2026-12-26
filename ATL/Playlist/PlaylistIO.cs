@@ -36,28 +36,20 @@ namespace ATL.Playlist
         /// <summary>
         /// Represent the location of a file
         /// </summary>
-        protected sealed class FileLocation
+        /// <param name="path">Path of the file</param>
+        /// <param name="isAbsolute">Indicate if the given path is absolute or relative</param>
+        protected sealed class FileLocation(string path, bool isAbsolute)
         {
-            /// <summary>
-            /// Constructor
-            /// </summary>
-            /// <param name="path">Path of the file</param>
-            /// <param name="isAbsolute">Indicate if the given path is absolute or relative</param>
-            public FileLocation(string path, bool isAbsolute)
-            {
-                Path = path;
-                IsAbsolute = isAbsolute;
-            }
 
             /// <summary>
             /// Path of the file
             /// </summary>
-            public string Path { get; set; }
+            public string Path { get; set; } = path;
 
             /// <summary>
             /// Indicate if Path is absolute or relative
             /// </summary>
-            public bool IsAbsolute { get; set; }
+            public bool IsAbsolute { get; set; } = isAbsolute;
         }
 
 
@@ -77,7 +69,7 @@ namespace ATL.Playlist
         /// <summary>
         /// Initial fields, used to identify removed/changed ones
         /// </summary>
-        private readonly ICollection<FileLocation> initialFilePaths = new List<FileLocation>();
+        private readonly List<FileLocation> initialFilePaths = [];
 
         /// <inheritdoc/>
         public IList<Track> Tracks { get; set; }
@@ -85,7 +77,7 @@ namespace ATL.Playlist
         /// <summary>
         /// Initial metadata, used to identify removed/changed ones
         /// </summary>
-        private readonly ICollection<IMetaData> initialMetadata = new List<IMetaData>();
+        private readonly List<IMetaData> initialMetadata = [];
 
         private readonly bool supportsRelativePaths;
 
@@ -107,8 +99,8 @@ namespace ATL.Playlist
             this.supportsRelativePaths = supportsRelativePaths;
             this.fallbackEncoding = fallbackEncoding;
             LogDelegator.GetLocateDelegate()(filePath);
-            FilePaths = new List<string>();
-            Tracks = new List<Track>();
+            FilePaths = [];
+            Tracks = [];
             load();
         }
 
@@ -144,12 +136,12 @@ namespace ATL.Playlist
             LogDelegator.GetLocateDelegate()(Path);
             try
             {
-                using FileStream fs = new FileStream(Path, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+                using FileStream fs = new(Path, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
                 if (Encoding.Equals(PlaylistFormat.FileEncoding.UTF8_BOM)) fs.Write(BOM_UTF8, 0, 3);
                 if (haveMetaChanged) save(fs, Tracks, parameters);
                 else // Use file paths
                 {
-                    IList<Track> trackList = new List<Track>();
+                    List<Track> trackList = [];
                     // Compute tracks to save, using :
                     // - Initial tracks, for file paths found in initial file paths
                     // - Freshly loaded Tracks, for new file paths
@@ -185,7 +177,7 @@ namespace ATL.Playlist
             var locations = new List<FileLocation>();
             try
             {
-                using FileStream fs = new FileStream(Path, FileMode.Open, FileAccess.Read);
+                using FileStream fs = new(Path, FileMode.Open, FileAccess.Read);
                 load(fs, locations, Tracks);
             }
             catch (Exception e)
@@ -210,7 +202,7 @@ namespace ATL.Playlist
         /// <returns>New instance of XmlWriterSettings</returns>
         protected XmlWriterSettings generateWriterSettings()
         {
-            XmlWriterSettings settings = new XmlWriterSettings
+            XmlWriterSettings settings = new()
             {
                 CloseOutput = true,
                 Encoding = Encoding switch
@@ -260,7 +252,7 @@ namespace ATL.Playlist
             switch (LocationFormatting)
             {
                 case PlaylistFormat.LocationFormatting.RFC_URI:
-                    Uri trackUri = new Uri(location, UriKind.RelativeOrAbsolute);
+                    Uri trackUri = new(location, UriKind.RelativeOrAbsolute);
                     return trackUri.IsAbsoluteUri ? trackUri.AbsoluteUri : trackUri.OriginalString;
                 case PlaylistFormat.LocationFormatting.MS_URI:
                     return "file://" + location;

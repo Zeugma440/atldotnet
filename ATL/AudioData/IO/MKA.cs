@@ -35,7 +35,9 @@ namespace ATL.AudioData.IO
         private const uint EBML_DOCTYPEVERSION = 0x4287;
         private const uint EBML_DOCTYPEREADVERSION = 0x4285;
 
+#pragma warning disable S1144
         private const uint EBML_PADDING = 0xEC;
+#pragma warning restore S1144
 
         // Matroska element IDs
         private const uint ID_SEGMENT = 0x18538067;
