@@ -1986,7 +1986,7 @@ namespace ATL.AudioData.IO
                 // Keep position in mind to calculate final size and come back here to write it
                 long udtaSizePos = w.BaseStream.Position;
                 w.Write(0);
-                w.Write("udta"u8.ToArray());
+                w.Write("udta");
 
                 result = writeMeta(tag, w, parameters);
 
@@ -2036,7 +2036,7 @@ namespace ATL.AudioData.IO
                 {
                     // Placeholder; size is written by FileStructureHelper
                     w.Write(0);
-                    w.Write("free"u8.ToArray());
+                    w.Write("free");
                     for (int i = 0; i < paddingSizeToWrite - 8; i++) w.Write((byte)0);
                     result = 1;
                 }
@@ -2084,20 +2084,20 @@ namespace ATL.AudioData.IO
             // Keep position in mind to calculate final size and come back here to write it
             long metaSizePos = w.BaseStream.Position;
             w.Write(0);
-            w.Write("meta"u8.ToArray());
+            w.Write("meta");
             w.Write(0); // version and flags
 
             // Handler
             long hdlrPos = w.BaseStream.Position;
             w.Write(0);
-            w.Write("hdlr"u8.ToArray());
+            w.Write("hdlr");
             w.Write(0); // version and flags
             w.Write(0); // quicktime type
-            w.Write("mdir"u8.ToArray()); // quicktime subtype = "APPLE meta data iTunes reader"
-            w.Write("appl"u8.ToArray()); // manufacturer
+            w.Write("mdir"); // quicktime subtype = "APPLE meta data iTunes reader"
+            w.Write("appl"); // manufacturer
             w.Write(0); // component flags
             w.Write(0); // component flags mask
-            w.Write("Metadata (ilst) handler\0"u8.ToArray()); // component name
+            w.Write("Metadata (ilst) handler\0"); // component name
 
             long ilstSizePos = w.BaseStream.Position;
             w.BaseStream.Seek(hdlrPos, SeekOrigin.Begin);
@@ -2173,7 +2173,7 @@ namespace ATL.AudioData.IO
                     // If multiples pictures are embedded, the 'covr' atom is not repeated; the 'data' atom is
                     picHeaderPos = w.BaseStream.Position;
                     w.Write(0); // Frame size placeholder to be rewritten in a few lines
-                    w.Write("covr"u8.ToArray());
+                    w.Write("covr");
                     firstPic = false;
                 }
 
@@ -2211,15 +2211,15 @@ namespace ATL.AudioData.IO
                     if (2 == frameCodeComponents.Length && !frameCodeComponents[0].StartsWith("--")) nmespace = frameCodeComponents[0];
                     string fieldCode = frameCodeComponents[^1];
 
-                    writer.Write("----"u8.ToArray());
+                    writer.Write("----");
 
                     writer.Write(StreamUtils.EncodeBEInt32(nmespace.Length + 4 + 4 + 4));
-                    writer.Write("mean"u8.ToArray());
+                    writer.Write("mean");
                     writer.Write(frameFlags);
                     writer.Write(Utils.Latin1Encoding.GetBytes(nmespace));
 
                     writer.Write(StreamUtils.EncodeBEInt32(fieldCode.Length + 4 + 4 + 4));
-                    writer.Write("name"u8.ToArray());
+                    writer.Write("name");
                     writer.Write(frameFlags);
                     writer.Write(Utils.Latin1Encoding.GetBytes(fieldCode));
                 }
@@ -2232,7 +2232,7 @@ namespace ATL.AudioData.IO
             // == METADATA VALUE ==
             var frameSizePos2 = writer.BaseStream.Position;
             writer.Write(0); // Frame size placeholder to be rewritten in a few lines
-            writer.Write("data"u8.ToArray());
+            writer.Write("data");
 
             int frameClass = 1;
             if (frameClasses_mp4.TryGetValue(frameCode, out var value1)) frameClass = value1;
@@ -2287,7 +2287,7 @@ namespace ATL.AudioData.IO
 
                                 frameSizePos2 = writer.BaseStream.Position;
                                 writer.Write(0); // Frame size placeholder to be rewritten in a few lines
-                                writer.Write("data"u8.ToArray());
+                                writer.Write("data");
                                 writer.Write(StreamUtils.EncodeBEInt32(frameClass));
                                 writer.Write(frameFlags);
                             }
@@ -2393,7 +2393,7 @@ namespace ATL.AudioData.IO
             var frameSizePos = w.BaseStream.Position;
 
             w.Write(0); // To be rewritten at the end of the method
-            w.Write("Xtra"u8.ToArray());
+            w.Write("Xtra");
 
             // Write all fields
             foreach (MetaFieldInfo fieldInfo in xtraTags)
@@ -2437,7 +2437,7 @@ namespace ATL.AudioData.IO
 
             var frameSizePos = w.BaseStream.Position;
             w.Write(0); // To be rewritten at the end of the method
-            w.Write("chpl"u8.ToArray());
+            w.Write("chpl");
 
             w.Write([1, 0, 0, 0, 0]); // Version, flags and reserved byte
 
@@ -2468,7 +2468,7 @@ namespace ATL.AudioData.IO
 
             long trefPos = w.BaseStream.Position;
             w.Write(0);
-            w.Write("tref"u8.ToArray());
+            w.Write("tref");
 
             writeQTChaptersChap(w, qtChapterTextTrackNum, qtChapterPictureTrackNum, chapters);
 
@@ -2485,7 +2485,7 @@ namespace ATL.AudioData.IO
 
             long chapPos = w.BaseStream.Position;
             w.Write(0);
-            w.Write("chap"u8.ToArray());
+            w.Write("chap");
 
             if (qtChapterTextTrackNum > 0)
                 w.Write(StreamUtils.EncodeBEInt32(qtChapterTextTrackNum));
@@ -2513,7 +2513,7 @@ namespace ATL.AudioData.IO
                 w.Write(titleBytes);
                 // Magic sequence (always the same)
                 w.Write(StreamUtils.EncodeBEInt32(12));
-                w.Write("encd"u8.ToArray());
+                w.Write("encd");
                 w.Write(StreamUtils.EncodeBEInt32(256));
             }
 
@@ -2555,11 +2555,11 @@ namespace ATL.AudioData.IO
             // TRACK
             long trakPos = w.BaseStream.Position;
             w.Write(0);
-            w.Write("trak"u8.ToArray());
+            w.Write("trak");
 
             // TRACK HEADER BEGIN
             w.Write(StreamUtils.EncodeBEInt32(92)); // Standard size
-            w.Write("tkhd"u8.ToArray());
+            w.Write("tkhd");
 
             w.Write((byte)0); // Version
             w.Write((short)0); // Flags(bytes 2,3)
@@ -2598,11 +2598,11 @@ namespace ATL.AudioData.IO
             // MEDIA BEGIN
             long mdiaPos = w.BaseStream.Position;
             w.Write(0);
-            w.Write("mdia"u8.ToArray());
+            w.Write("mdia");
 
             // MEDIA HEADER
             w.Write(StreamUtils.EncodeBEInt32(32)); // Standard size
-            w.Write("mdhd"u8.ToArray());
+            w.Write("mdhd");
             w.Write(0); // Version and flags
 
             w.Write(StreamUtils.EncodeBEUInt32(getMacDateNow())); // Creation date
@@ -2621,14 +2621,14 @@ namespace ATL.AudioData.IO
             // MEDIA HANDLER
             long hdlrPos = w.BaseStream.Position;
             w.Write(0); // Temp; will be rewritten later
-            w.Write("hdlr"u8.ToArray());
+            w.Write("hdlr");
             w.Write(0); // Version and flags
 
             w.Write(0); // Quicktime type
             if (isText)
-                w.Write("text"u8.ToArray()); // Subtype
+                w.Write("text"); // Subtype
             else
-                w.Write("vide"u8.ToArray()); // Subtype
+                w.Write("vide"); // Subtype
             w.Write(0); // Reserved
             w.Write(0); // Reserved
             w.Write(0); // Reserved
@@ -2642,16 +2642,16 @@ namespace ATL.AudioData.IO
             // MEDIA INFORMATION
             w.BaseStream.Seek(minfPos, SeekOrigin.Begin);
             w.Write(0);
-            w.Write("minf"u8.ToArray());
+            w.Write("minf");
 
             // BASE MEDIA INFORMATION HEADER
             if (isText)
             {
                 w.Write(StreamUtils.EncodeBEInt32(76)); // Standard size
-                w.Write("gmhd"u8.ToArray());
+                w.Write("gmhd");
 
                 w.Write(StreamUtils.EncodeBEInt32(24)); // Standard size
-                w.Write("gmin"u8.ToArray());
+                w.Write("gmin");
                 w.Write(0); // Version and flags
                 w.Write(StreamUtils.EncodeBEInt16((short)64)); // Graphics mode
                 w.Write([0x80, 0]); // Opcolor 1
@@ -2661,16 +2661,16 @@ namespace ATL.AudioData.IO
 
                 w.Write(StreamUtils.EncodeBEInt32(44)); // Standard size
                 if (isText)
-                    w.Write("text"u8.ToArray()); // Subtype
+                    w.Write("text"); // Subtype
                 else
-                    w.Write("vide"u8.ToArray()); // Subtype
+                    w.Write("vide"); // Subtype
                 // Matrix (keep values of sample file)
                 w.Write([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x40, 0, 0, 0]);
             }
             else
             {
                 w.Write(StreamUtils.EncodeBEInt32(20)); // Standard size
-                w.Write("vmhd"u8.ToArray());
+                w.Write("vmhd");
 
                 w.Write((byte)0); // Version
                 w.Write((short)0); // Flags, bytes 2 and 3
@@ -2685,26 +2685,26 @@ namespace ATL.AudioData.IO
 
             // DATA INFORMATION
             w.Write(StreamUtils.EncodeBEInt32(36)); // Predetermined size
-            w.Write("dinf"u8.ToArray());
+            w.Write("dinf");
 
             // DATA REFERENCE
             w.Write(StreamUtils.EncodeBEInt32(28)); // Predetermined size
-            w.Write("dref"u8.ToArray());
+            w.Write("dref");
             w.Write(0); // Version and flags
             w.Write(StreamUtils.EncodeBEInt32(1)); // Number of refs
             w.Write(StreamUtils.EncodeBEInt32(12)); // Entry length
-            w.Write("url "u8.ToArray()); // Entry code
+            w.Write("url "); // Entry code
             w.Write(StreamUtils.EncodeBEInt32(1)); // Entry data
 
             // SAMPLE TABLE BEGIN
             long stblPos = w.BaseStream.Position;
             w.Write(0);
-            w.Write("stbl"u8.ToArray());
+            w.Write("stbl");
 
             // SAMPLE DESCRIPTION
             long stsdPos = w.BaseStream.Position;
             w.Write(0);
-            w.Write("stsd"u8.ToArray());
+            w.Write("stsd");
             w.Write(0); // Version and flags
             w.Write(StreamUtils.EncodeBEInt32(1)); // Number of descriptions
 
@@ -2713,7 +2713,7 @@ namespace ATL.AudioData.IO
             if (isText)
             {
                 // General structure
-                w.Write("text"u8.ToArray()); // Subtype ('text' for text; 'tx3g' for subtitles)
+                w.Write("text"); // Subtype ('text' for text; 'tx3g' for subtitles)
                 w.Write(0); // Reserved
                 w.Write((short)0); // Reserved
                 w.Write(StreamUtils.EncodeBEInt16(1)); // Data reference index (TODO - is that dynamic ?)
@@ -2737,7 +2737,7 @@ namespace ATL.AudioData.IO
             {
                 // General structure
                 // TODO PNG support
-                w.Write("jpeg"u8.ToArray()); // Subtype
+                w.Write("jpeg"); // Subtype
                 w.Write(0); // Reserved
                 w.Write((short)0); // Reserved
                 w.Write(StreamUtils.EncodeBEInt16(1)); // Data reference index (TODO - is that dynamic ?)
@@ -2775,7 +2775,7 @@ namespace ATL.AudioData.IO
             // TIME TO SAMPLE START
             long sttsPos = w.BaseStream.Position;
             w.Write(0);
-            w.Write("stts"u8.ToArray());
+            w.Write("stts");
             w.Write(0); // Version and flags
             w.Write(StreamUtils.EncodeBEInt32(workingChapters.Count));
             foreach (ChapterInfo chapter in workingChapters)
@@ -2792,7 +2792,7 @@ namespace ATL.AudioData.IO
             // SAMPLE <-> CHUNK START
             long stscPos = w.BaseStream.Position;
             w.Write(0);
-            w.Write("stsc"u8.ToArray());
+            w.Write("stsc");
             w.Write(0); // Version and flags
             w.Write(StreamUtils.EncodeBEInt32(1));
             // Attach all samples to 1st chunk
@@ -2808,7 +2808,7 @@ namespace ATL.AudioData.IO
             // SAMPLE SIZE START
             long stszPos = w.BaseStream.Position;
             w.Write(0);
-            w.Write("stsz"u8.ToArray());
+            w.Write("stsz");
             w.Write(0); // Version and flags
             w.Write(0); // Different block sizes
             w.Write(StreamUtils.EncodeBEInt32(workingChapters.Count));
@@ -2839,7 +2839,7 @@ namespace ATL.AudioData.IO
             // CHUNK OFFSET START
             long stcoPos = w.BaseStream.Position;
             w.Write(0);
-            w.Write("stco"u8.ToArray());
+            w.Write("stco");
             w.Write(0); // Version and flags
 
             w.Write(StreamUtils.EncodeBEInt32(1));
@@ -2917,7 +2917,7 @@ namespace ATL.AudioData.IO
 
             uint size = 8 + 16 + (uint)data.Length;
             w.Write(StreamUtils.EncodeBEUInt32(size));
-            w.Write("uuid"u8.ToArray());
+            w.Write("uuid");
             w.Write(Utils.ParseHex(keyNominal));
             w.Write(data);
 

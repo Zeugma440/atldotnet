@@ -123,7 +123,7 @@ namespace ATL.AudioData.IO
         private const int TRACKTYPE_AUDIO = 2;
 
         // Mapping between MKV format ID and ATL Codec IDs
-        // 
+        // https://www.matroska.org/technical/codec_specs.html
         private static readonly Dictionary<string, Tuple<short, byte>> codecsMappingCodes = new()
         {
             { "A_MPEG/L3", Format.MakeKey(AudioCodecs.MPEG, 3) },

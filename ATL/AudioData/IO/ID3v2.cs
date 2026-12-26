@@ -1714,7 +1714,7 @@ namespace ATL.AudioData.IO
 
                 // Default unique toc ID
                 frameDataPos = frameWriter.BaseStream.Position;
-                frameWriter.Write("toc"u8.ToArray());
+                frameWriter.Write("toc");
                 frameWriter.Write('\0');
 
                 // CTOC flags : no parents; chapters are in order
