@@ -484,8 +484,8 @@ namespace ATL
             }
 
             IMetaDataIO metadata = fileIO.Metadata;
-            MetadataFormats = new List<Format>(metadata.MetadataFormats);
-            SupportedMetadataFormats = new List<Format>(fileIO.GetSupportedMetas().Select(f => MetaDataIOFactory.GetInstance().getFormat((int)f)));
+            MetadataFormats = [.. metadata.MetadataFormats];
+            SupportedMetadataFormats = [.. fileIO.GetSupportedMetas().Select(f => MetaDataIOFactory.GetInstance().getFormat((int)f))];
 
             mimeType = fileIO.AudioFormat.MimeList.FirstOrDefault();
 
