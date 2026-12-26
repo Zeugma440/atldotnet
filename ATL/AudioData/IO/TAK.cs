@@ -12,7 +12,7 @@ namespace ATL.AudioData.IO
     /// </summary>
 	class TAK : IAudioDataIO
     {
-        public static readonly byte[] TAK_ID = Utils.Latin1Encoding.GetBytes("tBaK");
+        public static readonly byte[] TAK_ID = "tBaK"u8.ToArray();
 
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.APE];
 

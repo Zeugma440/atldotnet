@@ -371,8 +371,8 @@ namespace Commons
 
                     case ImageFormat.Png:
                         Span<byte> intData = stackalloc byte[4];
-                        byte[] IHDRChunkSignature = Utils.Latin1Encoding.GetBytes("IHDR");
-                        byte[] PaletteChunkSignature = Utils.Latin1Encoding.GetBytes("PLTE");
+                        byte[] IHDRChunkSignature = "IHDR"u8.ToArray();
+                        byte[] PaletteChunkSignature = "PLTE"u8.ToArray();
 
                         // Skip header
                         s.Seek(8, SeekOrigin.Begin);
@@ -455,7 +455,7 @@ namespace Commons
                         // Lossy WEBP = 8-bits pixels (YUV420) + 8-bits alpha
                         props.ColorDepth = 32;
 
-                        byte[] WebpBaseChunkSignature = Utils.Latin1Encoding.GetBytes("VP8");
+                        byte[] WebpBaseChunkSignature = "VP8"u8.ToArray();
                         if (StreamUtils.FindSequence(s, WebpBaseChunkSignature, limit))
                         {
                             char c = (char)s.ReadByte();

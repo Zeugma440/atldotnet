@@ -14,13 +14,13 @@ namespace ATL.AudioData.IO
 	class DFF : IAudioDataIO, IMetaDataEmbedder
     {
         // Header IDs
-        private static readonly byte[] DFF_ID = Utils.Latin1Encoding.GetBytes("FRM8");
-        private static readonly byte[] DSD_ID = Utils.Latin1Encoding.GetBytes("DSD ");
-        private static readonly byte[] PROP_ID = Utils.Latin1Encoding.GetBytes("PROP");
+        private static readonly byte[] DFF_ID = "FRM8"u8.ToArray();
+        private static readonly byte[] DSD_ID = "DSD "u8.ToArray();
+        private static readonly byte[] PROP_ID = "PROP"u8.ToArray();
         private const string ID3__ID = "ID3 ";
         private static readonly byte[] ID3_ID = Utils.Latin1Encoding.GetBytes(ID3__ID);
-        private static readonly byte[] FS_ID = Utils.Latin1Encoding.GetBytes("FS  ");
-        private static readonly byte[] CHNL_ID = Utils.Latin1Encoding.GetBytes("CHNL");
+        private static readonly byte[] FS_ID = "FS  "u8.ToArray();
+        private static readonly byte[] CHNL_ID = "CHNL"u8.ToArray();
 
         // Multichannel channels IDs
         private const string LEFT_SURROUND_ID = "LS  ";

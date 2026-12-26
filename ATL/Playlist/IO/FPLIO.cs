@@ -1,5 +1,4 @@
 #nullable enable
-using Commons;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,9 +14,9 @@ namespace ATL.Playlist.IO
     /// </summary>
     public class FPLIO : PlaylistIO
     {
-        private static readonly byte[] FILE_IDENTIFIER = Utils.Latin1Encoding.GetBytes("file://");
-        private static readonly byte[] HTTP_IDENTIFIER = Utils.Latin1Encoding.GetBytes("http://");
-        private static readonly byte[] HTTPS_IDENTIFIER = Utils.Latin1Encoding.GetBytes("https://");
+        private static readonly byte[] FILE_IDENTIFIER = "file://"u8.ToArray();
+        private static readonly byte[] HTTP_IDENTIFIER = "http://"u8.ToArray();
+        private static readonly byte[] HTTPS_IDENTIFIER = "https://"u8.ToArray();
 
         /// <summary>
         /// Constructor

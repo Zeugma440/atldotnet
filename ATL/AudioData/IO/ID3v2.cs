@@ -69,12 +69,12 @@ namespace ATL.AudioData.IO
         private TagInfo tagHeader;
 
         // Technical 'shortcut' data
-        private static readonly byte[] BOM_UTF16_LE = { 0xFF, 0xFE };
-        private static readonly byte[] BOM_UTF16_BE = { 0xFE, 0xFF };
-        private static readonly byte[] BOM_NONE = Array.Empty<byte>();
+        private static readonly byte[] BOM_UTF16_LE = [0xFF, 0xFE];
+        private static readonly byte[] BOM_UTF16_BE = [0xFE, 0xFF];
+        private static readonly byte[] BOM_NONE = [];
 
-        private static readonly byte[] NULLTERMINATOR = { 0x00 };
-        private static readonly byte[] NULLTERMINATOR_2 = { 0x00, 0x00 };
+        private static readonly byte[] NULLTERMINATOR = [0x00];
+        private static readonly byte[] NULLTERMINATOR_2 = [0x00, 0x00];
 
         // Tag flags
         private const byte FLAG_TAG_UNSYNCHRONIZED = 0b10000000;
@@ -619,7 +619,7 @@ namespace ATL.AudioData.IO
             Encoding encoding,
             int dataSize)
         {
-            RichStructure result = new RichStructure();
+            RichStructure result = new();
             long initialPos = source.Position;
 
             // Langage ID
@@ -1714,7 +1714,7 @@ namespace ATL.AudioData.IO
 
                 // Default unique toc ID
                 frameDataPos = frameWriter.BaseStream.Position;
-                frameWriter.Write(Utils.Latin1Encoding.GetBytes("toc"));
+                frameWriter.Write("toc"u8.ToArray());
                 frameWriter.Write('\0');
 
                 // CTOC flags : no parents; chapters are in order

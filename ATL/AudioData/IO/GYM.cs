@@ -24,7 +24,7 @@ namespace ATL.AudioData.IO
     /// </summary>
     class GYM : MetaDataIO, IAudioDataIO
     {
-        private static readonly byte[] GYM_SIGNATURE = Utils.Latin1Encoding.GetBytes("GYMX");
+        private static readonly byte[] GYM_SIGNATURE = "GYMX"u8.ToArray();
 
         private const int GYM_HEADER_SIZE = 428;
 

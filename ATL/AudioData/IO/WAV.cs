@@ -28,9 +28,9 @@ namespace ATL.AudioData.IO
         // Format type names
         public const string WAV_FORMAT_UNKNOWN = "Unknown";
 
-        private static readonly byte[] HEADER_RIFF = Utils.Latin1Encoding.GetBytes("RIFF");
-        private static readonly byte[] HEADER_RIFX = Utils.Latin1Encoding.GetBytes("RIFX");
-        private static readonly byte[] HEADER_RF64 = Utils.Latin1Encoding.GetBytes("RF64");
+        private static readonly byte[] HEADER_RIFF = "RIFF"u8.ToArray();
+        private static readonly byte[] HEADER_RIFX = "RIFX"u8.ToArray();
+        private static readonly byte[] HEADER_RF64 = "RF64"u8.ToArray();
 
         private const string FORMAT_WAVE = "WAVE";
 

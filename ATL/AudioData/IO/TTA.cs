@@ -14,7 +14,7 @@ namespace ATL.AudioData.IO
     /// </summary>
 	class TTA : IAudioDataIO
     {
-        private static readonly byte[] TTA_SIGNATURE = Utils.Latin1Encoding.GetBytes("TTA1");
+        private static readonly byte[] TTA_SIGNATURE = "TTA1"u8.ToArray();
 
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = { MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V1 };
 

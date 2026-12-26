@@ -15,7 +15,7 @@ namespace ATL.AudioData.IO
     /// </summary>
     class IT : MetaDataIO, IAudioDataIO
     {
-        private static readonly byte[] IT_SIGNATURE = Utils.Latin1Encoding.GetBytes("IMPM");
+        private static readonly byte[] IT_SIGNATURE = "IMPM"u8.ToArray();
 
         private const string ZONE_TITLE = "title";
 

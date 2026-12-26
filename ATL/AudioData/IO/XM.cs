@@ -17,7 +17,7 @@ namespace ATL.AudioData.IO
     {
         private const string ZONE_TITLE = "title";
 
-        private static readonly byte[] XM_SIGNATURE = Utils.Latin1Encoding.GetBytes("Extended Module: ");
+        private static readonly byte[] XM_SIGNATURE = "Extended Module: "u8.ToArray();
 
 #pragma warning disable S1144 // Unused private types or members should be removed
         // Effects (NB : very close to the MOD effect codes)

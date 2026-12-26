@@ -277,7 +277,7 @@ namespace ATL.AudioData.IO
 #pragma warning restore S1144
         #endregion
 
-        private static readonly byte[] MIDI_FILE_HEADER = Utils.Latin1Encoding.GetBytes("MThd");
+        private static readonly byte[] MIDI_FILE_HEADER = "MThd"u8.ToArray();
         private const string MIDI_TRACK_HEADER = "MTrk";
 
         private const int DEFAULT_TEMPO = 500; // Default MIDI tempo is 120bpm, 500ms per beat

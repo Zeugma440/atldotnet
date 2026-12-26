@@ -1,5 +1,4 @@
 using ATL.Logging;
-using Commons;
 using System;
 using System.Buffers.Binary;
 using System.IO;
@@ -14,8 +13,8 @@ namespace ATL.AudioData.IO
 	class DSF : IAudioDataIO, IMetaDataEmbedder
     {
         // Header IDs
-        private static readonly byte[] DSD_ID = Utils.Latin1Encoding.GetBytes("DSD ");
-        private static readonly byte[] FMT_ID = Utils.Latin1Encoding.GetBytes("fmt ");
+        private static readonly byte[] DSD_ID = "DSD "u8.ToArray();
+        private static readonly byte[] FMT_ID = "fmt "u8.ToArray();
         private const string ID3_ID = "ID3 ";
 
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.ID3V2];

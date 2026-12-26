@@ -21,7 +21,7 @@ namespace ATL.AudioData.IO
         private const string ZONE_EXTENDED = "extended";
         private const string ZONE_HEADER = "header";
 
-        private static readonly byte[] SPC_FORMAT_TAG = Utils.Latin1Encoding.GetBytes("SNES-SPC700 Sound File Data");
+        private static readonly byte[] SPC_FORMAT_TAG = "SNES-SPC700 Sound File Data"u8.ToArray();
         private const string XTENDED_TAG = "xid6";
 
 #pragma warning disable S1144 // Unused private types or members should be removed

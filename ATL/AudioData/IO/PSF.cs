@@ -34,7 +34,7 @@ namespace ATL.AudioData.IO
         public const string TAG_LENGTH = "length";
         public const string TAG_FADE = "fade";
 
-        private static readonly byte[] PSF_FORMAT_TAG = Utils.Latin1Encoding.GetBytes("PSF");
+        private static readonly byte[] PSF_FORMAT_TAG = "PSF"u8.ToArray();
         private const string TAG_HEADER = "[TAG]";
         private const uint HEADER_LENGTH = 16;
 
@@ -411,7 +411,7 @@ namespace ATL.AudioData.IO
             w.Write(Utils.Latin1Encoding.GetBytes(TAG_HEADER));
 
             // Announce UTF-8 support
-            w.Write(Utils.Latin1Encoding.GetBytes("utf8=1"));
+            w.Write("utf8=1"u8.ToArray());
             w.Write(LINE_FEED);
 
             IDictionary<Field, string> map = tag.ToStringMap();

@@ -34,7 +34,7 @@ namespace ATL.AudioData.IO
         // Channel mode names
         public static readonly string[] MONKEY_MODE = ["Unknown", "Mono", "Stereo"];
 
-        private static readonly byte[] FILE_HEADER = Utils.Latin1Encoding.GetBytes("MAC ");
+        private static readonly byte[] FILE_HEADER = "MAC "u8.ToArray();
         // ReSharper restore UnusedMember.Global
 
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.APE, MetaDataIOFactory.TagType.ID3V2, MetaDataIOFactory.TagType.ID3V1];

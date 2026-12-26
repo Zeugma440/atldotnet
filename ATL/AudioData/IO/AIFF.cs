@@ -28,7 +28,7 @@ namespace ATL.AudioData.IO
     {
 #pragma warning disable S1144 // Unused private types or members should be removed
 #pragma warning disable IDE0051 // Remove unused private members
-        public static readonly byte[] AIFF_CONTAINER_ID = Utils.Latin1Encoding.GetBytes("FORM");
+        public static readonly byte[] AIFF_CONTAINER_ID = "FORM"u8.ToArray();
 
         private const string FORMTYPE_AIFF = "AIFF";
         private const string FORMTYPE_AIFC = "AIFC";

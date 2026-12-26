@@ -45,7 +45,7 @@ namespace ATL.AudioData.IO
         private const int MAX_PAGE_SIZE = 255 * 255;
 
         // Ogg page header ID
-        private static readonly byte[] OGG_PAGE_ID = Utils.Latin1Encoding.GetBytes("OggS");
+        private static readonly byte[] OGG_PAGE_ID = "OggS"u8.ToArray();
 
         // Vorbis identification packet (frame) ID
         private static readonly byte[] VORBIS_HEADER_ID = [1, 0x76, 0x6F, 0x72, 0x62, 0x69, 0x73]; // 1 + "vorbis"
@@ -62,10 +62,10 @@ namespace ATL.AudioData.IO
 
 
         // Opus parameter frame ID
-        private static readonly byte[] OPUS_HEADER_ID = Utils.Latin1Encoding.GetBytes("OpusHead");
+        private static readonly byte[] OPUS_HEADER_ID = "OpusHead"u8.ToArray();
 
         // Opus tag frame ID
-        private static readonly byte[] OPUS_TAG_ID = Utils.Latin1Encoding.GetBytes("OpusTags");
+        private static readonly byte[] OPUS_TAG_ID = "OpusTags"u8.ToArray();
 
 
         // FLAC identification packet (frame) ID
@@ -73,7 +73,7 @@ namespace ATL.AudioData.IO
 
 
         // Speex identification packet (frame) ID
-        private static readonly byte[] SPEEX_HEADER_ID = Utils.Latin1Encoding.GetBytes("Speex   ");
+        private static readonly byte[] SPEEX_HEADER_ID = "Speex   "u8.ToArray();
 
 
         // According to id3.org (FAQ), ID3 is not compatible with OGG. Hence ATL does not allow ID3 tags to be written on OGG files; native is for VorbisTag
@@ -111,33 +111,20 @@ namespace ATL.AudioData.IO
 
 
         // Ogg page header
-        private sealed class OggPageHeader
+        private sealed class OggPageHeader(int streamId = 0)
         {
-            private byte[] ID;                                              // Always "OggS"
-            private byte StreamVersion;                          // Stream structure version
-            public byte TypeFlag;                                        // Header type flag
-            public ulong AbsolutePosition;                      // Absolute granule position
-            public int StreamId;                                     // Stream serial number
-            public int PageNumber;                                   // Page sequence number
-            private uint Checksum;                                             // Page CRC32
+            private byte[] ID = OGG_PAGE_ID;                                              // Always "OggS"
+            private byte StreamVersion = 0;                          // Stream structure version
+            public byte TypeFlag = 0;                                        // Header type flag
+            public ulong AbsolutePosition = ulong.MaxValue;                      // Absolute granule position
+            public int StreamId = streamId;                                     // Stream serial number
+            public int PageNumber = 1;                                   // Page sequence number
+            private uint Checksum = 0;                                             // Page CRC32
             public byte Segments;                                 // Number of page segments
             public byte[] LacingValues;                     // Lacing values - segment sizes
-            public long Offset;                                             // Header offset
+            public long Offset = 0;                                             // Header offset
 
-            private int forcedPageSize;                          // Page size (forced value)
-
-            public OggPageHeader(int streamId = 0)
-            {
-                ID = OGG_PAGE_ID;
-                StreamVersion = 0; // Constant
-                TypeFlag = 0;
-                AbsolutePosition = ulong.MaxValue;
-                StreamId = streamId;
-                PageNumber = 1;
-                Checksum = 0;
-                Offset = 0;
-                forcedPageSize = -1;
-            }
+            private int forcedPageSize = -1;                          // Page size (forced value)
 
             public void ReadFromStream(Stream r)
             {
@@ -166,7 +153,7 @@ namespace ATL.AudioData.IO
 
             public static OggPageHeader ReadFromStream(BufferedBinaryReader r)
             {
-                OggPageHeader result = new OggPageHeader
+                OggPageHeader result = new()
                 {
                     Offset = r.Position,
                     ID = r.ReadBytes(4),
@@ -234,8 +221,8 @@ namespace ATL.AudioData.IO
 
             public void Reset()
             {
-                ID = Array.Empty<byte>();
-                BitstreamVersion = Array.Empty<byte>();
+                ID = [];
+                BitstreamVersion = [];
                 ChannelMode = 0;
                 SampleRate = 0;
                 BitRateMaximal = 0;
@@ -281,7 +268,7 @@ namespace ATL.AudioData.IO
 
             public void Reset()
             {
-                ID = Array.Empty<byte>();
+                ID = [];
                 Version = 0;
                 OutputChannelCount = 0;
                 PreSkip = 0;
@@ -345,8 +332,8 @@ namespace ATL.AudioData.IO
 
             public void Reset()
             {
-                ID = Array.Empty<byte>();
-                VersionStr = Array.Empty<byte>();
+                ID = [];
+                VersionStr = [];
                 Version = 0;
                 HeaderSize = 0;
                 Rate = 0;

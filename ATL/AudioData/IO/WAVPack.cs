@@ -1,4 +1,3 @@
-using Commons;
 using System;
 using System.IO;
 using System.Linq;
@@ -13,7 +12,7 @@ namespace ATL.AudioData.IO
     /// </summary>
 	class WAVPack : IAudioDataIO
     {
-        private static readonly byte[] WAVPACK_HEADER = Utils.Latin1Encoding.GetBytes("wvpk");
+        private static readonly byte[] WAVPACK_HEADER = "wvpk"u8.ToArray();
 
         private SizeInfo sizeInfo;
 

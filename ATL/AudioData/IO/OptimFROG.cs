@@ -1,4 +1,3 @@
-using Commons;
 using System;
 using System.Buffers.Binary;
 using System.IO;
@@ -12,7 +11,7 @@ namespace ATL.AudioData.IO
     /// </summary>
 	class OptimFrog : IAudioDataIO
     {
-        private static readonly byte[] OFR_SIGNATURE = Utils.Latin1Encoding.GetBytes("OFR ");
+        private static readonly byte[] OFR_SIGNATURE = "OFR "u8.ToArray();
 
 #pragma warning disable S1144 // Unused private types or members should be removed
         private static readonly string[] OFR_COMPRESSION =

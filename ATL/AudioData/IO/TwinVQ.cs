@@ -18,7 +18,7 @@ namespace ATL.AudioData.IO
 	partial class TwinVQ : MetaDataIO, IAudioDataIO
     {
         // Twin VQ header ID
-        private static readonly byte[] TWIN_ID = Utils.Latin1Encoding.GetBytes("TWIN");
+        private static readonly byte[] TWIN_ID = "TWIN"u8.ToArray();
 
         private static readonly MetaDataIOFactory.TagType[] SUPPORTED_METAS = [MetaDataIOFactory.TagType.NATIVE, MetaDataIOFactory.TagType.ID3V1];
 

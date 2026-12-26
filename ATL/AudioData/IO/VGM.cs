@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using ATL.Logging;
 using static ATL.AudioData.AudioDataManager;
-using Commons;
 using System.Text;
 using System.IO.Compression;
 using static ATL.ChannelsArrangements;
@@ -23,8 +22,8 @@ namespace ATL.AudioData.IO
     /// </summary>
     class VGM : MetaDataIO, IAudioDataIO
     {
-        private static readonly byte[] VGM_SIGNATURE = Utils.Latin1Encoding.GetBytes("Vgm ");
-        private static readonly byte[] GD3_SIGNATURE = Utils.Latin1Encoding.GetBytes("Gd3 ");
+        private static readonly byte[] VGM_SIGNATURE = "Vgm "u8.ToArray();
+        private static readonly byte[] GD3_SIGNATURE = "Gd3 "u8.ToArray();
 
         private const int VGM_HEADER_SIZE = 256;
 
@@ -270,7 +269,7 @@ namespace ATL.AudioData.IO
                     return IMetaDataIO.ReadStatus.KO;
                 }
 
-                using GZipStream gzStream = new GZipStream(reader, CompressionMode.Decompress);
+                using GZipStream gzStream = new(reader, CompressionMode.Decompress);
                 var memStream = new MemoryStream();
                 StreamUtils.CopyStream(gzStream, memStream);
                 memStream.Seek(0, SeekOrigin.Begin);
@@ -290,7 +289,7 @@ namespace ATL.AudioData.IO
 
         private int write(TagData tag, BinaryWriter w)
         {
-            byte[] endString = new byte[] { 0, 0 };
+            byte[] endString = [0, 0];
             int result = 11; // 11 fields to write
             var holder = new TagHolder(tag);
             Encoding unicodeEncoder = Encoding.Unicode;
