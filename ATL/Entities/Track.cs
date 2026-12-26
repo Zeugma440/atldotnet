@@ -487,7 +487,7 @@ namespace ATL
             MetadataFormats = [.. metadata.MetadataFormats];
             SupportedMetadataFormats = [.. fileIO.GetSupportedMetas().Select(f => MetaDataIOFactory.GetInstance().getFormat((int)f))];
 
-            mimeType = fileIO.AudioFormat.MimeList.FirstOrDefault();
+            mimeType = fileIO.AudioFormat.MimeList.FirstOrDefault("");
 
             if (onlyReadEmbeddedPictures || !parameters.LoadPicturesOnDemand)
             {
