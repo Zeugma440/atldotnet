@@ -1,4 +1,5 @@
 ﻿using ATL.AudioData;
+using Commons;
 using static ATL.ChannelsArrangements;
 using static ATL.AudioData.AudioDataIOFactory;
 
@@ -145,6 +146,45 @@ namespace ATL.test.IO
             testGenericAudio("MP4/fragmented.mp4", CID_MP4, AudioCodecs.AAC, 87211, 0, -1, 48000, false, CF_LOSSY, MONO, "MPEG-4 Part 14 / Advanced Audio Coding LC", 18820, 2252);
 
             testGenericAudio("MP4/ac3.mp4", CID_MP4, AudioCodecs.AC3, 10016, 192, -1, 48000, false, CF_LOSSY, STEREO, "MPEG-4 Part 14 / Dolby AC-3", 40, 240392);
+        }
+
+        [TestMethod]
+        public void Audio_MP4_QuickTimeSoundDescription()
+        {
+            // V1 : 16 more bytes, then the esds atom inside a wave atom
+            testMp4SoundDescription("MP4/qt_v1_aac.mov", "Advanced Audio Coding LC", -1, 48000, STEREO, CF_LOSSY);
+            // V2 : actual sample rate and channels are in the extra fields, then the alac atom inside a wave atom
+            testMp4SoundDescription("MP4/qt_v2_alac.mov", "Apple lossless audio", 24, 96000, STEREO, CF_LOSSLESS);
+        }
+
+        [TestMethod]
+        public void Audio_MP4_IsoSampleEntryV1()
+        {
+            // Same version number as QuickTime V1, but without its 16 extra bytes
+            string testFileLocation = TestUtils.CopyAsTempTestFile("MP4/mp4.m4a");
+            using (FileStream fs = new FileStream(testFileLocation, FileMode.Open, FileAccess.ReadWrite))
+            {
+                Assert.IsTrue(StreamUtils.FindSequence(fs, Utils.Latin1Encoding.GetBytes("stsd")));
+                fs.WriteByte(1); // Version of the stsd atom
+                Assert.IsTrue(StreamUtils.FindSequence(fs, Utils.Latin1Encoding.GetBytes("mp4a")));
+                fs.Seek(9, SeekOrigin.Current);
+                fs.WriteByte(1); // Version of the sample entry
+            }
+
+            testMp4SoundDescription(testFileLocation, "Advanced Audio Coding LC", -1, 48000, ISO_3_4_1, CF_LOSSY);
+
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        private static void testMp4SoundDescription(string resource, string codecName, int bitDepth, int sampleRate, ChannelsArrangement channels, int codecFamily)
+        {
+            Track track = new Track(Path.IsPathRooted(resource) ? resource : TestUtils.GetResourceLocationRoot() + resource);
+
+            Assert.AreEqual("MPEG-4 Part 14 / " + codecName, track.AudioFormat.Name);
+            Assert.AreEqual(bitDepth, track.BitDepth);
+            Assert.AreEqual(sampleRate, track.SampleRate);
+            Assert.AreEqual(channels, track.ChannelsArrangement);
+            Assert.AreEqual(codecFamily, track.CodecFamily);
         }
 
         [TestMethod]
