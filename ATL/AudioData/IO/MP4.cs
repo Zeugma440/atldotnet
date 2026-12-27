@@ -2002,7 +2002,7 @@ namespace ATL.AudioData.IO
         ///  If atom not found : 0
         ///  - Item2 : Size of the atom header (may vary if using the 64-bit variant)
         /// </returns>
-        private static Tuple<uint, int> navigateToAtomSize(Stream source, string atomKey)
+        private static (uint, int) navigateToAtomSize(Stream source, string atomKey)
         {
             long atomSize = 0;
             string atomHeader;
@@ -2017,21 +2017,21 @@ namespace ATL.AudioData.IO
             {
                 if (!first) source.Seek(atomSize - atomHeaderSize, SeekOrigin.Current);
                 atomHeaderSize = 8; // Default variant where size takes up 32-bit
-                if (source.Read(data32) < 4) return new Tuple<uint, int>(0, atomHeaderSize);
+                if (source.Read(data32) < 4) return (0, atomHeaderSize);
                 atomSize = BinaryPrimitives.ReadUInt32BigEndian(data32);
-                if (source.Read(data32) < 4) return new Tuple<uint, int>(0, atomHeaderSize);
+                if (source.Read(data32) < 4) return (0, atomHeaderSize);
                 atomHeader = Utils.Latin1Encoding.GetString(data32);
                 if (1 == atomSize) // 64-bit size variant
                 {
                     atomHeaderSize += 8;
-                    if (source.Read(data64) < 8) return new Tuple<uint, int>(0, atomHeaderSize);
+                    if (source.Read(data64) < 8) return (0, atomHeaderSize);
                     atomSize = BinaryPrimitives.ReadInt64BigEndian(data64);
                 }
 
                 if (first) first = false;
                 // MDAT atoms don't count towards iterations as there can me _many_ of them on certain files
                 if (!atomHeader.Equals("mdat", StringComparison.OrdinalIgnoreCase)) iterations++;
-                if (iterations > 100) return new Tuple<uint, int>(0, atomHeaderSize);
+                if (iterations > 100) return (0, atomHeaderSize);
             } while (!atomKey.Equals(atomHeader) && source.Position + atomSize - atomHeaderSize < source.Length);
 
             if (source.Position + atomSize - atomHeaderSize > source.Length)
@@ -2041,14 +2041,14 @@ namespace ATL.AudioData.IO
                 {
                     uint actualSize = (uint)(source.Length - source.Position + atomHeaderSize - 4);
                     LogDelegator.GetLogDelegate()(Log.LV_WARNING, "atom " + atomKey + " has been declared with an incorrect size; using its actual size (" + actualSize + " bytes)");
-                    return new Tuple<uint, int>(actualSize, atomHeaderSize);
+                    return (actualSize, atomHeaderSize);
                 }
                 // atom not found
-                return new Tuple<uint, int>(0, atomHeaderSize);
+                return (0, atomHeaderSize);
             }
 
             var result = atomKey.Equals(atomHeader) ? (uint)atomSize : 0;
-            return new Tuple<uint, int>(result, atomHeaderSize);
+            return (result, atomHeaderSize);
         }
 
 
