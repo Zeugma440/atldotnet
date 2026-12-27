@@ -416,7 +416,9 @@ namespace ATL.test.IO
         [TestMethod]
         public void Audio_CAF()
         {
-            testGenericAudio("CAF/caf.caf", CID_CAF, AudioCodecs.Linear_PCM, 3235, 176, 16, 11025, false, CF_LOSSLESS, STEREO, "Apple Core Audio / Linear PCM (uncompressed)", 4080, 71340);
+            testGenericAudio("CAF/caf.caf", CID_CAF, AudioCodecs.Linear_PCM, 3235, 176, 8, 11025, false, CF_LOSSLESS, STEREO, "Apple Core Audio / Linear PCM (uncompressed)", 4080, 71340);
+            // No bit depth in the header of compressed formats
+            testGenericAudio("CAF/alac.caf", CID_CAF, AudioCodecs.ALAC, 200, 141, -1, 44100, true, CF_LOSSLESS, STEREO, "Apple Core Audio / Apple lossless audio", 136, 3541);
         }
 
         [TestMethod]

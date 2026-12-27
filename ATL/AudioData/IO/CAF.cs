@@ -145,7 +145,7 @@ namespace ATL.AudioData.IO
 
         public double BitRate { get; private set; }
 
-        public int BitDepth => (int)(bitsPerChannel * channelsPerFrame);
+        public int BitDepth => bitsPerChannel > 0 ? (int)bitsPerChannel : -1; // Set to 0 in files with a compressed format
 
         public double Duration { get; private set; }
 
