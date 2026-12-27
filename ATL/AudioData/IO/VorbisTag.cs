@@ -281,7 +281,7 @@ namespace ATL.AudioData.IO
 
         static int DecodeBase64(Span<byte> span)
         {
-            using var base64Block = new RentedBlock<char>(span.Length);
+            using var base64Block = RentedBlock<char>.Create(span.Length);
             var base64Data = base64Block.AsSpan();
 
             // Gets rid of unwanted zeroes
@@ -414,7 +414,7 @@ namespace ATL.AudioData.IO
             }
             else
             {
-                if (readComment(source, readParams) == IMetaDataIO.ReadStatus.KO)
+                if (readFramesFast(source, readParams) == IMetaDataIO.ReadStatus.KO)
                     return IMetaDataIO.ReadStatus.KO;
             }
 
@@ -439,12 +439,12 @@ namespace ATL.AudioData.IO
             return IMetaDataIO.ReadStatus.OK;
         }
 
-        private IMetaDataIO.ReadStatus readComment(Stream source, ReadTagParams readParams)
+        private IMetaDataIO.ReadStatus readFramesFast(Stream source, ReadTagParams readParams)
         {
             long endOffset = Math.Min(source.Length, readEndOffset);
 
             var blockSize = (int)(endOffset - initialTagOffset);
-            using var block = new RentedBlock<byte>(blockSize);
+            using var block = RentedBlock<byte>.Create(blockSize);
             var span = block.AsSpan(0, blockSize);
 
             if (source.ReadAtLeast(span, span.Length) < span.Length)
@@ -511,26 +511,26 @@ namespace ATL.AudioData.IO
 
         private IMetaDataIO.ReadStatus readVeryLargeComment(Stream source, ReadTagParams readParams)
         {
+            const int MAX_STACKALLOC_SIZE = 64;
+            Span<byte> scratchSpace = stackalloc byte[MAX_STACKALLOC_SIZE];
+
             long endOffset = Math.Min(source.Length, readEndOffset);
 
-            // putting it in code block forces the block dispose we are allocating for each comment
+            var vendorLength = source.ReadInt32();
+            if ((vendorLength < 0) || (vendorLength > (endOffset - source.Position)))
+                return IMetaDataIO.ReadStatus.KO;
+
+            if (vendorLength > 0)
             {
-                var vendorLength = source.ReadInt32();
-                if ((vendorLength < 0) || (vendorLength > (endOffset - source.Position)))
+                using var block = RentedBlock<byte>.Create(vendorLength, scratchSpace);
+                var span = block.AsSpan(0, vendorLength);
+
+                if (source.Read(span) != vendorLength)
                     return IMetaDataIO.ReadStatus.KO;
 
-                if (vendorLength > 0)
-                {
-                    using var block = new RentedBlock<byte>(vendorLength);
-                    var span = block.AsSpan(0, vendorLength);
-
-                    if (source.Read(span) != vendorLength)
-                        return IMetaDataIO.ReadStatus.KO;
-
-                    var vendorString = Encoding.UTF8.GetString(span).Trim();
-                    if (vendorString.Length > 0)
-                        SetMetaField(VENDOR_METADATA_ID, vendorString, readParams.ReadAllMetaFrames);
-                }
+                var vendorString = Encoding.UTF8.GetString(span).Trim();
+                if (vendorString.Length > 0)
+                    SetMetaField(VENDOR_METADATA_ID, vendorString, readParams.ReadAllMetaFrames);
             }
 
             var userCommentListLength = source.ReadInt32();
@@ -545,7 +545,7 @@ namespace ATL.AudioData.IO
                 if ((size < 0) || (size > (endOffset - position)))
                     return IMetaDataIO.ReadStatus.KO;
 
-                using var block = new RentedBlock<byte>(Math.Max(size, 512));
+                using var block = RentedBlock<byte>.Create(size, scratchSpace);
                 var buffer = block.AsSpan(0, size);
 
                 if (source.ReadAtLeast(buffer, buffer.Length) != buffer.Length)

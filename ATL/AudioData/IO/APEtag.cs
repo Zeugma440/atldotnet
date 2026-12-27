@@ -274,6 +274,9 @@ namespace ATL.AudioData.IO
 
         private bool readFramesLarge(BufferedBinaryReader source, TagInfo Tag, ReadTagParams readParams)
         {
+            const int MAX_STACKALLOC_SIZE = 64;
+            Span<byte> scratchSpace = stackalloc byte[MAX_STACKALLOC_SIZE];
+
             // Read all stored fields
             for (int iterator = 0; iterator < Tag.FrameCount; iterator++)
             {
@@ -291,7 +294,7 @@ namespace ATL.AudioData.IO
 
                 if (frameDataSize > 0)
                 {
-                    using var block = new RentedBlock<byte>(frameDataSize);
+                    using var block = RentedBlock<byte>.Create(frameDataSize, scratchSpace);
                     var valueSpan = block.AsSpan(0, frameDataSize);
                     if (source.ReadAtLeast(valueSpan, valueSpan.Length) <  valueSpan.Length) return false;
 
@@ -328,7 +331,7 @@ namespace ATL.AudioData.IO
             // Using Settings encoding to support rogue APE tags that use exotic charsets (though specs clearly say UTF-8)
 
             // QUERY should valueSpan.Length be enough? char = 2 bytes;
-            using var tb = new RentedBlock<char>(valueSpan.Length);
+            using var tb = RentedBlock<char>.Create(valueSpan.Length);
             var ts = tb.AsSpan();
 
             readParams.Params.DefaultTextEncoding.TryGetChars(valueSpan, ts, out var charsWritten);
@@ -398,7 +401,7 @@ namespace ATL.AudioData.IO
 
         private bool readFramesFast(BufferedBinaryReader source, TagInfo Tag, ReadTagParams readParams)
         {
-            using var block = new RentedBlock<byte>(Tag.Size);
+            using var block = RentedBlock<byte>.Create(Tag.Size);
             var span = block.AsSpan();
 
             if (source.ReadAtLeast(span, span.Length) < span.Length) return false;

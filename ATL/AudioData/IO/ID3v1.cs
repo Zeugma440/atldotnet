@@ -280,7 +280,7 @@ namespace ATL.AudioData.IO
             source.Seek(-ID3V1_TAG_SIZE, SeekOrigin.End);
 
             // ID3v1 tags are C-String(null-terminated)-based tags encoded in ASCII
-            using var block = new RentedBlock<byte>(ID3V1_TAG_SIZE);
+            using var block = RentedBlock<byte>.Create(ID3V1_TAG_SIZE);
             var span = block.AsSpan();
             if (source.Read(span) != ID3V1_TAG_SIZE) return false;
 
