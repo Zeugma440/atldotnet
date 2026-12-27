@@ -1817,10 +1817,10 @@ namespace ATL.AudioData.IO
             {
                 Span<byte> key = stackalloc byte[16];
                 if (source.Read(key) < key.Length) return result;
+                
                 // Convert key to hex value
-                StringBuilder sbr = new StringBuilder();
-                for (int i = 0; i < 16; i++) sbr.Append(key[i].ToString("X2"));
-                result.key = sbr.ToString();
+                result.key = Convert.ToHexString(key);
+
                 // Read remaining data as UTF-8 string
                 long dataSize = result.size - 8 - 16;
                 if (dataSize > 0)
