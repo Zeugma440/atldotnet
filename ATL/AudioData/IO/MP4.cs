@@ -917,7 +917,8 @@ namespace ATL.AudioData.IO
                 LogDelegator.GetLogDelegate()(Log.LV_DEBUG, "stsd atom could not be found; aborting read on track " + currentTrakIndex);
                 return;
             }
-            source.Seek(4, SeekOrigin.Current); // 4-byte flags
+            int stsdVersion = source.ReadByte();
+            source.Seek(3, SeekOrigin.Current); // 3-byte flags
             if (source.Read(data32) < 4) return;
             uint nbDescriptions = BinaryPrimitives.ReadUInt32BigEndian(data32);
 
@@ -932,7 +933,7 @@ namespace ATL.AudioData.IO
                 // Descriptors for audio
                 if (codecsById.ContainsKey(codecId))
                 {
-                    if (!TryParseAudioData(source))
+                    if (!TryParseAudioData(source, stsdVersion))
                     {
                         // Keep on reading the track : its chunk offsets are needed to write the file properly
                         LogDelegator.GetLogDelegate()(Log.LV_DEBUG, "audio description could not be fully parsed on track " + currentTrakIndex);
@@ -3018,7 +3019,7 @@ namespace ATL.AudioData.IO
                 }
                 */
 
-        private bool TryParseAudioData(Stream source)
+        private bool TryParseAudioData(Stream source, int stsdVersion)
         {
             Span<byte> data32 = stackalloc byte[4];
             Span<byte> data16 = data32[..2];
@@ -3026,7 +3027,10 @@ namespace ATL.AudioData.IO
             source.Seek(6, SeekOrigin.Current); // SampleEntry / 6-byte reserved zone set to zero
             source.Seek(2, SeekOrigin.Current); // SampleEntry / Data reference index
 
-            source.Seek(8, SeekOrigin.Current); // AudioSampleEntry / 8-byte reserved zone
+            // AudioSampleEntry / 8-byte reserved zone, that starts with the version of the sound description on QuickTime files
+            if (source.Read(data16) < 2) return false;
+            ushort version = BinaryPrimitives.ReadUInt16BigEndian(data16);
+            source.Seek(6, SeekOrigin.Current);
 
             if (source.Read(data16) < 2) return false;
             ushort channels = BinaryPrimitives.ReadUInt16BigEndian(data16); // Channel count
@@ -3039,6 +3043,9 @@ namespace ATL.AudioData.IO
             SampleRate = (int)BinaryPrimitives.ReadUInt32BigEndian(data32);
             source.Position += 2;
 
+            // Version 1 of the ISO sample entry has no extra fields; it only exists within an stsd atom whose version is 1
+            if (0 == stsdVersion && version is (1 or 2) && !TryParseQuickTimeExtension(source)) return false;
+
             return codecId switch
             {
                 "mp4a" => TryParseMp4a(source),
@@ -3046,6 +3053,26 @@ namespace ATL.AudioData.IO
                 "ac-3" => TryParseAc3(source),
                 _ => true,
             };
+
+            // QuickTime sound description V1 and V2
+            bool TryParseQuickTimeExtension(Stream stream)
+            {
+                if (1 == version) stream.Seek(16, SeekOrigin.Current); // Samples per packet; bytes per packet, frame and sample
+                else
+                {
+                    // The fields read above have constant values here (3 channels, 1 Hz); actual values are in the extension
+                    Span<byte> extension = stackalloc byte[36];
+                    if (stream.Read(extension) < extension.Length) return false;
+                    SampleRate = (int)Math.Round(BinaryPrimitives.ReadDoubleBigEndian(extension.Slice(4, 8)));
+                    ChannelsArrangement = GuessFromChannelNumber((int)BinaryPrimitives.ReadUInt32BigEndian(extension.Slice(12, 4)));
+                }
+
+                // Codec-specific atoms may be wrapped into a wave atom
+                long position = stream.Position;
+                if (0 == navigateToAtom(stream, "wave")) stream.Position = position;
+
+                return true;
+            }
 
             bool TryParseMp4a(Stream stream)
             {
