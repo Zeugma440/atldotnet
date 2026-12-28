@@ -94,7 +94,7 @@ namespace ATL.CatalogDataReaders.BinaryLogic
             {
                 s = s.Trim();
                 int firstBlank = s.IndexOf(' ');
-                string firstWord = s[..firstBlank];
+                string firstWord = firstBlank < 0 ? "" : s[..firstBlank]; // Ignore blank lines and commands without value
                 string[] trackInfo = s.Split(' ');
 
                 if (null == currentTrack)
