@@ -12,6 +12,95 @@ namespace ATL
     internal static partial class SpanUtils
     {
         /// <summary>
+        /// Decode an unsigned Big-Endian 16-bit integer from the given array of bytes,
+        /// starting from the given offset
+        /// </summary>
+        /// <param name="data">ReadOnlySpan bytes to read value from</param>
+        /// <param name="offset">Offset to read value from. The offset is updated with the bytes read</param>
+        /// <returns>Decoded value</returns>
+        public static ushort ReadUInt16BigEndian(this ReadOnlySpan<byte> data, ref int offset)
+        {
+            var value = BinaryPrimitives.ReadUInt16BigEndian(data.Slice(offset, 2));
+            offset += 2;
+            return value;
+        }
+
+
+        /// <summary>
+        /// Decode an unsigned Big-Endian 32-bit integer from the given array of bytes,
+        /// starting from the given offset
+        /// </summary>
+        /// <param name="data">ReadOnlySpan bytes to read value from</param>
+        /// <param name="offset">Offset to read value from. The offset is updated with the bytes read</param>
+        /// <param name="bytes">The count of bytes</param>
+        /// <returns>Decoded value</returns>
+        public static uint ReadUInt32BigEndian(this ReadOnlySpan<byte> data, ref int offset, int bytes)
+        {
+            Span<byte> span = stackalloc byte[4];
+            data[offset..].CopyTo(span.Slice(4-bytes, bytes));
+            var value = BinaryPrimitives.ReadUInt32BigEndian(span);
+            offset += bytes;
+
+            return value;
+        }
+
+        /// <summary>
+        /// Decode an signed Big-Endian 32-bit integer from the given array of bytes,
+        /// starting from the given offset
+        /// </summary>
+        /// <param name="data">ReadOnlySpan bytes to read value from</param>
+        /// <param name="offset">Offset to read value from. The offset is updated with the bytes read</param>
+        /// <param name="bytes">The count of bytes</param>
+        /// <returns>Decoded value</returns>
+        public static int ReadInt32BigEndian(this ReadOnlySpan<byte> data, ref int offset, int bytes)
+        {
+            Span<byte> span = stackalloc byte[4];
+            data[offset..].CopyTo(span.Slice(4-bytes, bytes));
+            var value = BinaryPrimitives.ReadInt32BigEndian(span);
+            offset += bytes;
+
+            return value;
+        }
+
+        /// <summary>
+        /// Read a fixed length string. Any trailing '\0' are trimmed.
+        /// </summary>
+        /// <param name="data">The span from which to read.</param>
+        /// <param name="length">Length of the string read</param>
+        /// <param name="offset">The offset is incremented by length</param>
+        /// <param name="encoding">Optional encoding of the string</param>
+        /// <returns></returns>
+        public static string ReadString(this ReadOnlySpan<byte> data, int length, ref int offset, Encoding encoding = null)
+        {
+            encoding ??= Encoding.UTF8;
+
+            var span = data.Slice(offset, length);
+            span = span.TrimEnd((byte)0x0);
+
+            if (span.Length == 0)
+                return "";
+            offset += length;
+
+            return encoding.GetString(span);
+        }
+
+        /// <summary>
+        /// Decode an signed Big-Endian 64-bit integer from the given array of bytes,
+        /// starting from the given offset
+        /// </summary>
+        /// <param name="data">ReadOnlySpan bytes to read value from</param>
+        /// <param name="offset">Offset to read value from. The offset is updated with the bytes read</param>
+        /// <returns>Decoded value</returns>
+        public static long ReadInt64BigEndian(this ReadOnlySpan<byte> data, ref int offset)
+        {
+            if (offset + 8 > data.Length) throw new InvalidDataException($"Value should at least contain 8 bytes; actual size={data.Length - offset} bytes");
+            var value = BinaryPrimitives.ReadInt64BigEndian(data.Slice(offset, 8));
+            offset += 8;
+            return value;
+        }
+
+
+        /// <summary>
         /// Read a C style zero terminated string.
         /// </summary>
         /// <param name="data">The span from which to read.</param>
@@ -72,7 +161,7 @@ namespace ATL
         /// <returns>Decoded value</returns>
         public static int ReadInt32LittleEndian(this ReadOnlySpan<byte> data, ref int offset)
         {
-            if (data.Length - offset < 4) throw new InvalidDataException($"Value should at least contain 4 bytes after offset; actual size={data.Length - offset} bytes");
+            if (offset + 4 > data.Length) throw new InvalidDataException($"Value should at least contain 4 bytes; actual size={data.Length - offset} bytes");
             var value = BinaryPrimitives.ReadInt32LittleEndian(data.Slice(offset, 4));
             offset += 4;
             return value;
@@ -87,7 +176,7 @@ namespace ATL
         /// <returns>Decoded value</returns>
         public static int ReadInt32BigEndian(this ReadOnlySpan<byte> data, ref int offset)
         {
-            if (data.Length - offset < 4) throw new InvalidDataException($"Value should at least contain 4 bytes after offset; actual size={data.Length - offset} bytes");
+            if (offset + 4 > data.Length) throw new InvalidDataException($"Value should at least contain 4 bytes; actual size={data.Length - offset} bytes");
             var value = BinaryPrimitives.ReadInt32BigEndian(data.Slice(offset, 4));
             offset += 4;
             return value;

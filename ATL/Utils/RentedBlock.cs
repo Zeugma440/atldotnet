@@ -1,6 +1,5 @@
 using System;
 using System.Buffers;
-using System.Runtime.CompilerServices;
 
 namespace ATL;
 
@@ -74,6 +73,8 @@ internal ref struct RentedBlock<T>
     /// Returns a slice of the allocated memory as a Span
     /// </summary>
     public Span<T> AsSpan(int start, int length) => _dataSpan.Slice(start, length);
+
+    public ArraySegment<T> AsArraySegment() => new ArraySegment<T>(_data, 0, Size);
 
     /// <summary>
     /// Implicitly converts the RentedBlock memory into a Span

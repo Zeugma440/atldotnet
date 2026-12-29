@@ -1,16 +1,18 @@
 ﻿using System;
-using System.IO;
-using ATL.Logging;
-using System.Collections.Generic;
-using System.Text;
-using Commons;
-using static ATL.ChannelsArrangements;
-using static ATL.AudioData.FileStructureHelper;
-using System.Linq;
-using System.Collections.Concurrent;
-using static ATL.TagData;
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using ATL.Logging;
 using ATL.Registries;
+using Commons;
+using static ATL.AudioData.FileStructureHelper;
+using static ATL.ChannelsArrangements;
+using static ATL.TagData;
 
 namespace ATL.AudioData.IO
 {
@@ -1461,7 +1463,10 @@ namespace ATL.AudioData.IO
             {
                 if (readParams.PrepareForWriting) structureHelper.AddSize(source.Position - 8, atomSize, ZONE_MP4_ILST);
                 source.Seek(4, SeekOrigin.Current); // 4-byte flags
-                if (readParams.ReadTag) readTag(source, readParams);
+                if (readParams.ReadTag)
+                {
+                    readTag(source, readParams);
+                }
             }
 
             // Look for Xtra WMA fields (specific fields -e.g. rating- inserted by Windows instead of using standard MP4 fields)
@@ -1475,6 +1480,360 @@ namespace ATL.AudioData.IO
                 }
                 if (readParams.ReadTag) readXtraTag(source, readParams, atomSize - 8);
             }
+        }
+
+        private class Mp4Atom
+        {
+            public long AtomPosition;
+            public int Size;
+            public string AtomType;
+            //public Range AtomTypeRange;
+            public Range Data;
+            public List<Mp4Atom> Children;
+            public int HeaderSize;
+            public int DataSize => Size - HeaderSize;
+        }
+
+        private void readTag(Stream source, int atomSize, ReadTagParams readParams)
+        {
+            Span<byte> buffer64 = stackalloc byte[8];
+            Span<byte> buffer32 = buffer64[..4];
+
+            //atomSize = Math.Min(atomSize, (int)(source.Length - source.Position));
+
+            var atomPosition = source.Position;
+            atomSize = (int)navigateToAtom(source, "hdlr"); // Metadata handler
+            if (0 == atomSize)
+            {
+                LogDelegator.GetLogDelegate()(Log.LV_ERROR, "hdlr atom could not be found; aborting read");
+                return;
+            }
+            long hdlrPosition = source.Position - 8;
+            source.Seek(4, SeekOrigin.Current); // 4-byte flags
+            source.Seek(4, SeekOrigin.Current); // Quicktime type
+            if (source.Read(buffer32) < 4) return;
+
+            // mdir and mdta both represent the same kind of metadata
+            if (!buffer32.SequenceEqual("mdir"u8) && !buffer32.SequenceEqual("mdta"u8))
+            {
+                string errMsg = "Unrecognized metadata format";
+                if (buffer32.SequenceEqual("mp7t"u8))
+                    errMsg = "MPEG-7 XML metadata";
+                else if (buffer32.SequenceEqual("mp7b"u8))
+                    errMsg = "MPEG-7 binary XML metadata";
+
+                throw new NotSupportedException($"ATL does not support {errMsg}");
+            }
+
+            // Process ILST atom (might be after or before the HDLR atom)
+            source.Seek(atomPosition, SeekOrigin.Begin);
+            long iListSize = navigateToAtom(source, "ilst"); // === Metadata list
+            if (0 == iListSize)
+            {
+                LogDelegator.GetLogDelegate()(Log.LV_WARNING, "ilst atom could not be found");
+                // TODO handle the case where 'meta' exists, but not 'ilst'
+                return;
+            }
+            structureHelper.AddZone(source.Position - 8, (int)iListSize, ILST_CORE_SIGNATURE, ZONE_MP4_ILST);
+
+            ProcessIlstAtom(source, iListSize, atomPosition, readParams);
+            return;
+        }
+
+        private void ProcessIlstAtom(Stream source, long iListSize, long atomPosition, ReadTagParams readParams)
+        {
+            using var block = RentedBlock<byte>.Create((int)iListSize);
+            var span = block.AsSpan();
+
+            if (source.ReadAtLeast(span, span.Length) < span.Length)
+            {
+                LogDelegator.GetLogDelegate()(Log.LV_ERROR, "unable to read the metadata. aborting read.");
+                return;
+            }
+
+            var spanPosition = 0;
+            var atoms = ParseChildren(span, ref spanPosition, readParams, 2);
+            source.Position = atomPosition + spanPosition;
+
+            var tagEntries = new Dictionary<string, List<string>>();
+            var sb = new StringBuilder();
+            foreach (var atom in atoms)
+            {
+                if (atom.AtomType == "----")
+                {
+                    var meanAtom = atom.Children.FirstOrDefault(a => a.AtomType == "mean");
+                    if (meanAtom is null)
+                    {
+                        LogDelegator.GetLogDelegate()(Log.LV_ERROR, "mean atom could not be found; aborting read");
+                        return;
+                    }
+
+                    var nameAtom = atom.Children.FirstOrDefault(a => a.AtomType == "name");
+                    if (nameAtom is null)
+                    {
+                        LogDelegator.GetLogDelegate()(Log.LV_ERROR, "name atom could not be found; aborting read");
+                        return;
+                    }
+
+                    sb.Clear();
+                    if (!(span[meanAtom.Data][4..].SequenceEqual("com.apple.iTunes"u8)))
+                    {
+                        sb.Append("----:")
+                            .Append(Utils.Latin1Encoding.GetString(span[meanAtom.Data][4..]))
+                            .Append(':');
+                    }
+                    sb.Append(Utils.Latin1Encoding.GetString(span[nameAtom.Data][4..]));
+                    var key = sb.ToString();
+
+                    var dataAtoms = atom.Children.Where(a => a.AtomType == "data");
+                    var values = ParseStringDataAtoms(dataAtoms, key, span);
+                    if (values.Count == 0)
+                    {
+                        LogDelegator.GetLogDelegate()(Log.LV_ERROR, "data atom could not be found; aborting read");
+                        // return;
+                    }
+
+                    AddTagEntries(tagEntries, key, values);
+                }
+                else if (atom.AtomType == "covr")
+                {
+                    PictureInfo.PIC_TYPE picType = PictureInfo.PIC_TYPE.Generic;
+
+                    if (readParams.ReadPictures)
+                    {
+                        var dataAtoms = atom.Children.Where(a => a.AtomType == "data");
+                        foreach (var dataAtom in dataAtoms)
+                        {
+                            var picturePosition = takePicturePosition(picType);
+
+                            var slice = span[dataAtom.Data];
+                            int type = ParseAtomData(atom.AtomType, slice, out _, out var value, out var dataClass);
+                            slice = slice[value];
+                            if (type == 2)
+                            {
+                                PictureInfo picInfo = PictureInfo.fromBinaryData(slice, slice.Length, picType, getImplementedTagType(), dataClass, picturePosition);
+                                tagData.Pictures.Add(picInfo);
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    string strValue;
+                    if (atom.Children is null || (atom.Children.Count == 0))
+                    {
+                        var type = ParseAtomData(atom.AtomType, span[atom.Data], out strValue, out _, out _);
+                        AddTagEntry(tagEntries, atom.AtomType, strValue);
+                    }
+                    else
+                    {
+                        var dataAtoms = atom.Children.Where(a => a.AtomType == "data");
+                        var values = ParseStringDataAtoms(dataAtoms, atom.AtomType, span);
+                        if (values.Count == 0)
+                        {
+                            LogDelegator.GetLogDelegate()(Log.LV_ERROR, "data atom could not be found; aborting read");
+                            return;
+                        }
+
+                        AddTagEntries(tagEntries, atom.AtomType, values);
+                    }
+                }
+            }
+
+            foreach (var entry in tagEntries)
+            {
+                var strVal = string.Join(Settings.InternalValueSeparator, entry.Value);
+                if (strVal.Length > 0)
+                {
+                    SetMetaField(entry.Key, strVal, readParams.ReadAllMetaFrames);
+                }
+            }
+
+            return;
+
+            static List<string> ParseStringDataAtoms(IEnumerable<Mp4Atom> dataAtoms, string key, Span<byte> span)
+            {
+                var values = new List<string>();
+                foreach (var dataAtom in dataAtoms)
+                {
+                    var slice = span[dataAtom.Data];
+                    int type = ParseAtomData(key, slice, out var value, out _, out _);
+                    if (type == 1)
+                    {
+                        values.Add(value);
+                    }
+                }
+
+                return values;
+            }
+
+            static void AddTagEntries(Dictionary<string, List<string>> dictionary, string key, List<string> values)
+            {
+                ref var tagValues = ref CollectionsMarshal.GetValueRefOrAddDefault(dictionary, key, out var exists);
+                if (!exists)
+                    tagValues = new List<string>();
+                tagValues.AddRange(values);
+            }
+            static void AddTagEntry(Dictionary<string, List<string>> dictionary, string key, string value)
+            {
+                ref var tagValues = ref CollectionsMarshal.GetValueRefOrAddDefault(dictionary, key, out var exists);
+                if (!exists)
+                    tagValues = new List<string>();
+                tagValues.Add(value);
+            }
+        }
+
+        // returns 0 - unknown, 1 - string, 2 - dataRange
+        private static int ParseAtomData(string key, Span<byte> span, out string strValue, out Range dataRange, out byte flags)
+        {
+            strValue = null;
+            dataRange = default;
+            flags = 0xFF;
+
+            if (span.Length < 8)
+                return 0;
+
+            var offset = 0;
+            var version = span[offset++];
+            offset += 2;
+            flags = span[offset++];
+
+            offset += 4;
+
+            var slice = span[offset..];
+
+            // TODO move this up the call chain
+            addFrameClass(key, flags);
+
+            switch (flags)
+            {
+                case 13 or 14: // JPEG, PNG, GIF deprecated
+                {
+                    dataRange = new Range(offset, span.Length);
+                    return 2;
+                }
+                case 1 or 9 or 10 or 15 or 25 or 4:
+                {
+                    strValue = Encoding.UTF8.GetString(slice);
+                    return 1;
+                }
+                case 2:
+                {
+                    strValue = Encoding.BigEndianUnicode.GetString(slice);
+                    return 1;
+                }
+                case 5:
+                {
+                    strValue = Encoding.Unicode.GetString(slice);
+                    return 1;
+                }
+                case 21:
+                {
+                    int value = span.ReadInt32BigEndian(ref offset, slice.Length);
+                    strValue = value.ToString();
+                    return 1;
+                }
+                case 22:
+                {
+                    uint value = span.ReadUInt32BigEndian(ref offset, slice.Length);
+                    strValue = value.ToString();
+                    return 1;
+                }
+                case 0:
+                {
+                    if (key is "trkn" or "disk")
+                    {
+                        offset += 2;
+                        var num = span.ReadUInt16BigEndian(ref offset);
+                        var tot = (offset <= span.Length)
+                            ? span.ReadUInt16BigEndian(ref offset)
+                            : -1;
+                        strValue = (tot == -1) ? num.ToString() : $"{num}/{tot}";
+                        return 1;
+                    }
+                    if (key is "gnre")
+                    {
+                        var gnre = span[offset + 1];
+                        strValue = (gnre < ID3v1.MAX_MUSIC_GENRES)
+                            ? ID3v1.MusicGenre[gnre - 1]
+                            : "";
+                        return 1;
+                    }
+                    if (key is "covr")
+                    {
+                        dataRange = new Range(offset, span.Length);
+                        return 2;
+                    }
+
+                    break;
+                }
+                default:
+                    return 0;
+            }
+
+            return 0;
+        }
+
+        private List<Mp4Atom> ParseChildren(scoped Span<byte> span, ref int spanPosition, ReadTagParams readParams, int depth)
+        {
+            var mp4Atoms = new List<Mp4Atom>();
+            while (span.Length > 0)
+            {
+                var atom = ParseAtom(span, spanPosition, readParams, depth - 1);
+                if (atom is null)
+                    break;
+
+                mp4Atoms.Add(atom);
+                spanPosition += atom.Size;
+                span = span.Slice(atom.Size);
+            }
+
+            return mp4Atoms;
+        }
+
+        private Mp4Atom ParseAtom(Span<byte> span, int spanPosition, ReadTagParams readParams, int depth)
+        {
+            if (span.Length < 8)
+                return null;
+
+            var offset = 0;
+            var atomPosition = spanPosition;
+            long atomSize = span.ReadInt32BigEndian(ref offset);
+            var atomType = span.ReadString(4, ref offset, Utils.Latin1Encoding);
+
+            if (atomSize > span.Length)
+                return null;
+
+            if (atomSize == 0)
+            {
+                // we should not be here
+                atomSize = span.Length - offset;
+            }
+            else if (atomSize == 1)
+            {
+                atomSize = span.ReadInt64BigEndian(ref offset);
+            }
+
+            var atom = new Mp4Atom
+            {
+                AtomType = atomType,
+                AtomPosition = atomPosition,
+                Size = (int)atomSize,
+                HeaderSize = offset,
+            };
+
+            spanPosition += offset;
+            if (depth > 0)
+            {
+                var slice = span.Slice(offset, atom.DataSize);
+                atom.Children = ParseChildren(slice, ref spanPosition, readParams, depth - 1);
+            }
+            else
+            {
+                atom.Data = new Range((int)spanPosition, (int)(spanPosition + atom.DataSize));
+            }
+
+            return atom;
         }
 
         private void readTag(Stream source, ReadTagParams readParams)
@@ -1516,6 +1875,13 @@ namespace ATL.AudioData.IO
                 return;
             }
             structureHelper.AddZone(source.Position - 8, (int)iListSize, ILST_CORE_SIGNATURE, ZONE_MP4_ILST);
+
+            // the ilst is small enough to read into memory
+            if (iListSize <= RentedBlock<byte>.LARGE_BLOCK_SIZE)
+            {
+                ProcessIlstAtom(source, iListSize, source.Position, readParams);
+                return;
+            }
 
             // Core minimal size
             if (8 == Size) return;
@@ -3294,8 +3660,8 @@ namespace ATL.AudioData.IO
 
             bitrate = BinaryPrimitives.ReadUInt32BigEndian(span.Slice(8, 4)); // Average bitrate
 
-            // TODO Does it make sense to do this here without knowing the codec? 
-            var maxBitrate = BinaryPrimitives.ReadUInt32BigEndian(span.Slice(4, 4)); // Max bitrate 
+            // TODO Does it make sense to do this here without knowing the codec?
+            var maxBitrate = BinaryPrimitives.ReadUInt32BigEndian(span.Slice(4, 4)); // Max bitrate
             bitrateTypeID = (maxBitrate == 0) || ((maxBitrate >= bitrate) && (maxBitrate <= (bitrate * 1.005)))
                 ? MP4_BITRATE_TYPE_CBR
                 : MP4_BITRATE_TYPE_VBR;
