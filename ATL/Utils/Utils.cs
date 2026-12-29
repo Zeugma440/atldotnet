@@ -89,10 +89,20 @@ namespace Commons
         {
             long seconds = Convert.ToInt64(Math.Floor(milliseconds / 1000.00));
 
-            var encodedString = format != TimecodeEncodeFormat.DD_HH_MM_SS_UUUU ? EncodeMmSsTimecode_s(seconds) : EncodeTimecode_s(seconds);
+            var fraction = milliseconds - seconds * 1000;
+            if (format == TimecodeEncodeFormat.MM_SS_XX)
+            {
+                var centiseconds = RoundToNearest10(fraction);
+                if (centiseconds == 100)
+                {
+                    seconds++;
+                    centiseconds = 0;
+                }
+                return EncodeMmSsTimecode_s(seconds) + "." + centiseconds.ToString("D2");
+            }
 
-            return format == TimecodeEncodeFormat.MM_SS_XX ? encodedString + "." + RoundToNearest10(milliseconds - seconds * 1000).ToString("D2")
-                : encodedString + "." + (milliseconds - seconds * 1000);
+            var encodedString = format != TimecodeEncodeFormat.DD_HH_MM_SS_UUUU ? EncodeMmSsTimecode_s(seconds) : EncodeTimecode_s(seconds);
+            return encodedString + "." + fraction;
         }
 
         /// <summary>
