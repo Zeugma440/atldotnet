@@ -115,6 +115,7 @@ namespace ATL.AudioData.IO
         private const string ZONE_MP4_ADDITIONAL_UUIDS = "uuids";       // Zone to write extra UUIDs
 
         private const string ZONE_MP4_PHYSICAL_CHUNK = "chunk";         // Physical audio chunk referenced from stco or co64
+        private const string ZONE_MP4_FRAGMENT = "fragment";              // Fragment data referenced from tfhd
 
         // Mapping between MP4 frame codes and ATL frame codes
         private static readonly Dictionary<string, Field> frameMapping_mp4 = new() {
@@ -519,6 +520,7 @@ namespace ATL.AudioData.IO
 
             // Read fragmented data, if any
             readMoof(source);
+            if (readParams.PrepareForWriting && isFragmented) indexFragmentOffsets(source);
 
             // Look for uuid atoms
             source.Seek(sizeInfo.ID3v2Size, SeekOrigin.Begin);
@@ -783,6 +785,51 @@ namespace ATL.AudioData.IO
                 calculatedDurationMs = durationAll * 1000.0 / SampleRate;
                 bitrate = (int)Math.Round(mdatSizeAll * 8 / calculatedDurationMs * 1000.0, 0);
                 AudioDataSize = mdatSizeAll;
+            }
+        }
+
+        /// <summary>
+        /// Index the absolute data offsets of fragmented files (moof.traf.tfhd.base_data_offset)
+        /// => They have to be rewritten if the position of the fragments changes
+        /// </summary>
+        /// <param name="source">Source to read from</param>
+        private void indexFragmentOffsets(Stream source)
+        {
+            Span<byte> data64 = stackalloc byte[8];
+            var data32 = data64[..4];
+            int index = 0;
+
+            source.Seek(sizeInfo.ID3v2Size, SeekOrigin.Begin);
+            uint moofSize = navigateToAtom(source, "moof");
+            while (moofSize > 0)
+            {
+                long moofEnd = source.Position - 8 + moofSize;
+                while (source.Position < moofEnd)
+                {
+                    uint trafSize = navigateToAtom(source, "traf");
+                    if (0 == trafSize) break;
+                    long trafEnd = source.Position - 8 + trafSize;
+
+                    if (navigateToAtom(source, "tfhd") > 0)
+                    {
+                        if (source.Read(data32) < 4) return;
+                        bool hasBaseDataOffset = (BinaryPrimitives.ReadUInt32BigEndian(data32) & 0x00000001) > 0;
+                        source.Seek(4, SeekOrigin.Current); // Track ID
+
+                        if (hasBaseDataOffset)
+                        {
+                            if (source.Read(data64) < 8) return;
+                            long baseDataOffset = BinaryPrimitives.ReadInt64BigEndian(data64);
+
+                            string zoneName = ZONE_MP4_FRAGMENT + "." + index++;
+                            structureHelper.AddZone(baseDataOffset, 0, zoneName, false, false);
+                            structureHelper.AddIndex(source.Position - 8, baseDataOffset, false, zoneName);
+                        }
+                    }
+                    source.Seek(trafEnd, SeekOrigin.Begin);
+                }
+                source.Seek(moofEnd, SeekOrigin.Begin);
+                moofSize = navigateToAtom(source, "moof");
             }
         }
 

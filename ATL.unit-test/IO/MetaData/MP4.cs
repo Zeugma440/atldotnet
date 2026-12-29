@@ -2341,6 +2341,47 @@ namespace ATL.test.IO.MetaData
             File.WriteAllBytes(fileName, result);
         }
 
+        [TestMethod]
+        public void TagIO_RW_MP4_Fragmented_BaseDataOffset()
+        {
+            new ConsoleLogger();
+
+            // Fragmented file whose tfhd atoms hold the absolute position of their moof atom
+            string testFileLocation = TestUtils.CopyAsTempTestFile("MP4/fragmented_absolute_offsets.m4a");
+            checkFragmentOffsets(testFileLocation);
+
+            // Grow, then shrink the metadata located before the fragments
+            foreach (string title in new[] { new string('x', 5000), "x" })
+            {
+                Track track = new Track(testFileLocation);
+                track.Title = title;
+                Assert.IsTrue(track.Save());
+                Assert.AreEqual(title, new Track(testFileLocation).Title);
+                checkFragmentOffsets(testFileLocation);
+            }
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        private static void checkFragmentOffsets(string fileName)
+        {
+            byte[] data = File.ReadAllBytes(fileName);
+            int nbFragments = 0;
+            for (int position = 0; position + 8 <= data.Length; position += (int)readUInt32(data, position))
+            {
+                if (!"moof".Equals(Utils.Latin1Encoding.GetString(data, position + 4, 4))) continue;
+
+                int moofEnd = position + (int)readUInt32(data, position);
+                int trafPosition = findAtom(data, position + 8, moofEnd, "traf");
+                int tfhdPosition = findAtom(data, trafPosition + 8, moofEnd, "tfhd");
+                Assert.AreEqual(1U, readUInt32(data, tfhdPosition + 8) & 1); // base_data_offset is present
+                Assert.AreEqual(position, BinaryPrimitives.ReadInt64BigEndian(data.AsSpan(tfhdPosition + 16, 8)));
+                nbFragments++;
+            }
+            Assert.IsTrue(nbFragments > 1);
+        }
+
         private static int findAtom(byte[] data, int start, int end, string atomName)
         {
             int position = start;
