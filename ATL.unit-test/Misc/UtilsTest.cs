@@ -33,6 +33,8 @@ namespace ATL.test
             Assert.AreEqual("00:21.01", Utils.EncodeTimecode_ms(21 * 1000 + 5, Utils.TimecodeEncodeFormat.MM_SS_XX));
             Assert.AreEqual("00:21.00", Utils.EncodeTimecode_ms(21 * 1000 + 1, Utils.TimecodeEncodeFormat.MM_SS_XX));
             Assert.AreEqual("00:29.67", Utils.EncodeTimecode_ms(29 * 1000 + 67 * 10, Utils.TimecodeEncodeFormat.MM_SS_XX));
+            Assert.AreEqual("00:59.99", Utils.EncodeTimecode_ms(59994, Utils.TimecodeEncodeFormat.MM_SS_XX));
+            Assert.AreEqual("01:00.00", Utils.EncodeTimecode_ms(59995, Utils.TimecodeEncodeFormat.MM_SS_XX));
         }
 
         [TestMethod]
