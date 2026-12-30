@@ -37,6 +37,22 @@ namespace ATL.Playlist.IO
             }
         }
 
+        /// <summary>
+        /// Find the comma located between the duration and the label of an #EXTINF line,
+        /// ignoring those inside quoted attributes (e.g. #EXTINF:-1 tvg-name="a, b",Title)
+        /// </summary>
+        private static int findLabelSeparator(string line, int startIndex)
+        {
+            bool inQuotes = false;
+            for (int i = startIndex; i < line.Length; i++)
+            {
+                if ('"' == line[i]) inQuotes = !inQuotes;
+                else if (',' == line[i] && !inQuotes) return i;
+            }
+            // Unbalanced quotes
+            return line.IndexOf(',', startIndex);
+        }
+
         /// <inheritdoc/>
         protected override void load(FileStream fs, IList<FileLocation> locations, IList<Track> tracks)
         {
@@ -57,13 +73,15 @@ namespace ATL.Playlist.IO
                         title = "";
                         artist = "";
 
-                        var parts = s.Split(':'); // #EXTINF:duration,artist - Title
-                        if (1 == parts.Length) continue;
+                        // #EXTINF:duration,artist - Title
+                        var colonIndex = s.IndexOf(':');
+                        if (-1 == colonIndex) continue;
 
-                        var parts2 = parts[1].Split(','); // duration,artist - Title
-                        if (1 == parts2.Length) continue;
+                        var commaIndex = findLabelSeparator(s, colonIndex + 1);
+                        if (-1 == commaIndex) continue;
 
-                        var artistTitle = parts2[1];
+                        // Artist and title may contain colons and commas themselves
+                        var artistTitle = s[(commaIndex + 1)..];
                         if (0 == artistTitle.Length) continue;
 
                         // Take the first index, in case the title itself contains a " - "
