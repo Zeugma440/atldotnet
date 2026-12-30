@@ -131,14 +131,13 @@ namespace ATL.CatalogDataReaders.BinaryLogic
                         if (trackInfo.Length > 0) currentTrack.TrackNumber = byte.Parse(trackInfo[1]);
                         if (physicalTrack != null)
                         {
-                            currentTrack.Genre = physicalTrack.Genre;
+                            currentTrack.Genres = [.. physicalTrack.Genres];
                             currentTrack.IsVBR = physicalTrack.IsVBR;
                             currentTrack.Bitrate = physicalTrack.Bitrate;
                             currentTrack.CodecFamily = physicalTrack.CodecFamily;
                             currentTrack.Year = physicalTrack.Year;
                             currentTrack.DiscNumber = physicalTrack.DiscNumber;
                         }
-                        currentTrack.Artist = "";
                         currentTrack.Title = "";
                         currentTrack.Comment = "";
                     }
@@ -147,8 +146,8 @@ namespace ATL.CatalogDataReaders.BinaryLogic
                 {
                     if ("TRACK".Equals(firstWord, StringComparison.OrdinalIgnoreCase) && physicalTrack != null)
                     {
-                        if (0 == currentTrack.Artist.Length) currentTrack.Artist = Artist;
-                        if (0 == currentTrack.Artist.Length) currentTrack.Artist = physicalTrack.Artist;
+                        if (0 == currentTrack.Artists.Count && Artist.Length > 0) currentTrack.Artists = [Artist];
+                        if (0 == currentTrack.Artists.Count) currentTrack.Artists = [.. physicalTrack.Artists];
                         if (0 == currentTrack.Title.Length) currentTrack.Title = physicalTrack.Title;
                         if (0 == currentTrack.Comment.Length) currentTrack.Comment = physicalTrack.Comment;
                         if (0 == currentTrack.TrackNumber) currentTrack.TrackNumber = physicalTrack.TrackNumber;
@@ -159,13 +158,12 @@ namespace ATL.CatalogDataReaders.BinaryLogic
                         previousTrack = currentTrack;
                         currentTrack = new Track();
                         if (trackInfo.Length > 0) currentTrack.TrackNumber = byte.Parse(trackInfo[1]);
-                        currentTrack.Genre = physicalTrack.Genre;
+                        currentTrack.Genres = [.. physicalTrack.Genres];
                         currentTrack.IsVBR = physicalTrack.IsVBR;
                         currentTrack.Bitrate = physicalTrack.Bitrate;
                         currentTrack.CodecFamily = physicalTrack.CodecFamily;
                         currentTrack.Year = physicalTrack.Year;
                         currentTrack.DiscNumber = physicalTrack.DiscNumber;
-                        currentTrack.Artist = "";
                         currentTrack.Title = "";
                         currentTrack.Comment = "";
 
@@ -178,7 +176,7 @@ namespace ATL.CatalogDataReaders.BinaryLogic
                     }
                     else if ("PERFORMER".Equals(firstWord, StringComparison.OrdinalIgnoreCase))
                     {
-                        currentTrack.Artist = stripBeginEndQuotes(s.Substring(firstBlank + 1, s.Length - firstBlank - 1));
+                        currentTrack.Artists = [stripBeginEndQuotes(s.Substring(firstBlank + 1, s.Length - firstBlank - 1))];
                     }
                     else if ("TITLE".Equals(firstWord, StringComparison.OrdinalIgnoreCase))
                     {
@@ -213,10 +211,10 @@ namespace ATL.CatalogDataReaders.BinaryLogic
             if (currentTrack != null)
             {
                 currentTrack.Album = Title;
-                if (0 == currentTrack.Artist.Length) currentTrack.Artist = Artist;
+                if (0 == currentTrack.Artists.Count && Artist.Length > 0) currentTrack.Artists = [Artist];
                 if (physicalTrack != null)
                 {
-                    if (0 == currentTrack.Artist.Length) currentTrack.Artist = physicalTrack.Artist;
+                    if (0 == currentTrack.Artists.Count) currentTrack.Artists = [.. physicalTrack.Artists];
                     if (0 == currentTrack.Title.Length) currentTrack.Title = physicalTrack.Title;
                     if (0 == currentTrack.Comment.Length) currentTrack.Comment = physicalTrack.Comment;
                     if (0 == currentTrack.TrackNumber) currentTrack.TrackNumber = physicalTrack.TrackNumber;

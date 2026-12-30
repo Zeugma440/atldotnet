@@ -792,7 +792,7 @@ namespace ATL.test.IO.MetaData
                 new ChapterInfo(0, "Chapter One"),
                 new ChapterInfo(1500, "Chapter 2") { Url = new ChapterInfo.UrlInfo("https://auphonic.com/") }
             };
-            theTrack.AdditionalFields["TEST"] = "test value";
+            theTrack.AdditionalFields["TEST"] = ["test value"];
             theTrack.EmbeddedPictures.Clear();
             theTrack.EmbeddedPictures.Add(fromBinaryData(File.ReadAllBytes(TestUtils.GetResourceLocationRoot() + "_Images/pic1.gif"), PIC_TYPE.Back));
             Assert.IsTrue(theTrack.Save());
@@ -803,7 +803,7 @@ namespace ATL.test.IO.MetaData
             Assert.AreEqual("Chapter One", theTrack.Chapters[0].Title);
             Assert.AreEqual("Chapter 2", theTrack.Chapters[1].Title);
             Assert.AreEqual("https://auphonic.com/", theTrack.Chapters[1].Url.Url);
-            Assert.AreEqual("test value", theTrack.AdditionalFields["TEST"]);
+            Assert.AreEqual("test value", theTrack.AdditionalFields["TEST"].Single());
             Assert.AreEqual(1, theTrack.EmbeddedPictures.Count);
             Assert.AreEqual(PIC_TYPE.Back, theTrack.EmbeddedPictures[0].PicType);
 

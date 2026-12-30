@@ -365,7 +365,7 @@ namespace ATL.test.IO.MetaData
             // 2- Add and read
             TagData theTag = new TagData();
             theTag.AdditionalFields = new List<MetaFieldInfo>();
-            MetaFieldInfo info = new MetaFieldInfo(MetaDataIOFactory.TagType.ID3V2, "MOOD", "a" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "b" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "c");
+            MetaFieldInfo info = new MetaFieldInfo(MetaDataIOFactory.TagType.ID3V2, "MOOD", "a" + ATL.Settings.InternalValueSeparator + "b" + ATL.Settings.InternalValueSeparator + "c");
             theTag.AdditionalFields.Add(info);
 
             ReadWriteOptions parameters = new ReadWriteOptions();
@@ -1440,8 +1440,8 @@ namespace ATL.test.IO.MetaData
         [TestMethod]
         public void TagIO_RW_ID3v2_Multiple_Genres()
         {
-            string writtenGenre = "Rock" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Pop" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Country";
-            string expectedGenre = writtenGenre.Replace(ATL.ReadWriteOptions.DefaultDisplayValueSeparator, ATL.Settings.InternalValueSeparator);
+            string writtenGenre = "Rock" + ATL.Settings.InternalValueSeparator + "Pop" + ATL.Settings.InternalValueSeparator + "Country";
+            string expectedGenre = writtenGenre;
 
             new ConsoleLogger();
 
@@ -1475,8 +1475,8 @@ namespace ATL.test.IO.MetaData
         [TestMethod]
         public void TagIO_RW_ID3v24_Multiple_Values()
         {
-            string writtenValues = "AA" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "BB" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "CC";
-            string expectedValues = writtenValues.Replace(ATL.ReadWriteOptions.DefaultDisplayValueSeparator, ATL.Settings.InternalValueSeparator);
+            string writtenValues = "AA" + ATL.Settings.InternalValueSeparator + "BB" + ATL.Settings.InternalValueSeparator + "CC";
+            string expectedValues = writtenValues;
 
             new ConsoleLogger();
 
@@ -1493,8 +1493,8 @@ namespace ATL.test.IO.MetaData
         [TestMethod]
         public void TagIO_RW_ID3v23_Multiple_Values()
         {
-            string writtenValues = "AA" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "BB" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "CC";
-            string expectedValues = writtenValues.Replace(ATL.ReadWriteOptions.DefaultDisplayValueSeparator, ATL.Settings.InternalValueSeparator);
+            string writtenValues = "AA" + ATL.Settings.InternalValueSeparator + "BB" + ATL.Settings.InternalValueSeparator + "CC";
+            string expectedValues = writtenValues;
 
             new ConsoleLogger();
 

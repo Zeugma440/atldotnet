@@ -58,16 +58,15 @@ namespace ATL.test.CodeSnippets
 
             // Display standard fields
             System.Console.WriteLine("Title : " + theTrack.Title);
-            System.Console.WriteLine("Artist : " + theTrack.Artist);
             System.Console.WriteLine("Album : " + theTrack.Album);
             System.Console.WriteLine("Recording year : " + theTrack.Year);
             System.Console.WriteLine("Track number : " + theTrack.TrackNumber);
             System.Console.WriteLine("Disc number : " + theTrack.DiscNumber);
-            System.Console.WriteLine("Genre : " + theTrack.Genre);
             System.Console.WriteLine("Comment : " + theTrack.Comment);
 
             // Display standard fields (multiple values)
             foreach (var artist in theTrack.Artists) System.Console.WriteLine("Artist : " + artist);
+            foreach (var genre in theTrack.Genres) System.Console.WriteLine("Genre : " + genre);
 
             System.Console.WriteLine("Duration (s) : " + theTrack.Duration);
             System.Console.WriteLine("Bitrate (KBps) : " + theTrack.Bitrate);
@@ -78,9 +77,9 @@ namespace ATL.test.CodeSnippets
             System.Console.WriteLine("Has this file lossless audio : " + (AudioDataIOFactory.CF_LOSSLESS == theTrack.CodecFamily ? "yes" : "no"));
 
             // Display custom fields (e.g. TXXX values in ID3v2, or any other custom tag)
-            foreach (System.Collections.Generic.KeyValuePair<string, string> field in theTrack.AdditionalFields)
+            foreach (System.Collections.Generic.KeyValuePair<string, System.Collections.Generic.IList<string>> field in theTrack.AdditionalFields)
             {
-                System.Console.WriteLine("Custom field " + field.Key + " : value = " + field.Value);
+                System.Console.WriteLine("Custom field " + field.Key + " : value = " + string.Join(" / ", field.Value));
             }
         }
 
@@ -115,14 +114,14 @@ namespace ATL.test.CodeSnippets
             // Modify metadata
 
             // Set standard values
-            theTrack.Artist = "Hey ho";
-            theTrack.Composer = "Oscar Wilde";
+            theTrack.Artists = ["Hey ho"];
+            theTrack.Composers = ["Oscar Wilde"];
             // Set multiple standard values
             theTrack.Genres = ["Country", "Disco"];
             // Set non-standard values
-            theTrack.AdditionalFields["customField"] = "fancyValue";
+            theTrack.AdditionalFields["customField"] = ["fancyValue"];
             // Set multiple non-standard values
-            theTrack.AdditionalFieldValues["customField2"] = ["value 1", "value 2"];
+            theTrack.AdditionalFields["customField2"] = ["value 1", "value 2"];
 
 
             // Save modifications on the disc
@@ -234,9 +233,9 @@ namespace ATL.test.CodeSnippets
 
             // Display BEXT, LIST INFO and iXML data
             string originator = "", engineer = "", scene = "";
-            if (theTrack.AdditionalFields.TryGetValue("bext.originator", out var field)) originator = field;
-            if (theTrack.AdditionalFields.TryGetValue("info.IENG", out var field2)) engineer = field2;
-            if (theTrack.AdditionalFields.TryGetValue("ixml.SCENE", out var field3)) scene = field3;
+            if (theTrack.AdditionalFields.TryGetValue("bext.originator", out var field)) originator = field[0];
+            if (theTrack.AdditionalFields.TryGetValue("info.IENG", out var field2)) engineer = field2[0];
+            if (theTrack.AdditionalFields.TryGetValue("ixml.SCENE", out var field3)) scene = field3[0];
 
             System.Console.WriteLine("Originator : " + originator);
             System.Console.WriteLine("Engineer : " + engineer);
@@ -244,9 +243,9 @@ namespace ATL.test.CodeSnippets
 
 
             // Modify data
-            theTrack.AdditionalFields["bext.originator"] = "Dave Johnson";
-            theTrack.AdditionalFields["info.IENG"] = "John Jackman";
-            theTrack.AdditionalFields["ixml.SCENE"] = "42";
+            theTrack.AdditionalFields["bext.originator"] = ["Dave Johnson"];
+            theTrack.AdditionalFields["info.IENG"] = ["John Jackman"];
+            theTrack.AdditionalFields["ixml.SCENE"] = ["42"];
             theTrack.Save();
         }
 
@@ -259,9 +258,9 @@ namespace ATL.test.CodeSnippets
 
             // Display XMP data
             string photoshopSource = "", rating = "", composer = "";
-            if (theTrack.AdditionalFields.TryGetValue("xmp.rdf:RDF.rdf:Description.photoshop:Source", out var field)) photoshopSource = field;
-            if (theTrack.AdditionalFields.TryGetValue("xmp.rdf:RDF.rdf:Description.xmp:Rating", out var field2)) rating = field2;
-            if (theTrack.AdditionalFields.TryGetValue("xmp.rdf:RDF.rdf:Description.xmpDM:composer", out var field3)) composer = field3;
+            if (theTrack.AdditionalFields.TryGetValue("xmp.rdf:RDF.rdf:Description.photoshop:Source", out var field)) photoshopSource = field[0];
+            if (theTrack.AdditionalFields.TryGetValue("xmp.rdf:RDF.rdf:Description.xmp:Rating", out var field2)) rating = field2[0];
+            if (theTrack.AdditionalFields.TryGetValue("xmp.rdf:RDF.rdf:Description.xmpDM:composer", out var field3)) composer = field3[0];
 
             System.Console.WriteLine("Source : " + photoshopSource);
             System.Console.WriteLine("Rating : " + rating);
@@ -269,9 +268,9 @@ namespace ATL.test.CodeSnippets
 
 
             // Modify data
-            theTrack.AdditionalFields["xmp.rdf:RDF.rdf:Description.photoshop:Source"] = "Company A";
-            theTrack.AdditionalFields["xmp.rdf:RDF.rdf:Description.xmp:Rating"] = "5";
-            theTrack.AdditionalFields["xmp.rdf:RDF.rdf:Description.xmpDM:composer"] = "Dave Johnson";
+            theTrack.AdditionalFields["xmp.rdf:RDF.rdf:Description.photoshop:Source"] = ["Company A"];
+            theTrack.AdditionalFields["xmp.rdf:RDF.rdf:Description.xmp:Rating"] = ["5"];
+            theTrack.AdditionalFields["xmp.rdf:RDF.rdf:Description.xmpDM:composer"] = ["Dave Johnson"];
             theTrack.Save();
         }
 
@@ -284,37 +283,37 @@ namespace ATL.test.CodeSnippets
 
             // Display general data
             int manufacturer = 0;
-            if (theTrack.AdditionalFields.ContainsKey("sample.manufacturer")) manufacturer = int.Parse(theTrack.AdditionalFields["sample.manufacturer"]);
+            if (theTrack.AdditionalFields.ContainsKey("sample.manufacturer")) manufacturer = int.Parse(theTrack.AdditionalFields["sample.manufacturer"][0]);
             int midiUnityNote = 0;
-            if (theTrack.AdditionalFields.ContainsKey("sample.MIDIUnityNote")) midiUnityNote = int.Parse(theTrack.AdditionalFields["sample.MIDIUnityNote"]);
+            if (theTrack.AdditionalFields.ContainsKey("sample.MIDIUnityNote")) midiUnityNote = int.Parse(theTrack.AdditionalFields["sample.MIDIUnityNote"][0]);
 
             System.Console.WriteLine("Manufacturer : " + manufacturer);
             System.Console.WriteLine("MIDI Unity note : " + midiUnityNote);
 
             // Display loop points data
             int nbLoopPoints = 0;
-            if (theTrack.AdditionalFields.ContainsKey("sample.NumSampleLoops")) nbLoopPoints = int.Parse(theTrack.AdditionalFields["sample.NumSampleLoops"]);
+            if (theTrack.AdditionalFields.ContainsKey("sample.NumSampleLoops")) nbLoopPoints = int.Parse(theTrack.AdditionalFields["sample.NumSampleLoops"][0]);
 
             for (int i = 0; i < nbLoopPoints; i++)
             {
                 int type = 0;
-                if (theTrack.AdditionalFields.ContainsKey("sample.SampleLoop[" + i + "].Type")) type = int.Parse(theTrack.AdditionalFields["sample.SampleLoop[" + i + "].Type"]);
+                if (theTrack.AdditionalFields.ContainsKey("sample.SampleLoop[" + i + "].Type")) type = int.Parse(theTrack.AdditionalFields["sample.SampleLoop[" + i + "].Type"][0]);
                 int start = 0;
-                if (theTrack.AdditionalFields.ContainsKey("sample.SampleLoop[" + i + "].Start")) start = int.Parse(theTrack.AdditionalFields["sample.SampleLoop[" + i + "].Start"]);
+                if (theTrack.AdditionalFields.ContainsKey("sample.SampleLoop[" + i + "].Start")) start = int.Parse(theTrack.AdditionalFields["sample.SampleLoop[" + i + "].Start"][0]);
                 int end = 0;
-                if (theTrack.AdditionalFields.ContainsKey("sample.SampleLoop[" + i + "].End")) end = int.Parse(theTrack.AdditionalFields["sample.SampleLoop[" + i + "].End"]);
+                if (theTrack.AdditionalFields.ContainsKey("sample.SampleLoop[" + i + "].End")) end = int.Parse(theTrack.AdditionalFields["sample.SampleLoop[" + i + "].End"][0]);
 
                 System.Console.WriteLine("Sample[" + i + "] : Type " + type + " : " + start + "->" + end);
             }
 
             // Modify data
-            theTrack.AdditionalFields["sample.MIDIUnityNote"] = "61";
-            theTrack.AdditionalFields["sample.SampleLoop[0].Start"] = "1000";
-            theTrack.AdditionalFields["sample.SampleLoop[0].End"] = "2000";
+            theTrack.AdditionalFields["sample.MIDIUnityNote"] = ["61"];
+            theTrack.AdditionalFields["sample.SampleLoop[0].Start"] = ["1000"];
+            theTrack.AdditionalFields["sample.SampleLoop[0].End"] = ["2000"];
 
             // Add new sample loop
-            theTrack.AdditionalFields["sample.SampleLoop[1].Start"] = "3000";
-            theTrack.AdditionalFields["sample.SampleLoop[1].End"] = "4000";
+            theTrack.AdditionalFields["sample.SampleLoop[1].Start"] = ["3000"];
+            theTrack.AdditionalFields["sample.SampleLoop[1].End"] = ["4000"];
 
             // Remove sample loop (all sub-fields after [x] should be removed)
             theTrack.AdditionalFields.Remove("sample.SampleLoop[2].Start");

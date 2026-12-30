@@ -29,7 +29,7 @@ namespace ATL.test.IO
             {
                 Track theTrack = new Track(TestUtils.GetResourceLocationRoot() + "MP3/01 - Title Screen.mp3");
 
-                Assert.AreEqual("Nintendo Sound Scream", theTrack.Artist); // Specifically tagged like this on the ID3v1 tag
+                Assert.AreEqual("Nintendo Sound Scream", theTrack.Artists.Single()); // Specifically tagged like this on the ID3v1 tag
                 Assert.AreEqual(0, theTrack.Year); // Specifically tagged as empty on the ID3v1 tag
             }
             finally
@@ -58,7 +58,7 @@ namespace ATL.test.IO
             {
                 Track theTrack = new Track(TestUtils.GetResourceLocationRoot() + "MP3/01 - Title Screen.mp3");
 
-                Assert.AreEqual("Nintendo Sound Scream", theTrack.Artist); // Specifically tagged like this on the ID3v1 tag
+                Assert.AreEqual("Nintendo Sound Scream", theTrack.Artists.Single()); // Specifically tagged like this on the ID3v1 tag
                 Assert.AreEqual(1984, theTrack.Year); // Empty on the ID3v1 tag => cross-reading should read it on ID3v2
             }
             finally
@@ -144,7 +144,7 @@ namespace ATL.test.IO
 
             Assert.IsTrue(theTrack.Remove(MetaDataIOFactory.TagType.ID3V2));
 
-            Assert.AreEqual("Nintendo Sound Scream", theTrack.Artist); // Specifically tagged like this on the ID3v1 tag
+            Assert.AreEqual("Nintendo Sound Scream", theTrack.Artists.Single()); // Specifically tagged like this on the ID3v1 tag
             Assert.AreEqual(0, theTrack.Year); // Empty on the ID3v1 tag => should really come empty since ID3v2 tag has been removed
 
             // Get rid of the working copy
@@ -207,7 +207,7 @@ namespace ATL.test.IO
             Track theTrack = new Track(testFileLocation);
 
             // Simple field
-            theTrack.Artist = "Hey ho";
+            theTrack.Artists = ["Hey ho"];
             // Tricky fields that aren't managed with a 1-to-1 mapping
             theTrack.Year = 1944;
             theTrack.TrackNumber = 10;
@@ -215,7 +215,7 @@ namespace ATL.test.IO
 
             theTrack = new Track(testFileLocation);
 
-            Assert.AreEqual("Hey ho", theTrack.Artist);
+            Assert.AreEqual("Hey ho", theTrack.Artists.Single());
             Assert.AreEqual(1944, theTrack.Year);
             if (supportsTrack) Assert.AreEqual(10, theTrack.TrackNumber);
 
@@ -261,7 +261,7 @@ namespace ATL.test.IO
             Track theTrack = new Track(testFileLocation, parameters);
 
             // Simple field
-            theTrack.Artist = "Hey ho";
+            theTrack.Artists = ["Hey ho"];
             // Tricky fields that aren't managed with a 1-to-1 mapping
             theTrack.Year = 1944;
             theTrack.TrackNumber = 10;
@@ -272,7 +272,7 @@ namespace ATL.test.IO
 
             theTrack = new Track(testFileLocation, parameters);
 
-            Assert.AreEqual("Hey ho", theTrack.Artist);
+            Assert.AreEqual("Hey ho", theTrack.Artists.Single());
             Assert.AreEqual(1944, theTrack.Year);
             if (supportsTrack) Assert.AreEqual(10, theTrack.TrackNumber);
             if (supportsTotalTracksDiscs) Assert.AreEqual(20, theTrack.TrackTotal);
@@ -456,7 +456,7 @@ namespace ATL.test.IO
 
                 // === FIRST TEST WITH REGULAR FIELDS
 
-                theTrack.Artist = "aaa"; // String data
+                theTrack.Artists = ["aaa"]; // String data
                 theTrack.DiscNumber = 1; // Int data
                 theTrack.Year = 1998; // Int data
                 theTrack.Popularity = 0.2f; // Float data
@@ -465,13 +465,13 @@ namespace ATL.test.IO
                 Assert.IsTrue(theTrack.Save());
                 theTrack = new Track(testFileLocation);
 
-                Assert.AreEqual("aaa", theTrack.Artist);
+                Assert.AreEqual("aaa", theTrack.Artists.Single());
                 Assert.AreEqual(1, theTrack.DiscNumber);
                 Assert.AreEqual(1998, theTrack.Year);
                 Assert.AreEqual(0.2f, theTrack.Popularity);
                 Assert.AreEqual(now.ToString(), theTrack.PublishingDate.ToString());
 
-                theTrack.Artist = "";
+                theTrack.Artists = [];
                 theTrack.DiscNumber = 0;
                 theTrack.Year = 0;
                 theTrack.Popularity = 0;
@@ -480,7 +480,7 @@ namespace ATL.test.IO
                 Assert.IsTrue(theTrack.Save());
                 theTrack = new Track(testFileLocation);
 
-                Assert.AreEqual("", theTrack.Artist);
+                Assert.AreEqual(0, theTrack.Artists.Count);
                 Assert.AreEqual(0, theTrack.DiscNumber);
                 Assert.AreEqual(0, theTrack.Year);
                 Assert.AreEqual(0, theTrack.Popularity);
@@ -552,7 +552,7 @@ namespace ATL.test.IO
 
                 // === FIRST TEST WITH REGULAR FIELDS
 
-                theTrack.Artist = "aaa"; // String data
+                theTrack.Artists = ["aaa"]; // String data
                 theTrack.DiscNumber = 1; // Int data
                 theTrack.Year = 1998; // Int data
                 theTrack.Popularity = 0.2f; // Float data
@@ -561,7 +561,7 @@ namespace ATL.test.IO
                 Assert.IsTrue(theTrack.Save());
                 theTrack = new Track(testFileLocation);
 
-                Assert.AreEqual("aaa", theTrack.Artist);
+                Assert.AreEqual("aaa", theTrack.Artists.Single());
                 Assert.AreEqual(1, theTrack.DiscNumber);
                 Assert.AreEqual(1998, theTrack.Year);
                 Assert.AreEqual(0.2f, theTrack.Popularity);
@@ -578,7 +578,7 @@ namespace ATL.test.IO
 
 
                 // Remove value
-                theTrack.Artist = "";
+                theTrack.Artists = [];
                 theTrack.DiscNumber = null;
                 theTrack.Year = null;
                 theTrack.Popularity = null;
@@ -587,7 +587,7 @@ namespace ATL.test.IO
                 Assert.IsTrue(theTrack.Save());
                 theTrack = new Track(testFileLocation);
 
-                Assert.AreEqual("", theTrack.Artist);
+                Assert.AreEqual(0, theTrack.Artists.Count);
                 Assert.IsFalse(theTrack.DiscNumber.HasValue);
                 Assert.IsFalse(theTrack.Year.HasValue);
                 Assert.IsFalse(theTrack.Popularity.HasValue);
@@ -628,7 +628,7 @@ namespace ATL.test.IO
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP3/01 - Title Screen.mp3");
             Track theTrack = new Track(testFileLocation);
 
-            theTrack.AdditionalFields.Add("ABCD", "efgh");
+            theTrack.AdditionalFields.Add("ABCD", ["efgh"]);
             theTrack.AdditionalFields.Remove("TENC");
             Assert.IsTrue(theTrack.Save());
 
@@ -636,7 +636,7 @@ namespace ATL.test.IO
 
             Assert.AreEqual(1, theTrack.AdditionalFields.Count); // TENC should have been removed
             Assert.IsTrue(theTrack.AdditionalFields.ContainsKey("ABCD"));
-            Assert.AreEqual("efgh", theTrack.AdditionalFields["ABCD"]);
+            Assert.AreEqual("efgh", theTrack.AdditionalFields["ABCD"].Single());
 
             // Get rid of the working copy
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
@@ -648,14 +648,14 @@ namespace ATL.test.IO
             string testFileLocation = TestUtils.CopyAsTempTestFile("MP3/01 - Title Screen.mp3");
             Track theTrack = new Track(testFileLocation);
 
-            theTrack.AdditionalFields["TOFN"] = "update test";
+            theTrack.AdditionalFields["TOFN"] = ["update test"];
             Assert.IsTrue(theTrack.Save());
 
             theTrack = new Track(testFileLocation);
 
             Assert.AreEqual(1, theTrack.AdditionalFields.Count);
             Assert.IsTrue(theTrack.AdditionalFields.ContainsKey("TOFN"));
-            Assert.AreEqual("update test", theTrack.AdditionalFields["TOFN"]);
+            Assert.AreEqual("update test", theTrack.AdditionalFields["TOFN"].Single());
 
             // Get rid of the working copy
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
@@ -924,13 +924,13 @@ namespace ATL.test.IO
             string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
             Track theTrack = new Track(testFileLocation, new ReadWriteOptions() { AddNewPadding = true });
 
-            string initialArtist = theTrack.Artist; // '֎FATHER֎'
-            theTrack.Artist = "Hey ho";
+            var initialArtists = theTrack.Artists; // '֎FATHER֎'
+            theTrack.Artists = ["Hey ho"];
             Assert.IsTrue(theTrack.Save());
 
             theTrack = new Track(testFileLocation);
 
-            theTrack.Artist = initialArtist;
+            theTrack.Artists = initialArtists;
             Assert.IsTrue(theTrack.Save());
 
             // Check that the resulting file (working copy that has been processed) remains identical to the original file (i.e. no byte lost nor added)
@@ -1015,14 +1015,71 @@ namespace ATL.test.IO
             Track theTrack = new Track(testFileLocation);
 
             // Read
-            Assert.AreEqual("Kamome Sano" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Punipuni Denki", theTrack.Artist);
+            CollectionAssert.AreEqual(new[] { "Kamome Sano", "Punipuni Denki" }, theTrack.Artists.ToArray());
 
             // Write
-            theTrack.Artist = "aaa" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "bbb" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "ccc";
+            theTrack.Artists = ["aaa", "bbb", "ccc"];
             theTrack.Save();
 
             Track theTrack2 = new Track(testFileLocation);
-            Assert.AreEqual("aaa" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "bbb" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "ccc", theTrack2.Artist);
+            CollectionAssert.AreEqual(new[] { "aaa", "bbb", "ccc" }, theTrack2.Artists.ToArray());
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        /// <summary>
+        /// Issue #457
+        /// </summary>
+        [TestMethod]
+        [DataRow("FLAC/empty.flac")]
+        [DataRow("MP3/empty.mp3")]
+        [DataRow("MP4/empty.m4a")]
+        [DataRow("AC3/empty.ac3")]
+        public void TagIO_RW_ExistingSemicolon_Unchanged(string resource)
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
+            Track theTrack = new Track(testFileLocation);
+            theTrack.Title = "Part one# part two";
+            Assert.IsTrue(theTrack.Save());
+
+            // Put the semicolon directly into the file, as another application would
+            byte[] data = File.ReadAllBytes(testFileLocation);
+            int pos = data.AsSpan().IndexOf("Part one# part two"u8);
+            Assert.IsTrue(pos > -1);
+            data[pos + 8] = (byte)';';
+            File.WriteAllBytes(testFileLocation, data);
+
+            Assert.IsTrue(new Track(testFileLocation).Save());
+            Assert.IsTrue(File.ReadAllBytes(testFileLocation).AsSpan().IndexOf("Part one; part two"u8) > -1);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
+        [DataRow("OGG/ogg.ogg")]
+        public void TagIO_RW_RepeatedComment(string resource)
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
+            AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
+            Assert.IsTrue(theFile.ReadFromFile(new ReadWriteOptions()));
+            string comments = "one; two" + ATL.Settings.InternalValueSeparator + "three";
+            TagData theTag = new TagData();
+            theTag.IntegrateValue(TagData.Field.COMMENT, comments);
+            Assert.IsTrue(theFile.UpdateTagInFile(theTag, MetaDataIOFactory.TagType.NATIVE, new ReadWriteOptions()));
+
+            // Comments are displayed as a single text, and saved separately when left unchanged
+            Track theTrack = new Track(testFileLocation);
+            Assert.AreEqual("one; two;three", theTrack.Comment);
+            Assert.IsTrue(theTrack.Save());
+            Assert.IsTrue(theFile.ReadFromFile(new ReadWriteOptions()));
+            Assert.AreEqual(comments, theFile.NativeTag.Comment);
+
+            theTrack.Comment = "four; five";
+            Assert.IsTrue(theTrack.Save());
+            Assert.IsTrue(theFile.ReadFromFile(new ReadWriteOptions()));
+            Assert.AreEqual("four; five", theFile.NativeTag.Comment);
 
             // Get rid of the working copy
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
@@ -1035,7 +1092,7 @@ namespace ATL.test.IO
         [DataRow("MP3/empty.mp3", "TEST", 4)]
         [DataRow("MP3/empty.mp3", "TEST", 3)]
         [DataRow("MP4/empty.m4a", "----:com.serato.dj:TEST", 4)]
-        [DataRow("MPC/SV8.mpc", "TEST", 4)]
+        [DataRow("AC3/empty.ac3", "TEST", 4)]
         public void TagIO_RW_MultipleValues(string resource, string customField, int id3v2SubVersion)
         {
             string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
@@ -1048,7 +1105,7 @@ namespace ATL.test.IO
             theTrack.Genres.Add("Pop");
             theTrack.Comment = "aaa; bbb";
             theTrack.Lyrics.Add(new LyricsInfo { UnsynchronizedLyrics = "line one; still one\nline two" });
-            theTrack.AdditionalFieldValues[customField] = ["1; 2", "3"];
+            theTrack.AdditionalFields[customField] = ["1; 2", "3"];
             Assert.IsTrue(theTrack.Save());
             checkValues(new Track(testFileLocation, options));
 
@@ -1063,12 +1120,10 @@ namespace ATL.test.IO
             {
                 Assert.AreEqual("Part one; part two", t.Title);
                 CollectionAssert.AreEqual(new[] { "First; Second", "Third" }, t.Artists.ToArray());
-                Assert.AreEqual("First; Second;Third", t.Artist);
                 CollectionAssert.AreEqual(new[] { "Rock", "Pop" }, t.Genres.ToArray());
                 Assert.AreEqual("aaa; bbb", t.Comment);
                 Assert.AreEqual("line one; still one\nline two", t.Lyrics[0].UnsynchronizedLyrics);
-                CollectionAssert.AreEqual(new[] { "1; 2", "3" }, t.AdditionalFieldValues[customField].ToArray());
-                Assert.AreEqual("1; 2;3", t.AdditionalFields[customField]);
+                CollectionAssert.AreEqual(new[] { "1; 2", "3" }, t.AdditionalFields[customField].ToArray());
             }
         }
 
@@ -1087,8 +1142,10 @@ namespace ATL.test.IO
         }
 
         [TestMethod]
+        [DataRow("FLAC/empty.flac", MetaDataIOFactory.TagType.NATIVE)]
+        [DataRow("MP3/empty.mp3", MetaDataIOFactory.TagType.ID3V2)]
         [DataRow("MP4/empty.m4a", MetaDataIOFactory.TagType.NATIVE)]
-        [DataRow("MPC/SV8.mpc", MetaDataIOFactory.TagType.APE)]
+        [DataRow("AC3/empty.ac3", MetaDataIOFactory.TagType.APE)]
         public void TagIO_RW_TagData_Semicolon(string resource, MetaDataIOFactory.TagType tagType)
         {
             string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
@@ -1113,7 +1170,7 @@ namespace ATL.test.IO
             Track theTrack = new Track(testFileLocation);
             theTrack.Artists = ["First", "Second"];
             Assert.IsTrue(theTrack.Save());
-            Assert.AreEqual("First;Second", new Track(testFileLocation).Artist);
+            Assert.AreEqual("First;Second", new Track(testFileLocation).Artists.Single());
 
             // Get rid of the working copy
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
@@ -1162,15 +1219,15 @@ namespace ATL.test.IO
             ReadWriteOptions parameters = new ReadWriteOptions() { EnrichID3v1 = true };
             Track theTrack = new Track(testFileLocation, parameters);
 
-            theTrack.Artist = "bobTheBuilder";
-            theTrack.AdditionalFields["test"] = "test1"; // ID3v1 doesn't support that
+            theTrack.Artists = ["bobTheBuilder"];
+            theTrack.AdditionalFields["test"] = ["test1"]; // ID3v1 doesn't support that
             Assert.IsTrue(theTrack.Save());
 
             theTrack = new Track(testFileLocation);
-            Assert.AreEqual("bobTheBuilder", theTrack.Artist); // Edited
+            Assert.AreEqual("bobTheBuilder", theTrack.Artists.Single()); // Edited
             Assert.AreEqual(1, theTrack.AdditionalFields.Count);
             Assert.IsTrue(theTrack.AdditionalFields.ContainsKey("TEST"));
-            Assert.AreEqual("test1", theTrack.AdditionalFields["TEST"]);
+            Assert.AreEqual("test1", theTrack.AdditionalFields["TEST"].Single());
 
             // Get rid of the working copy
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
@@ -1185,12 +1242,12 @@ namespace ATL.test.IO
             ReadWriteOptions parameters = new ReadWriteOptions() { EnrichID3v1 = false };
             Track theTrack = new Track(testFileLocation, parameters);
 
-            theTrack.Artist = "bobTheBuilder";
-            theTrack.AdditionalFields["test"] = "test1"; // ID3v1 doesn't support that
+            theTrack.Artists = ["bobTheBuilder"];
+            theTrack.AdditionalFields["test"] = ["test1"]; // ID3v1 doesn't support that
             Assert.IsTrue(theTrack.Save());
 
             theTrack = new Track(testFileLocation);
-            Assert.AreEqual("bobTheBuilder", theTrack.Artist); // Edited
+            Assert.AreEqual("bobTheBuilder", theTrack.Artists.Single()); // Edited
             Assert.AreEqual(0, theTrack.AdditionalFields.Count); // Not saved
 
             // Get rid of the working copy
@@ -1563,7 +1620,7 @@ namespace ATL.test.IO
 
             // == 1- No type specified => update existing tag types (legacy behaviour)
             Track theTrack = new Track(testFileLocation);
-            theTrack.Artist = newValue;
+            theTrack.Artists = [newValue];
             Assert.IsTrue(theTrack.Save());
 
             AudioDataManager theFile =
@@ -1583,7 +1640,7 @@ namespace ATL.test.IO
             // == 2- Type specified + ANY => create given tag type + update existing tag types
             testFileLocation = TestUtils.CopyAsTempTestFile("MP3/APE.mp3");
             theTrack = new Track(testFileLocation);
-            theTrack.Artist = newValue;
+            theTrack.Artists = [newValue];
             Assert.IsTrue(theTrack.Save(MetaDataIOFactory.TagType.ID3V2));
 
             theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));

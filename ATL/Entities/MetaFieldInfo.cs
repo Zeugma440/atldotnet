@@ -142,16 +142,6 @@ namespace ATL
             return reservedNativePrefixes.Contains(prefix);
         }
 
-        /// <summary>
-        /// Determine if the field with the given code can hold multiple values
-        /// </summary>
-        /// <param name="nativeFieldCode">Field code to examine</param>
-        /// <returns>False for user-defined URLs (WXX/WXXX), where a separator lies between description and URL; true for anything else</returns>
-        internal static bool CanHoldMultipleValues(string nativeFieldCode)
-        {
-            return !nativeFieldCode.StartsWith("WXX", StringComparison.OrdinalIgnoreCase);
-        }
-
         // ---------------- OVERRIDES FOR DICTIONARY STORING & UTILS
 
         /// <summary>

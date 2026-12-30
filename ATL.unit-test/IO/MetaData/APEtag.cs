@@ -155,13 +155,13 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile("AC3/empty.ac3");
             Track theTrack = new Track(testFileLocation)
             {
-                SortAlbumArtist = "sort album artist",
+                SortAlbumArtists = ["sort album artist"],
                 Description = "description"
             };
             Assert.IsTrue(theTrack.Save());
 
             theTrack = new Track(testFileLocation);
-            Assert.AreEqual("sort album artist", theTrack.SortAlbumArtist);
+            Assert.AreEqual("sort album artist", theTrack.SortAlbumArtists.Single());
             Assert.AreEqual("description", theTrack.Description);
             Assert.AreEqual(0, theTrack.AdditionalFields.Count);
 
@@ -171,12 +171,12 @@ namespace ATL.test.IO.MetaData
             Assert.IsTrue(fileContents.Contains("DESCRIPTION\0"));
 
             // Removal
-            theTrack.SortAlbumArtist = "";
+            theTrack.SortAlbumArtists = [];
             theTrack.Description = "";
             Assert.IsTrue(theTrack.Save());
 
             theTrack = new Track(testFileLocation);
-            Assert.AreEqual("", theTrack.SortAlbumArtist);
+            Assert.AreEqual(0, theTrack.SortAlbumArtists.Count);
             Assert.AreEqual("", theTrack.Description);
 
             // Get rid of the working copy
@@ -237,19 +237,19 @@ namespace ATL.test.IO.MetaData
             new ConsoleLogger();
 
             var track = new Track(testFileLocation);
-            Assert.AreEqual("Bob", track.AlbumArtist);
+            Assert.AreEqual("Bob", track.AlbumArtists.Single());
 
-            track.AlbumArtist = "";
-            Assert.IsTrue(string.IsNullOrEmpty(track.AlbumArtist));
+            track.AlbumArtists = [];
+            Assert.AreEqual(0, track.AlbumArtists.Count);
 
             var saved = track.Save();
             Assert.IsTrue(saved);
-            Assert.IsTrue(string.IsNullOrEmpty(track.AlbumArtist));
+            Assert.AreEqual(0, track.AlbumArtists.Count);
 
-            track.AlbumArtist = "Bob";
+            track.AlbumArtists = ["Bob"];
             saved = track.Save();
             Assert.IsTrue(saved);
-            Assert.AreEqual("Bob", track.AlbumArtist);
+            Assert.AreEqual("Bob", track.AlbumArtists.Single());
 
             // Get rid of the working copy
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
@@ -263,30 +263,30 @@ namespace ATL.test.IO.MetaData
             new ConsoleLogger();
 
             var track = new Track(testFileLocation);
-            Assert.AreEqual("Bob", track.AlbumArtist);
+            Assert.AreEqual("Bob", track.AlbumArtists.Single());
             Assert.IsFalse(track.AdditionalFields.ContainsKey("ALBUMARTIST"));
 
-            track.AlbumArtist = "";
+            track.AlbumArtists = [];
             var saved = track.Save();
             Assert.IsTrue(saved);
-            Assert.IsTrue(string.IsNullOrEmpty(track.AlbumArtist));
+            Assert.AreEqual(0, track.AlbumArtists.Count);
 
-            track.AdditionalFields["ALBUMARTIST"] = "Willis";
-            Assert.IsTrue(string.IsNullOrEmpty(track.AlbumArtist));
+            track.AdditionalFields["ALBUMARTIST"] = ["Willis"];
+            Assert.AreEqual(0, track.AlbumArtists.Count);
             saved = track.Save();
             Assert.IsTrue(saved);
             // in the absence of the std key "ALBUM ARTIST" the alternate "ALBUMARTIST"
             // is promoted to AlbumArtist
-            Assert.AreEqual("Willis", track.AlbumArtist);
+            Assert.AreEqual("Willis", track.AlbumArtists.Single());
 
             // add the std key back via AdditionalFields
-            track.AdditionalFields["ALBUM ARTIST"] = "Bob";
+            track.AdditionalFields["ALBUM ARTIST"] = ["Bob"];
             saved = track.Save();
             Assert.IsTrue(saved);
             // the std key "ALBUM ARTIST" is used for AlbumArtist
             // the alt key "ALBUMARTIST" is sent to AdditionalFields
-            Assert.AreEqual("Bob", track.AlbumArtist);
-            Assert.AreEqual("Willis", track.AdditionalFields["ALBUMARTIST"]);
+            Assert.AreEqual("Bob", track.AlbumArtists.Single());
+            Assert.AreEqual("Willis", track.AdditionalFields["ALBUMARTIST"].Single());
 
             // Get rid of the working copy
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);

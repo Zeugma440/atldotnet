@@ -32,7 +32,7 @@ namespace ATL.benchmark
 
         private string lookForLyrics(Track t, string key)
         {
-            string value = t.AdditionalFields[key];
+            string value = string.Join("; ", t.AdditionalFields[key]);
             if (value.Length > 50) return key; else return "";
         }
 
@@ -130,7 +130,7 @@ namespace ATL.benchmark
                     if (display)
                     {
                         Console.WriteLine(t.Path + "......." + Commons.Utils.EncodeTimecode_s(t.Duration) + " | " + t.SampleRate + " (" + t.Bitrate + " kpbs" + (t.IsVBR ? " VBR)" : ")" + " " + t.ChannelsArrangement));
-                        Console.WriteLine(Utils.BuildStrictLengthString("", t.Path.Length, '.') + "......." + t.DiscNumber + " | " + t.TrackNumber + " | " + t.Title + " | " + t.Artist + " | " + t.Album + " | " + t.Year);
+                        Console.WriteLine(Utils.BuildStrictLengthString("", t.Path.Length, '.') + "......." + t.DiscNumber + " | " + t.TrackNumber + " | " + t.Title + " | " + string.Join("; ", t.Artists) + " | " + t.Album + " | " + t.Year);
                     }
                 }
             }

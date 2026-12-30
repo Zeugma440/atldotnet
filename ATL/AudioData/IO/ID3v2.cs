@@ -500,8 +500,6 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         protected override bool canSeparateValues(Field field, string nativeFieldCode) => true;
         /// <inheritdoc/>
-        protected override bool splitsDisplayValueSeparator => true;
-        /// <inheritdoc/>
         protected override bool supportsSynchronizedLyrics => true;
         /// <inheritdoc/>
         protected override bool supportsPictures => true;

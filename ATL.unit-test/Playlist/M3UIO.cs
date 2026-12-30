@@ -121,7 +121,7 @@ namespace ATL.test.IO.Playlist
                 foreach (Track t in tracksToWrite)
                 {
                     string line = "#EXTINF:" + (t.Duration > 0 ? t.Duration : -1) + ",";
-                    if (!string.IsNullOrEmpty(t.Artist)) line += t.Artist + " - ";
+                    if (t.Artists.Count > 0) line += string.Join(";", t.Artists) + " - ";
                     line += t.Title;
                     Assert.AreEqual(line, sr.ReadLine());
                     Assert.AreEqual(TestUtils.MakePathRelative(testFileLocation, t.Path), sr.ReadLine());
@@ -157,7 +157,7 @@ namespace ATL.test.IO.Playlist
                     {
                         var t = tracksToWrite[j];
                         string line = "#EXTINF:" + (t.Duration > 0 ? t.Duration : -1) + ",";
-                        if (!string.IsNullOrEmpty(t.Artist)) line += t.Artist + " - ";
+                        if (t.Artists.Count > 0) line += string.Join(";", t.Artists) + " - ";
                         line += t.Title;
                         Assert.AreEqual(line, sr.ReadLine());
                         Assert.AreEqual(TestUtils.MakePathRelative(testFileLocation, t.Path), sr.ReadLine());

@@ -51,7 +51,7 @@ namespace ATL.Playlist.IO
                 {
                     var track = new Track(location.Path);
                     if (!string.IsNullOrEmpty(title)) track.Title = title;
-                    if (!string.IsNullOrEmpty(artist)) track.Artist = artist;
+                    if (!string.IsNullOrEmpty(artist)) track.Artists = [artist];
                     tracks.Add(track);
                     locations.Add(location);
                 }
@@ -85,10 +85,10 @@ namespace ATL.Playlist.IO
                     writer.WriteEndElement();
                 }
 
-                if (!string.IsNullOrEmpty(t.Artist))
+                if (!string.IsNullOrEmpty(t.JoinedArtists))
                 {
                     writer.WriteStartElement("AUTHOR");
-                    writer.WriteString(t.Artist);
+                    writer.WriteString(t.JoinedArtists);
                     writer.WriteEndElement();
                 }
 

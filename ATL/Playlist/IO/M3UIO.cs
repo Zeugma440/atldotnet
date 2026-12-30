@@ -80,7 +80,7 @@ namespace ATL.Playlist.IO
                 {
                     FileLocation location = decodeLocation(s);
                     var track = new Track(location.Path);
-                    if (artist.Length > 0) track.Artist = artist;
+                    if (artist.Length > 0) track.Artists = [artist];
                     if (title.Length > 0 && title != System.IO.Path.GetFileNameWithoutExtension(location.Path)) track.Title = title;
                     tracks.Add(track);
                     locations.Add(location);
@@ -105,7 +105,7 @@ namespace ATL.Playlist.IO
                     if (t.Duration > 0) w.Write(t.Duration); else w.Write(-1);
                     w.Write(",");
                     string label = "";
-                    if (!string.IsNullOrEmpty(t.Artist)) label = t.Artist + TITLE_SEPARATOR;
+                    if (!string.IsNullOrEmpty(t.JoinedArtists)) label = t.JoinedArtists + TITLE_SEPARATOR;
                     if (!string.IsNullOrEmpty(t.Title)) label += t.Title;
                     if (0 == label.Length) label = System.IO.Path.GetFileNameWithoutExtension(t.Path);
                     w.WriteLine(label);

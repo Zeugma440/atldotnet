@@ -529,7 +529,6 @@ namespace ATL.AudioData.IO
             TagData dataToWrite = tagData;
             dataToWrite.IntegrateValues(tag, writePicturesWithMetadata); // Write existing information + new tag information
             dataToWrite.Cleanup();
-            dataToWrite.UseInternalSeparators(tag, args.Params.DisplayValueSeparator);
 
             // Write new tag to a MemoryStream
             var result = write(s, dataToWrite, args.Params);

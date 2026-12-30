@@ -91,364 +91,126 @@ namespace ATL
         /// <summary>
 		/// Title
 		/// </summary>
-        public string Title
-        {
-            get => getText(Field.TITLE);
-            set => setText(Field.TITLE, value);
-        }
+		public string Title { get; set; }
         /// <summary>
 		/// Artist
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use Artists to handle them one by one
 		/// </summary>
-        public string Artist
-        {
-            get => getText(Field.ARTIST);
-            set => setText(Field.ARTIST, value, true);
-        }
-        /// <summary>
-        /// Artists
-        /// </summary>
-        public IList<string> Artists
-        {
-            get => getValues(Field.ARTIST);
-            set => setValues(Field.ARTIST, value);
-        }
+		public IList<string> Artists { get; set; } = [];
         /// <summary>
         /// Composer
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use Composers to handle them one by one
         /// </summary>
-        public string Composer
-        {
-            get => getText(Field.COMPOSER);
-            set => setText(Field.COMPOSER, value, true);
-        }
-        /// <summary>
-        /// Composers
-        /// </summary>
-        public IList<string> Composers
-        {
-            get => getValues(Field.COMPOSER);
-            set => setValues(Field.COMPOSER, value);
-        }
+        public IList<string> Composers { get; set; } = [];
         /// <summary>
         /// Comments
         /// </summary>
-        public string Comment
-        {
-            get => getText(Field.COMMENT);
-            set => setText(Field.COMMENT, value);
-        }
+        public string Comment { get; set; }
         /// <summary>
 		/// Genre
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use Genres to handle them one by one
 		/// </summary>
-        public string Genre
-        {
-            get => getText(Field.GENRE);
-            set => setText(Field.GENRE, value, true);
-        }
-        /// <summary>
-        /// Genres
-        /// </summary>
-        public IList<string> Genres
-        {
-            get => getValues(Field.GENRE);
-            set => setValues(Field.GENRE, value);
-        }
+		public IList<string> Genres { get; set; } = [];
         /// <summary>
 		/// Title of the album
 		/// </summary>
-        public string Album
-        {
-            get => getText(Field.ALBUM);
-            set => setText(Field.ALBUM, value);
-        }
+		public string Album { get; set; }
         /// <summary>
         /// Title of the original album
         /// </summary>
-        public string OriginalAlbum
-        {
-            get => getText(Field.ORIGINAL_ALBUM);
-            set => setText(Field.ORIGINAL_ALBUM, value);
-        }
+        public string OriginalAlbum { get; set; }
         /// <summary>
         /// Original artist
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use OriginalArtists to handle them one by one
         /// </summary>
-        public string OriginalArtist
-        {
-            get => getText(Field.ORIGINAL_ARTIST);
-            set => setText(Field.ORIGINAL_ARTIST, value, true);
-        }
-        /// <summary>
-        /// Original artists
-        /// </summary>
-        public IList<string> OriginalArtists
-        {
-            get => getValues(Field.ORIGINAL_ARTIST);
-            set => setValues(Field.ORIGINAL_ARTIST, value);
-        }
+        public IList<string> OriginalArtists { get; set; } = [];
         /// <summary>
         /// Copyright
         /// </summary>
-        public string Copyright
-        {
-            get => getText(Field.COPYRIGHT);
-            set => setText(Field.COPYRIGHT, value);
-        }
+        public string Copyright { get; set; }
         /// <summary>
         /// General description
         /// </summary>
-        public string Description
-        {
-            get => getText(Field.GENERAL_DESCRIPTION);
-            set => setText(Field.GENERAL_DESCRIPTION, value);
-        }
+        public string Description { get; set; }
         /// <summary>
         /// Publisher
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use Publishers to handle them one by one
         /// </summary>
-        public string Publisher
-        {
-            get => getText(Field.PUBLISHER);
-            set => setText(Field.PUBLISHER, value, true);
-        }
-        /// <summary>
-        /// Publishers
-        /// </summary>
-        public IList<string> Publishers
-        {
-            get => getValues(Field.PUBLISHER);
-            set => setValues(Field.PUBLISHER, value);
-        }
+        public IList<string> Publishers { get; set; } = [];
         /// <summary>
         /// Publishing date (set to DateTime.MinValue to remove)
         /// </summary>
         public DateTime? PublishingDate { get; set; }
         /// <summary>
         /// Album Artist
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use AlbumArtists to handle them one by one
         /// </summary>
-        public string AlbumArtist
-        {
-            get => getText(Field.ALBUM_ARTIST);
-            set => setText(Field.ALBUM_ARTIST, value, true);
-        }
-        /// <summary>
-        /// Album artists
-        /// </summary>
-        public IList<string> AlbumArtists
-        {
-            get => getValues(Field.ALBUM_ARTIST);
-            set => setValues(Field.ALBUM_ARTIST, value);
-        }
+        public IList<string> AlbumArtists { get; set; } = [];
         /// <summary>
         /// Conductor
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use Conductors to handle them one by one
         /// </summary>
-        public string Conductor
-        {
-            get => getText(Field.CONDUCTOR);
-            set => setText(Field.CONDUCTOR, value, true);
-        }
-        /// <summary>
-        /// Conductors
-        /// </summary>
-        public IList<string> Conductors
-        {
-            get => getValues(Field.CONDUCTOR);
-            set => setValues(Field.CONDUCTOR, value);
-        }
+        public IList<string> Conductors { get; set; } = [];
         /// <summary>
         /// Lyricist
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use Lyricists to handle them one by one
         /// </summary>
-        public string Lyricist
-        {
-            get => getText(Field.LYRICIST);
-            set => setText(Field.LYRICIST, value, true);
-        }
-        /// <summary>
-        /// Lyricists
-        /// </summary>
-        public IList<string> Lyricists
-        {
-            get => getValues(Field.LYRICIST);
-            set => setValues(Field.LYRICIST, value);
-        }
+        public IList<string> Lyricists { get; set; } = [];
         /// <summary>
         /// Mapping between functions (e.g. "producer") and names. Every odd field is a
         /// function and every even is an name or a comma delimited list of names
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use InvolvedPeopleList to handle them one by one
         /// </summary>
-        public string InvolvedPeople
-        {
-            get => getText(Field.INVOLVED_PEOPLE);
-            set => setText(Field.INVOLVED_PEOPLE, value, true);
-        }
-        /// <summary>
-        /// Alternation of functions (e.g. "producer") and names
-        /// </summary>
-        public IList<string> InvolvedPeopleList
-        {
-            get => getValues(Field.INVOLVED_PEOPLE);
-            set => setValues(Field.INVOLVED_PEOPLE, value);
-        }
+        public IList<string> InvolvedPeople { get; set; } = [];
         /// <summary>
         /// Product ID
         /// </summary>
-        public string ProductId
-        {
-            get => getText(Field.PRODUCT_ID);
-            set => setText(Field.PRODUCT_ID, value);
-        }
+        public string ProductId { get; set; }
         /// <summary>
         /// International Standard Recording Code (ISRC)
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use ISRCs to handle them one by one
         /// </summary>
-        public string ISRC
-        {
-            get => getText(Field.ISRC);
-            set => setText(Field.ISRC, value, true);
-        }
-        /// <summary>
-        /// International Standard Recording Codes (ISRC)
-        /// </summary>
-        public IList<string> ISRCs
-        {
-            get => getValues(Field.ISRC);
-            set => setValues(Field.ISRC, value);
-        }
+        public IList<string> ISRCs { get; set; } = [];
         /// <summary>
         /// Catalog number
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use CatalogNumbers to handle them one by one
         /// </summary>
-        public string CatalogNumber
-        {
-            get => getText(Field.CATALOG_NUMBER);
-            set => setText(Field.CATALOG_NUMBER, value, true);
-        }
-        /// <summary>
-        /// Catalog numbers
-        /// </summary>
-        public IList<string> CatalogNumbers
-        {
-            get => getValues(Field.CATALOG_NUMBER);
-            set => setValues(Field.CATALOG_NUMBER, value);
-        }
+        public IList<string> CatalogNumbers { get; set; } = [];
         /// <summary>
         /// Audio source URL
         /// </summary>
-        public string AudioSourceUrl
-        {
-            get => getText(Field.AUDIO_SOURCE_URL);
-            set => setText(Field.AUDIO_SOURCE_URL, value);
-        }
+        public string AudioSourceUrl { get; set; }
         /// <summary>
         /// Title sort order
         /// A string which should be used instead of the album for sorting purposes
         /// </summary>
-        public string SortAlbum
-        {
-            get => getText(Field.SORT_ALBUM);
-            set => setText(Field.SORT_ALBUM, value);
-        }
+        public string SortAlbum { get; set; }
         /// <summary>
         /// Title sort order
         /// A string which should be used instead of the album artist for sorting purposes
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use SortAlbumArtists to handle them one by one
         /// </summary>
-        public string SortAlbumArtist
-        {
-            get => getText(Field.SORT_ALBUM_ARTIST);
-            set => setText(Field.SORT_ALBUM_ARTIST, value, true);
-        }
-        /// <summary>
-        /// Strings which should be used instead of the album artists for sorting purposes
-        /// </summary>
-        public IList<string> SortAlbumArtists
-        {
-            get => getValues(Field.SORT_ALBUM_ARTIST);
-            set => setValues(Field.SORT_ALBUM_ARTIST, value);
-        }
+        public IList<string> SortAlbumArtists { get; set; } = [];
         /// <summary>
         /// Title sort order
         /// A string which should be used instead of the artist for sorting purposes
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use SortArtists to handle them one by one
         /// </summary>
-        public string SortArtist
-        {
-            get => getText(Field.SORT_ARTIST);
-            set => setText(Field.SORT_ARTIST, value, true);
-        }
-        /// <summary>
-        /// Strings which should be used instead of the artists for sorting purposes
-        /// </summary>
-        public IList<string> SortArtists
-        {
-            get => getValues(Field.SORT_ARTIST);
-            set => setValues(Field.SORT_ARTIST, value);
-        }
+        public IList<string> SortArtists { get; set; } = [];
         /// <summary>
         /// Title sort order
         /// A string which should be used instead of the title for sorting purposes
         /// </summary>
-        public string SortTitle
-        {
-            get => getText(Field.SORT_TITLE);
-            set => setText(Field.SORT_TITLE, value);
-        }
+        public string SortTitle { get; set; }
         /// <summary>
         /// Content group description
         /// Used if the sound belongs to a larger category of sounds/music.
         /// For example, classical music is often sorted in different musical sections (e.g. "Piano Concerto").
         /// </summary>
-        public string Group
-        {
-            get => getText(Field.GROUP);
-            set => setText(Field.GROUP, value);
-        }
+        public string Group { get; set; }
         /// <summary>
         /// Series title / Movement name
         /// </summary>
-        public string SeriesTitle
-        {
-            get => getText(Field.SERIES_TITLE);
-            set => setText(Field.SERIES_TITLE, value);
-        }
+        public string SeriesTitle { get; set; }
         /// <summary>
         /// Series part / Movement index
         /// </summary>
-        public string SeriesPart
-        {
-            get => getText(Field.SERIES_PART);
-            set => setText(Field.SERIES_PART, value);
-        }
+        public string SeriesPart { get; set; }
         /// <summary>
         /// Long description (may also be called "Podcast description")
         /// </summary>
-        public string LongDescription
-        {
-            get => getText(Field.LONG_DESCRIPTION);
-            set => setText(Field.LONG_DESCRIPTION, value);
-        }
+        public string LongDescription { get; set; }
         /// <summary>
         /// Language
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use Languages to handle them one by one
         /// </summary>
-        public string Language
-        {
-            get => getText(Field.LANGUAGE);
-            set => setText(Field.LANGUAGE, value, true);
-        }
-        /// <summary>
-        /// Languages
-        /// </summary>
-        public IList<string> Languages
-        {
-            get => getValues(Field.LANGUAGE);
-            set => setValues(Field.LANGUAGE, value);
-        }
+        public IList<string> Languages { get; set; } = [];
         /// <summary>
         /// Beats per minute
         /// </summary>
@@ -596,35 +358,8 @@ namespace ATL
         /// <summary>
         /// Contains any other metadata field that is not represented by a getter in the above interface
         /// Use MetaDataHolder.DATETIME_PREFIX + DateTime.ToFileTime() to set dates. ATL will format them properly.
-        /// Multiple values are separated by ReadWriteOptions.DisplayValueSeparator; use AdditionalFieldValues to handle them one by one
-        /// NB : Setting this property copies the contents of the given dictionary
         /// </summary>
-        public IDictionary<string, string> AdditionalFields
-        {
-            get => additionalFields;
-            set
-            {
-                if (null == value)
-                {
-                    AdditionalFieldValues = null;
-                    return;
-                }
-                // Read everything first, as value may be a view on the current values
-                KeyValuePair<string, string>[] newFields = [.. value];
-                AdditionalFieldValues = new Dictionary<string, IList<string>>(StringComparer.InvariantCultureIgnoreCase);
-                foreach (var af in newFields) additionalFields[af.Key] = af.Value;
-            }
-        }
-        /// <summary>
-        /// Same fields as AdditionalFields, with their values one by one
-        /// </summary>
-        public IDictionary<string, IList<string>> AdditionalFieldValues
-        {
-            get => additionalFields?.Values;
-            set => additionalFields = null == value ? null : new JoinedValues(value, () => displayValueSeparator);
-        }
-        // View on additional fields where multiple values are joined
-        private JoinedValues additionalFields;
+        public IDictionary<string, IList<string>> AdditionalFields { get; set; }
         // Initial fields, used to identify removed ones
         private readonly List<string> initialAdditionalFields = [];
 
@@ -640,8 +375,8 @@ namespace ATL
 
         private string commentLanguage;
 
-        // Values of all textual fields that may be repeated inside a tag
-        private readonly Dictionary<Field, IList<string>> textValues = [];
+        // Single-valued fields that appear multiple times in the file : text shown by Track, and original values
+        private readonly Dictionary<Field, (string Text, string Values)> repeatedFields = [];
 
         /// <summary>
         /// Format of tagging systems present on the file
@@ -780,39 +515,40 @@ namespace ATL
                 initialEmbeddedPictures.Clear();
             }
 
-            loadText(Field.TITLE, metadata.Title);
+            repeatedFields.Clear();
+            Title = loadText(Field.TITLE, metadata.Title);
             if (parameters.UseFileNameWhenNoTitle && string.IsNullOrEmpty(Title) && Path != AudioDataIOFactory.IN_MEMORY)
             {
                 Title = System.IO.Path.GetFileNameWithoutExtension(Path);
             }
-            loadText(Field.ARTIST, metadata.Artist);
-            loadText(Field.COMPOSER, metadata.Composer);
-            loadText(Field.COMMENT, metadata.Comment);
-            commentLanguage = Utils.ProtectValue(processString(metadata.CommentLanguage));
-            loadText(Field.GENRE, metadata.Genre);
-            loadText(Field.ORIGINAL_ARTIST, metadata.OriginalArtist);
-            loadText(Field.ORIGINAL_ALBUM, metadata.OriginalAlbum);
-            loadText(Field.GENERAL_DESCRIPTION, metadata.GeneralDescription);
-            loadText(Field.COPYRIGHT, metadata.Copyright);
-            loadText(Field.PUBLISHER, metadata.Publisher);
-            loadText(Field.ALBUM_ARTIST, metadata.AlbumArtist);
-            loadText(Field.CONDUCTOR, metadata.Conductor);
-            loadText(Field.LYRICIST, metadata.Lyricist);
-            loadText(Field.INVOLVED_PEOPLE, metadata.InvolvedPeople);
-            loadText(Field.PRODUCT_ID, metadata.ProductId);
-            loadText(Field.ISRC, metadata.ISRC);
-            loadText(Field.CATALOG_NUMBER, metadata.CatalogNumber);
-            loadText(Field.AUDIO_SOURCE_URL, metadata.AudioSourceUrl);
-            loadText(Field.SORT_ALBUM, metadata.SortAlbum);
-            loadText(Field.SORT_ALBUM_ARTIST, metadata.SortAlbumArtist);
-            loadText(Field.SORT_ARTIST, metadata.SortArtist);
-            loadText(Field.SORT_TITLE, metadata.SortTitle);
-            loadText(Field.GROUP, metadata.Group);
-            loadText(Field.SERIES_TITLE, metadata.SeriesTitle);
-            loadText(Field.SERIES_PART, metadata.SeriesPart);
-            loadText(Field.LONG_DESCRIPTION, metadata.LongDescription);
-            loadText(Field.LANGUAGE, metadata.Language);
-            loadText(Field.ALBUM, metadata.Album);
+            Artists = splitValues(metadata.Artist);
+            Composers = splitValues(metadata.Composer);
+            Comment = loadText(Field.COMMENT, metadata.Comment);
+            commentLanguage = Utils.ProtectValue(metadata.CommentLanguage);
+            Genres = splitValues(metadata.Genre);
+            OriginalArtists = splitValues(metadata.OriginalArtist);
+            OriginalAlbum = loadText(Field.ORIGINAL_ALBUM, metadata.OriginalAlbum);
+            Description = loadText(Field.GENERAL_DESCRIPTION, metadata.GeneralDescription);
+            Copyright = loadText(Field.COPYRIGHT, metadata.Copyright);
+            Publishers = splitValues(metadata.Publisher);
+            AlbumArtists = splitValues(metadata.AlbumArtist);
+            Conductors = splitValues(metadata.Conductor);
+            Lyricists = splitValues(metadata.Lyricist);
+            InvolvedPeople = splitValues(metadata.InvolvedPeople);
+            ProductId = loadText(Field.PRODUCT_ID, metadata.ProductId);
+            ISRCs = splitValues(metadata.ISRC);
+            CatalogNumbers = splitValues(metadata.CatalogNumber);
+            AudioSourceUrl = loadText(Field.AUDIO_SOURCE_URL, metadata.AudioSourceUrl);
+            SortAlbum = loadText(Field.SORT_ALBUM, metadata.SortAlbum);
+            SortAlbumArtists = splitValues(metadata.SortAlbumArtist);
+            SortArtists = splitValues(metadata.SortArtist);
+            SortTitle = loadText(Field.SORT_TITLE, metadata.SortTitle);
+            Group = loadText(Field.GROUP, metadata.Group);
+            SeriesTitle = loadText(Field.SERIES_TITLE, metadata.SeriesTitle);
+            SeriesPart = loadText(Field.SERIES_PART, metadata.SeriesPart);
+            LongDescription = loadText(Field.LONG_DESCRIPTION, metadata.LongDescription);
+            Languages = splitValues(metadata.Language);
+            Album = loadText(Field.ALBUM, metadata.Album);
             isYearExplicit = metadata.IsDateYearOnly;
             if (metadata.IsDateYearOnly)
             {
@@ -852,10 +588,10 @@ namespace ATL
             }
 
             // Deep copy
-            AdditionalFieldValues = new Dictionary<string, IList<string>>(StringComparer.InvariantCultureIgnoreCase);
+            AdditionalFields = new Dictionary<string, IList<string>>(StringComparer.InvariantCultureIgnoreCase);
             foreach (string key in metadata.AdditionalFields.Keys)
             {
-                AdditionalFieldValues[key] = splitInternal(metadata.AdditionalFields[key]);
+                AdditionalFields[key] = splitValues(metadata.AdditionalFields[key]);
             }
             initialAdditionalFields.Clear();
             foreach (string key in metadata.AdditionalFields.Keys) initialAdditionalFields.Add(key);
@@ -877,39 +613,39 @@ namespace ATL
 
         internal TagData toTagData()
         {
-            TagData result = new TagData { HasInternalSeparators = true };
+            TagData result = new TagData();
 
-            result.IntegrateValue(Field.TITLE, toTagValue(Field.TITLE));
-            result.IntegrateValue(Field.ARTIST, toTagValue(Field.ARTIST));
-            result.IntegrateValue(Field.COMPOSER, toTagValue(Field.COMPOSER));
-            result.IntegrateValue(Field.COMMENT, toTagValue(Field.COMMENT), commentLanguage);
-            result.IntegrateValue(Field.GENRE, toTagValue(Field.GENRE));
-            result.IntegrateValue(Field.ORIGINAL_ARTIST, toTagValue(Field.ORIGINAL_ARTIST));
-            result.IntegrateValue(Field.ORIGINAL_ALBUM, toTagValue(Field.ORIGINAL_ALBUM));
-            result.IntegrateValue(Field.GENERAL_DESCRIPTION, toTagValue(Field.GENERAL_DESCRIPTION));
+            result.IntegrateValue(Field.TITLE, toTagValue(Field.TITLE, Title));
+            result.IntegrateValue(Field.ARTIST, joinValues(Artists));
+            result.IntegrateValue(Field.COMPOSER, joinValues(Composers));
+            result.IntegrateValue(Field.COMMENT, toTagValue(Field.COMMENT, Comment), commentLanguage);
+            result.IntegrateValue(Field.GENRE, joinValues(Genres));
+            result.IntegrateValue(Field.ORIGINAL_ARTIST, joinValues(OriginalArtists));
+            result.IntegrateValue(Field.ORIGINAL_ALBUM, toTagValue(Field.ORIGINAL_ALBUM, OriginalAlbum));
+            result.IntegrateValue(Field.GENERAL_DESCRIPTION, toTagValue(Field.GENERAL_DESCRIPTION, Description));
             if (Popularity.HasValue)
                 result.IntegrateValue(Field.RATING, toTagValue(Popularity.Value));
             else result.IntegrateValue(Field.RATING, Settings.NullAbsentValues ? "" : "0");
-            result.IntegrateValue(Field.COPYRIGHT, toTagValue(Field.COPYRIGHT));
-            result.IntegrateValue(Field.PUBLISHER, toTagValue(Field.PUBLISHER));
+            result.IntegrateValue(Field.COPYRIGHT, toTagValue(Field.COPYRIGHT, Copyright));
+            result.IntegrateValue(Field.PUBLISHER, joinValues(Publishers));
             result.IntegrateValue(Field.PUBLISHING_DATE, toTagValue(PublishingDate));
-            result.IntegrateValue(Field.ALBUM_ARTIST, toTagValue(Field.ALBUM_ARTIST));
-            result.IntegrateValue(Field.CONDUCTOR, toTagValue(Field.CONDUCTOR));
-            result.IntegrateValue(Field.LYRICIST, toTagValue(Field.LYRICIST));
-            result.IntegrateValue(Field.INVOLVED_PEOPLE, toTagValue(Field.INVOLVED_PEOPLE));
-            result.IntegrateValue(Field.PRODUCT_ID, toTagValue(Field.PRODUCT_ID));
-            result.IntegrateValue(Field.ISRC, toTagValue(Field.ISRC));
-            result.IntegrateValue(Field.CATALOG_NUMBER, toTagValue(Field.CATALOG_NUMBER));
-            result.IntegrateValue(Field.AUDIO_SOURCE_URL, toTagValue(Field.AUDIO_SOURCE_URL));
-            result.IntegrateValue(Field.SORT_ALBUM, toTagValue(Field.SORT_ALBUM));
-            result.IntegrateValue(Field.SORT_ALBUM_ARTIST, toTagValue(Field.SORT_ALBUM_ARTIST));
-            result.IntegrateValue(Field.SORT_ARTIST, toTagValue(Field.SORT_ARTIST));
-            result.IntegrateValue(Field.SORT_TITLE, toTagValue(Field.SORT_TITLE));
-            result.IntegrateValue(Field.GROUP, toTagValue(Field.GROUP));
-            result.IntegrateValue(Field.SERIES_TITLE, toTagValue(Field.SERIES_TITLE));
-            result.IntegrateValue(Field.SERIES_PART, toTagValue(Field.SERIES_PART));
-            result.IntegrateValue(Field.LONG_DESCRIPTION, toTagValue(Field.LONG_DESCRIPTION));
-            result.IntegrateValue(Field.LANGUAGE, toTagValue(Field.LANGUAGE));
+            result.IntegrateValue(Field.ALBUM_ARTIST, joinValues(AlbumArtists));
+            result.IntegrateValue(Field.CONDUCTOR, joinValues(Conductors));
+            result.IntegrateValue(Field.LYRICIST, joinValues(Lyricists));
+            result.IntegrateValue(Field.INVOLVED_PEOPLE, joinValues(InvolvedPeople));
+            result.IntegrateValue(Field.PRODUCT_ID, toTagValue(Field.PRODUCT_ID, ProductId));
+            result.IntegrateValue(Field.ISRC, joinValues(ISRCs));
+            result.IntegrateValue(Field.CATALOG_NUMBER, joinValues(CatalogNumbers));
+            result.IntegrateValue(Field.AUDIO_SOURCE_URL, toTagValue(Field.AUDIO_SOURCE_URL, AudioSourceUrl));
+            result.IntegrateValue(Field.SORT_ALBUM, toTagValue(Field.SORT_ALBUM, SortAlbum));
+            result.IntegrateValue(Field.SORT_ALBUM_ARTIST, joinValues(SortAlbumArtists));
+            result.IntegrateValue(Field.SORT_ARTIST, joinValues(SortArtists));
+            result.IntegrateValue(Field.SORT_TITLE, toTagValue(Field.SORT_TITLE, SortTitle));
+            result.IntegrateValue(Field.GROUP, toTagValue(Field.GROUP, Group));
+            result.IntegrateValue(Field.SERIES_TITLE, toTagValue(Field.SERIES_TITLE, SeriesTitle));
+            result.IntegrateValue(Field.SERIES_PART, toTagValue(Field.SERIES_PART, SeriesPart));
+            result.IntegrateValue(Field.LONG_DESCRIPTION, toTagValue(Field.LONG_DESCRIPTION, LongDescription));
+            result.IntegrateValue(Field.LANGUAGE, joinValues(Languages));
             result.IntegrateValue(Field.BPM, toTagValue(BPM));
             result.IntegrateValue(Field.ENCODED_BY, EncodedBy);
             result.IntegrateValue(Field.ENCODER, Encoder);
@@ -933,7 +669,7 @@ namespace ATL
                 result.IntegrateValue(Field.ORIG_RELEASE_DATE, toTagValue(OriginalReleaseDate));
                 result.IntegrateValue(Field.ORIG_RELEASE_YEAR, "");
             }
-            result.IntegrateValue(Field.ALBUM, toTagValue(Field.ALBUM));
+            result.IntegrateValue(Field.ALBUM, toTagValue(Field.ALBUM, Album));
             result.IntegrateValue(Field.TRACK_NUMBER, TrackNumberStr);
             result.IntegrateValue(Field.TRACK_TOTAL, toTagValue(TrackTotal));
             result.IntegrateValue(Field.DISC_NUMBER, toTagValue(DiscNumber));
@@ -955,17 +691,17 @@ namespace ATL
                 }
             }
 
-            foreach (string s in AdditionalFieldValues.Keys)
+            foreach (string s in AdditionalFields.Keys)
             {
                 MetaDataIOFactory.TagType tagType = MetaDataIOFactory.TagType.ANY;
                 if (MetaFieldInfo.IsAdditionalDataNative(s)) tagType = MetaDataIOFactory.TagType.NATIVE;
-                result.AdditionalFields.Add(new MetaFieldInfo(tagType, s, joinInternal(AdditionalFieldValues[s])));
+                result.AdditionalFields.Add(new MetaFieldInfo(tagType, s, joinValues(AdditionalFields[s])));
             }
 
             // Detect and tag deleted Additional fields (=those which were in initialAdditionalFields and do not appear in AdditionalFields anymore)
             foreach (string s in initialAdditionalFields)
             {
-                if (AdditionalFieldValues.ContainsKey(s)) continue;
+                if (AdditionalFields.ContainsKey(s)) continue;
 
                 MetaFieldInfo metaFieldToDelete = new MetaFieldInfo(MetaDataIOFactory.TagType.ANY, s)
                 {
@@ -1330,28 +1066,30 @@ namespace ATL
             if (EmbeddedPictures != null)
                 foreach (var pic in EmbeddedPictures) t.currentEmbeddedPictures.Add(new PictureInfo(pic));
 
-            copyTextTo(t, Field.TITLE);
-            copyTextTo(t, Field.ARTIST);
-            copyTextTo(t, Field.COMPOSER);
-            copyTextTo(t, Field.COMMENT);
-            copyTextTo(t, Field.GENRE);
-            copyTextTo(t, Field.ORIGINAL_ARTIST);
-            copyTextTo(t, Field.ORIGINAL_ALBUM);
-            copyTextTo(t, Field.GENERAL_DESCRIPTION);
-            copyTextTo(t, Field.COPYRIGHT);
-            copyTextTo(t, Field.PUBLISHER);
-            copyTextTo(t, Field.ALBUM_ARTIST);
-            copyTextTo(t, Field.CONDUCTOR);
-            copyTextTo(t, Field.PRODUCT_ID);
-            copyTextTo(t, Field.SORT_ALBUM);
-            copyTextTo(t, Field.SORT_ALBUM_ARTIST);
-            copyTextTo(t, Field.SORT_ARTIST);
-            copyTextTo(t, Field.SORT_TITLE);
-            copyTextTo(t, Field.GROUP);
-            copyTextTo(t, Field.SERIES_TITLE);
-            copyTextTo(t, Field.SERIES_PART);
-            copyTextTo(t, Field.LONG_DESCRIPTION);
-            copyTextTo(t, Field.ALBUM);
+            t.Title = Title;
+            t.Artists = [.. Artists ?? []];
+            t.Composers = [.. Composers ?? []];
+            t.Comment = Comment;
+            t.Genres = [.. Genres ?? []];
+            t.OriginalArtists = [.. OriginalArtists ?? []];
+            t.OriginalAlbum = OriginalAlbum;
+            t.Description = Description;
+            t.Copyright = Copyright;
+            t.Publishers = [.. Publishers ?? []];
+            t.AlbumArtists = [.. AlbumArtists ?? []];
+            t.Conductors = [.. Conductors ?? []];
+            t.ProductId = ProductId;
+            t.SortAlbum = SortAlbum;
+            t.SortAlbumArtists = [.. SortAlbumArtists ?? []];
+            t.SortArtists = [.. SortArtists ?? []];
+            t.SortTitle = SortTitle;
+            t.Group = Group;
+            t.SeriesTitle = SeriesTitle;
+            t.SeriesPart = SeriesPart;
+            t.LongDescription = LongDescription;
+            t.Album = Album;
+            t.repeatedFields.Clear();
+            foreach (var field in repeatedFields) t.repeatedFields[field.Key] = field.Value;
             // Year is not set directly as it actually sets Date and isYearExplicit
             t.Date = Date;
             t.isYearExplicit = isYearExplicit;
@@ -1376,76 +1114,39 @@ namespace ATL
                 foreach (var l in Lyrics) t.Lyrics.Add(new LyricsInfo(l));
             else t.Lyrics = null;
 
-            t.AdditionalFieldValues ??= new Dictionary<string, IList<string>>(StringComparer.OrdinalIgnoreCase);
-            t.AdditionalFieldValues.Clear();
-            if (AdditionalFieldValues == null) return;
+            t.AdditionalFields ??= new Dictionary<string, IList<string>>(StringComparer.OrdinalIgnoreCase);
+            t.AdditionalFields.Clear();
+            if (AdditionalFields == null) return;
 
-            foreach (var af in AdditionalFieldValues)
-                t.AdditionalFieldValues[af.Key] = [.. af.Value];
-        }
-
-        /// TEXTUAL FIELDS
-
-        private char displayValueSeparator => parameters?.DisplayValueSeparator ?? ReadWriteOptions.DefaultDisplayValueSeparator;
-
-        private string getText(Field field)
-        {
-            return textValues.TryGetValue(field, out var values) ? string.Join(displayValueSeparator, values) : null;
-        }
-
-        private void setText(Field field, string value, bool hasMultipleValues = false)
-        {
-            if (null == value) textValues.Remove(field);
-            else if (0 == value.Length) textValues[field] = new List<string>();
-            else textValues[field] = hasMultipleValues ? [.. value.Split(displayValueSeparator)] : [value];
-        }
-
-        private IList<string> getValues(Field field)
-        {
-            if (!textValues.TryGetValue(field, out var values))
-            {
-                values = new List<string>();
-                textValues[field] = values;
-            }
-            return values;
-        }
-
-        private void setValues(Field field, IList<string> values)
-        {
-            if (null == values) textValues.Remove(field);
-            else textValues[field] = values;
-        }
-
-        private void loadText(Field field, string value)
-        {
-            textValues[field] = splitInternal(value);
-        }
-
-        private void copyTextTo(Track t, Field field)
-        {
-            t.setValues(field, textValues.TryGetValue(field, out var values) ? [.. values] : null);
-        }
-
-        private string toTagValue(Field field)
-        {
-            return textValues.TryGetValue(field, out var values) ? joinInternal(values.Where(v => !string.IsNullOrEmpty(v))) : null;
-        }
-
-        private static List<string> splitInternal(string value)
-        {
-            return string.IsNullOrEmpty(value) ? [] : [.. value.Split(Settings.InternalValueSeparator)];
-        }
-
-        private static string joinInternal(IEnumerable<string> values)
-        {
-            return string.Join(Settings.InternalValueSeparator, values);
+            foreach (var af in AdditionalFields)
+                t.AdditionalFields[af.Key] = [.. af.Value];
         }
 
         /// FORMATTING UTILITIES
 
-        private string processString(string value)
+        internal string JoinedArtists => string.Join(ReadWriteOptions.DefaultDisplayValueSeparator, Artists ?? []);
+
+        private static List<string> splitValues(string values)
         {
-            return value.Replace(Settings.InternalValueSeparator, parameters.DisplayValueSeparator);
+            return string.IsNullOrEmpty(values) ? [] : [.. values.Split(Settings.InternalValueSeparator)];
+        }
+
+        private static string joinValues(IList<string> values)
+        {
+            return string.Join(Settings.InternalValueSeparator, values ?? []);
+        }
+
+        private string loadText(Field field, string values)
+        {
+            string text = values.Replace(Settings.InternalValueSeparator, parameters.DisplayValueSeparator);
+            if (text != values) repeatedFields[field] = (text, values);
+            return text;
+        }
+
+        private string toTagValue(Field field, string text)
+        {
+            // Keep original values if the text hasn't been modified
+            return repeatedFields.TryGetValue(field, out var original) && original.Text == text ? original.Values : text;
         }
 
         private static DateTime? update(DateTime value)
