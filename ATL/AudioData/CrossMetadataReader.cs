@@ -234,15 +234,15 @@ namespace ATL.AudioData
         }
 
         /// <inheritdoc/>
-        public bool IsDateYearOnly
+        public byte DatePrecision
         {
             get
             {
                 foreach (IMetaDataIO reader in metaReaders)
                 {
-                    if (reader.Date != DateTime.MinValue) return reader.IsDateYearOnly;
+                    if (reader.Date != DateTime.MinValue) return reader.DatePrecision;
                 }
-                return false;
+                return 3;
             }
         }
         /// <inheritdoc/>
@@ -260,15 +260,15 @@ namespace ATL.AudioData
             }
         }
         /// <inheritdoc/>
-        public bool IsOriginalReleaseDateYearOnly
+        public byte OriginalReleaseDatePrecision
         {
             get
             {
                 foreach (IMetaDataIO reader in metaReaders)
                 {
-                    if (reader.OriginalReleaseDate != DateTime.MinValue) return reader.IsOriginalReleaseDateYearOnly;
+                    if (reader.OriginalReleaseDate != DateTime.MinValue) return reader.OriginalReleaseDatePrecision;
                 }
-                return false;
+                return 3;
             }
         }
         /// <inheritdoc/>
@@ -395,6 +395,18 @@ namespace ATL.AudioData
                     if (date != DateTime.MinValue) break;
                 }
                 return date;
+            }
+        }
+        /// <inheritdoc/>
+        public byte PublishingDatePrecision
+        {
+            get
+            {
+                foreach (IMetaDataIO reader in metaReaders)
+                {
+                    if (reader.PublishingDate != DateTime.MinValue) return reader.PublishingDatePrecision;
+                }
+                return 3;
             }
         }
         /// <inheritdoc/>

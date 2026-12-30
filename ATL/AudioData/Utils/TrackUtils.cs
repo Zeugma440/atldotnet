@@ -371,6 +371,34 @@ namespace ATL.AudioData
         }
 
         /// <summary>
+        /// Check if the given string is a valid ISO 8601 Date timestamp
+        /// i.e. yyyy, yyyy-MM, yyyy-MM-dd
+        /// </summary>
+        public static bool CheckISOTimestamp(string dateStr)
+        {
+            var parts = dateStr.Split('-');
+            if (parts.Length > 3) return false;
+            if (parts[0].Length != 4) return false;
+            if (!Utils.IsNumeric(parts[0], true, false)) return false;
+            if (parts.Length > 1)
+            {
+                if (parts[1].Length != 2) return false;
+                if (!Utils.IsNumeric(parts[1], true, false)) return false;
+                var monthVal = Convert.ToInt32(parts[1]);
+                if (monthVal < 1 || monthVal > 12) return false;
+            }
+            if (parts.Length > 2)
+            {
+                if (parts[2].Length != 2) return false;
+                if (!Utils.IsNumeric(parts[2], true, false)) return false;
+                var dayVal = Convert.ToInt32(parts[2]);
+                if (dayVal < 1 || dayVal > 31) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Format the given DateTime to the most concise human-readable string
         /// Subsets of ISO 8601 will be used : yyyy, yyyy-MM, yyyy-MM-dd, yyyy-MM-ddTHH, yyyy-MM-ddTHH:mm, yyyy-MM-ddTHH:mm:ss
         /// </summary>

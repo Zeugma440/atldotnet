@@ -96,9 +96,13 @@ namespace ATL.AudioData
             get;
         }
         /// <summary>
-        /// True if the provided Recording date only has Year as a valid field
+        /// Precision of the Date field in the original file
+        /// 0 = Full date (year, month, day)
+        /// 1 = Year and month only
+        /// 2 = Year only
+        /// 3 = No information
         /// </summary>
-        bool IsDateYearOnly
+        byte DatePrecision
         {
             get;
         }
@@ -110,9 +114,13 @@ namespace ATL.AudioData
             get;
         }
         /// <summary>
-        /// True if the provided Original Release date only has Year as a valid field
+        /// Precision of the OriginalReleaseDate field in the original file
+        /// 0 = Full date (year, month, day)
+        /// 1 = Year and month only
+        /// 2 = Year only
+        /// 3 = No information
         /// </summary>
-        bool IsOriginalReleaseDateYearOnly
+        byte OriginalReleaseDatePrecision
         {
             get;
         }
@@ -176,6 +184,17 @@ namespace ATL.AudioData
         /// Publishing Date (DateTime.MinValue if field does not exist)
         /// </summary>
         DateTime PublishingDate
+        {
+            get;
+        }
+        /// <summary>
+        /// Precision of the PublishingDate field in the original file
+        /// 0 = Full date (year, month, day)
+        /// 1 = Year and month only
+        /// 2 = Year only
+        /// 3 = No information
+        /// </summary>
+        byte PublishingDatePrecision
         {
             get;
         }

@@ -132,7 +132,7 @@ namespace ATL.AudioData.IO
         //   ID3v2.3 : TORY (year only)
         //   ID3v2.4 : TDOR (timestamp according to spec)
         //
-        // Release date
+        // Release date (Mapped to Publishing date)
         //   ID3v2.2 : no standard
         //   ID3v2.3 : no standard
         //   ID3v2.4 : TDRL (timestamp according to spec; actual content may vary)
@@ -1551,6 +1551,7 @@ namespace ATL.AudioData.IO
                         break;
                 }
             }
+            
             if (4 == parameters.ID3v2_tagSubVersion && origReleaseDate.Length > 0)
             {
                 // Make sure we don't erase an existing, same date with less detailed (year only) information

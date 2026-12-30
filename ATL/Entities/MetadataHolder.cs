@@ -213,13 +213,19 @@ namespace ATL
             }
         }
         /// <inheritdoc/>
-        public bool IsDateYearOnly
+        public byte DatePrecision
         {
             get
             {
-                if (Utils.ProtectValue(tagData[Field.RECORDING_DATE]).Length > 4) return false;
-                if (Utils.ProtectValue(tagData[Field.RECORDING_DATE_OR_YEAR]).Length > 4) return false;
-                return Utils.ProtectValue(tagData[Field.RECORDING_YEAR]).Length > 0 && Utils.ProtectValue(tagData[Field.RECORDING_DAYMONTH]).Length < 4;
+                byte bestPrecision = 3;
+                bestPrecision = Math.Min(bestPrecision, getDatePrecision(tagData[Field.RECORDING_DATE]));
+                bestPrecision = Math.Min(bestPrecision, getDatePrecision(tagData[Field.RECORDING_DATE_OR_YEAR]));
+                var yearLen = Utils.ProtectValue(tagData[Field.RECORDING_YEAR]).Length;
+                if (yearLen > 2)
+                {
+                    bestPrecision = Math.Min(bestPrecision, getDatePrecision(tagData[Field.RECORDING_DAYMONTH], yearLen));
+                }
+                return bestPrecision;
             }
         }
         /// <inheritdoc/>
@@ -254,12 +260,14 @@ namespace ATL
             }
         }
         /// <inheritdoc/>
-        public bool IsOriginalReleaseDateYearOnly
+        public byte OriginalReleaseDatePrecision
         {
             get
             {
-                if (Utils.ProtectValue(tagData[Field.ORIG_RELEASE_DATE]).Length > 4) return false;
-                return Utils.ProtectValue(tagData[Field.ORIG_RELEASE_YEAR]).Length > 0;
+                byte bestPrecision = 3;
+                bestPrecision = Math.Min(bestPrecision, getDatePrecision(tagData[Field.ORIG_RELEASE_DATE]));
+                bestPrecision = Math.Min(bestPrecision, getDatePrecision(tagData[Field.ORIG_RELEASE_YEAR]));
+                return bestPrecision;
             }
         }
         /// <inheritdoc/>
@@ -272,6 +280,16 @@ namespace ATL
                 return result;
             }
             set => tagData.IntegrateValue(Field.PUBLISHING_DATE, (value > DateTime.MinValue) ? TrackUtils.FormatISOTimestamp(value) : null);
+        }
+        /// <inheritdoc/>
+        public byte PublishingDatePrecision
+        {
+            get
+            {
+                byte bestPrecision = 3;
+                bestPrecision = Math.Min(bestPrecision, getDatePrecision(tagData[Field.PUBLISHING_DATE]));
+                return bestPrecision;
+            }
         }
         /// <inheritdoc/>
         public string Album
@@ -550,6 +568,17 @@ namespace ATL
 
         /// <inheritdoc/>
         public virtual IList<Format> MetadataFormats => throw new NotImplementedException();
+
+
+        private static byte getDatePrecision(string data, int extraLen = 0)
+        {
+            if (null == data) return 3;
+            int len = data.Length + extraLen;
+            if (len < 3) return 3; // Remember earliest music pieces predate year 1000 AD
+            if (len > 2 && len < 6) return 2;
+            if (len > 5 && len < 8) return 1;
+            return 0;
+        }
 
 
         /// <inheritdoc/>

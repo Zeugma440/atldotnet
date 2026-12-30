@@ -470,7 +470,11 @@ namespace ATL.AudioData.IO
                     return TrackUtils.EncodePopularity(valueD * 5, ratingConvention).ToString();
                 case Field.RECORDING_DATE:
                 case Field.PUBLISHING_DATE:
-                    return DateTime.TryParse(value, out dateTime) ? EncodeDate(dateTime) : value;
+                case Field.ORIG_RELEASE_DATE:
+                    //return DateTime.TryParse(value, out dateTime) ? EncodeDate(dateTime) : value;
+                    bool isDirectlyWritable = TrackUtils.CheckISOTimestamp(value);
+                    if (isDirectlyWritable) return value;
+                    else return DateTime.TryParse(value, out dateTime) ? EncodeDate(dateTime) : value;
                 case Field.RECORDING_DATE_OR_YEAR:
                     if (value.Length > 4 && DateTime.TryParse(value, out dateTime)) return EncodeDate(dateTime);
                     return value;
@@ -519,7 +523,6 @@ namespace ATL.AudioData.IO
                 case Field.BPM:
                 case Field.ENCODED_BY:
                 case Field.ORIG_RELEASE_YEAR:
-                case Field.ORIG_RELEASE_DATE:
                 case Field.ENCODER:
                 case Field.LANGUAGE:
                 case Field.ISRC:
