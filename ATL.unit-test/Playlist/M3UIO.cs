@@ -29,6 +29,33 @@ namespace ATL.test.IO.Playlist
         }
 
         [TestMethod]
+        [Timeout(10000)]
+        [DataRow("#EXTM3U\n\n#EXTINF:12,Artist - Song\n$PATH\n\n$PATH\n\n", "Song")] // Blank lines
+        [DataRow("#EXTM3U\n#EXTINF:12,\n$PATH\n$PATH\n", "")] // No title
+        [DataRow("#EXTM3U\n#EXTINF:12\n$PATH\n$PATH\n", "")] // No comma
+        [DataRow("#EXTM3U\n#EXTINF\n$PATH\n$PATH\n", "")] // No duration
+        public void PLIO_R_M3U_incompleteLines(string content, string expectedTitle)
+        {
+            string audioPath = TestUtils.GetResourceLocationRoot() + "MP3/empty.mp3";
+            string testFileLocation = TestUtils.CreateTempTestFile("test.m3u");
+            try
+            {
+                File.WriteAllText(testFileLocation, content.Replace("$PATH", audioPath));
+
+                IPlaylistIO pls = PlaylistIOFactory.GetInstance().GetPlaylistIO(testFileLocation);
+
+                Assert.AreEqual(2, pls.FilePaths.Count);
+                foreach (string s in pls.FilePaths) Assert.AreEqual(Path.GetFullPath(audioPath), Path.GetFullPath(s));
+                Assert.AreEqual(2, pls.Tracks.Count);
+                Assert.AreEqual(expectedTitle.Length > 0 ? expectedTitle : new Track(audioPath).Title, pls.Tracks[0].Title);
+            }
+            finally
+            {
+                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+            }
+        }
+
+        [TestMethod]
         public void PLIO_W_M3U_Simple()
         {
             string testFileLocation = TestUtils.CreateTempTestFile("test.m3u");
