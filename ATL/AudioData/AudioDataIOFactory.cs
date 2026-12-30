@@ -529,8 +529,11 @@ namespace ATL.AudioData
             {
                 audioFormat = new AudioFormat(container);
                 audioFormat.SpecifyCodec(codec);
-                // Register the given AudioFormat instance to the cache
-                formatsById[audioFormat.UniqueID] = audioFormat;
+                lock (_lockable)
+                {
+                    // Register the given AudioFormat instance to the cache
+                    formatsById[audioFormat.UniqueID] = audioFormat;
+                }
             }
             return audioFormat;
         }
