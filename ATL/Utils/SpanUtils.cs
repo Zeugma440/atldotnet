@@ -46,7 +46,7 @@ namespace ATL
         }
 
         /// <summary>
-        /// Decode an signed Big-Endian 32-bit integer from the given array of bytes,
+        /// Decode a signed Big-Endian 32-bit integer from the given array of bytes,
         /// starting from the given offset
         /// </summary>
         /// <param name="data">ReadOnlySpan bytes to read value from</param>
@@ -86,7 +86,7 @@ namespace ATL
         }
 
         /// <summary>
-        /// Decode an signed Big-Endian 64-bit integer from the given array of bytes,
+        /// Decode a signed Big-Endian 64-bit integer from the given array of bytes,
         /// starting from the given offset
         /// </summary>
         /// <param name="data">ReadOnlySpan bytes to read value from</param>
@@ -223,9 +223,9 @@ namespace ATL
             if (data.Length < 4) throw new ArgumentException($"Array length has to be at least 4 bytes; found : {data.Length} bytes");
 
             return
-                data[0] * 0x200000 +   //2^21
-                data[1] * 0x4000 +     //2^14
-                data[2] * 0x80 +       //2^7
+                data[0] * 0x200000 + //2^21
+                data[1] * 0x4000 + //2^14
+                data[2] * 0x80 + //2^7
                 data[3];
         }
 
@@ -259,8 +259,8 @@ namespace ATL
             if (bitPosition + bitCount > source.Length * 8) throw new NotSupportedException("Incompatible parameters");
             if (bitCount is < 1 or > 32) throw new NotSupportedException("Only supports 32-bit input or less");
 
-            int byteIndex = bitPosition >> 3;      // startBit / 8
-            int bitOffset = bitPosition & 7;       // startBit % 8
+            int byteIndex = bitPosition >> 3; // startBit / 8
+            int bitOffset = bitPosition & 7; // startBit % 8
             int bytesNeeded = (bitOffset + bitCount + 7) >> 3;
 
             ulong raw;
@@ -340,242 +340,315 @@ namespace ATL
     }
 }
 
-internal static class AtomExtensions
+
+internal static class AtomUtils
 {
+    // this should be moved to MP4 or its own file.
+    // don't belong to SpanUtils
+
+    /// <summary>
+    /// Creates an enumerable object that can enumerate over atoms in the span.
+    /// The data for the atom points into the span.
+    /// </summary>
+    /// <param name="span">The span to parse</param>
+    /// <returns></returns>
     public static AtomEnumerable EnumerateAtoms(this Span<byte> span)
     {
         return new AtomEnumerable(span);
     }
 
-    public static bool TryFindAtom(this Span<byte> span, ReadOnlySpan<byte> atomType, out AtomEnumerable.Atom header)
+    /// <summary>
+    /// Try to find an atom with a given atomType
+    /// The data for the atom is read into memory.
+    /// </summary>
+    /// <param name="span">The span to parse</param>
+    /// <param name="atomType">The atom type to locate</param>
+    /// <param name="outAtom">The atom if found</param>
+    /// <returns>true if the atom of the type is found</returns>
+    public static bool TryFindAtom(this Span<byte> span, ReadOnlySpan<byte> atomType, out AtomEnumerable.Atom outAtom)
     {
-        foreach (var hdr in span.EnumerateAtoms())
+        foreach (var atom in span.EnumerateAtoms())
         {
-            if (hdr.AtomType.SequenceEqual(atomType))
+            if (atom.AtomType.SequenceEqual(atomType))
             {
-                header = hdr;
+                outAtom = atom;
                 return true;
             }
         }
 
-        header = default;
+        outAtom = default;
         return false;
     }
 
+    /// <summary>
+    /// Creates an enumerable object that can enumerate over atoms in the stream.
+    /// The data for the atom is read into memory.
+    /// The atom must be disposed to release allocated memory.
+    /// </summary>
+    /// <param name="stream">The stream to read from</param>
+    /// <param name="limit">The number of bytes to read</param>
+    /// <param name="storage">Candidate for backing storage. The storage is reused for each atom.</param>
+    /// <returns></returns>
     public static StreamAtomEnumerable EnumerateAtoms(this Stream stream, long limit, Span<byte> storage)
     {
-        return new StreamAtomEnumerable(stream, limit, storage);
+        return StreamAtomEnumerable.Create(stream, limit, storage);
     }
 
-
-}
-
-internal ref struct StreamAtomEnumerable
-{
-    private readonly Stream _stream;
-    private readonly Span<byte> _storage;
-    private readonly long _limit;
-    private StreamAtom _atom;
-
-    public StreamAtomEnumerable(Stream stream, long limit, Span<byte> storage)
+    /// <summary>
+    /// Creates an enumerable object that can enumerate over atoms in the stream.
+    /// The data for the atom is not read into memory.
+    /// </summary>
+    /// <param name="stream">The stream to read from</param>
+    /// <param name="limit">The number of bytes to read</param>
+    /// <returns></returns>
+    public static StreamAtomEnumerable EnumerateAtoms(this Stream stream, long limit)
     {
-        _stream = stream;
-        _storage = storage;
-        _limit = stream.Position + limit;
+        return StreamAtomEnumerable.Create(stream, limit);
     }
 
-    public StreamAtomEnumerable GetEnumerator() => this;
-
-    public bool MoveNext()
+    public static bool IsValidAtomName(Span<byte> atomType)
     {
-        if (_stream.Position >= (_limit - 16))
+        if (atomType.Length != 4) return false;
+
+        // the last three chars must be alpha
+        var p1 = (atomType[0] == 0xA9)
+            || ((atomType[0] >= 'A') && (atomType[0] <= 'Z'))
+            || ((atomType[0] >= 'a') && (atomType[0] <= 'z'))
+            || (atomType[0] == '-');
+        if (!p1)
             return false;
 
-        return TryParseAtom(_stream, _storage, out _atom);
+        var slice = atomType[1..];
+        var c1 =
+            (slice.IndexOfAnyExceptInRange((byte)'A', (byte)'Z') == -1)
+            || (slice.IndexOfAnyExceptInRange((byte)'a', (byte)'z') == -1);
+
+        var c2 = atomType.SequenceEqual("----"u8);
+
+        return c1 || c2;
     }
 
-    public StreamAtom Current => _atom;
-
-    private bool TryParseAtom(Stream stream, Span<byte> storage, out StreamAtom atom)
-    {
-        Span<byte> buffer64 = stackalloc byte[8];
-        var buffer32 = buffer64[..4];
-
-        atom = default;
-
-        var headerSize = 8;
-
-        var pos = stream.Position;
-
-        if (stream.Read(buffer64) < buffer64.Length)
-            return false;
-
-        long atomSize = BinaryPrimitives.ReadUInt32BigEndian(buffer32);
-        var atomType = Commons.Utils.Latin1Encoding.GetString(buffer64[4..]);
-
-        // if (!IsValidName(span[atomType]))
-        //     return false;
-        pos += 4;
-
-        if (atomSize == 0)
-        {
-            // we should never be here
-            atomSize = (stream.Length - pos);
-        }
-        else if (atomSize == 1)
-        {
-            _ = stream.Read(buffer64);
-            atomSize = BinaryPrimitives.ReadInt64BigEndian(buffer64);
-            headerSize = 16;
-        }
-
-        if ((atomSize - headerSize) > (_limit - pos))
-            return false;
-
-        var block = RentedBlock<byte>.Create((int)(atomSize - headerSize), storage);
-        var span = block.AsSpan();
-        if (stream.ReadAtLeast(span, span.Length) < span.Length)
-            return false;
-
-        atom = new StreamAtom(block, pos, atomSize, headerSize, atomType);
-        return true;
-    }
-
-    internal ref struct StreamAtom
-    {
-        private readonly RentedBlock<byte> _block;
-        public readonly long AtomPos;
-        public readonly long AtomSize;
-        public readonly int HeaderSize;
-        public readonly string AtomType;
-
-        public StreamAtom(RentedBlock<byte> block, long position, long atomSize, int headerSize, string atomType)
-        {
-            _block = block;
-            AtomPos = position;
-            AtomSize = atomSize;
-            HeaderSize = headerSize;
-            AtomType = atomType;
-        }
-
-        public int DataSize => (int)(AtomSize - HeaderSize);
-
-        public Span<byte> Data => _block.AsSpan();
-
-        public void Dispose()
-        {
-            _block.Dispose();
-        }
-    }
-}
-
-
-// the below should be moved to MP4.
-// don't belong to SpanUtils
-internal ref struct AtomEnumerable
-{
-    private readonly Span<byte> _span;
-    private int _pos;
-    private Atom _atom;
-
-    public AtomEnumerable(Span<byte> span)
-    {
-        _span = span;
-        _pos = 0;
-    }
-
-    public AtomEnumerable GetEnumerator() => this;
-
-    public bool MoveNext()
-    {
-        if (_pos >= (_span.Length - 16))
-            return false;
-
-        return TryParseAtom(_span, out _atom);
-    }
-
-    public Atom Current => _atom;
-
-    bool TryParseAtom(Span<byte> span, out Atom atom)
-    {
-        atom = default;
-
-        var headerSize = 8;
-
-        var pos = _pos;
-
-        var atomSize = span.ReadInt32BigEndian(ref pos);
-        var atomType = new Range(pos, (pos + 4));
-
-        // if (!IsValidName(span[atomType]))
-        //     return false;
-        pos += 4;
-
-        if (atomSize > (span.Length - _pos))
-        {
-            return false;
-        }
-
-        if (atomSize == 0)
-        {
-            atomSize = (span.Length - _pos);
-        }
-        else if (atomSize == 1)
-        {
-            atomSize = (int)span.ReadInt64BigEndian(ref pos);
-            headerSize = 16;
-        }
-
-        if ((atomSize - headerSize) > (span.Length - pos))
-            return false;
-
-        atom = new Atom(span, _pos, atomSize, headerSize, atomType);
-
-        _pos += atomSize;
-        return true;
-
-        static bool IsValidName(Span<byte> atomType)
-        {
-            // the last three chars must be alpha
-            var p1 = (atomType[0] == 0xA9)
-                || ((atomType[0] >= 'A') && (atomType[0] <= 'Z'))
-                || ((atomType[0] >= 'a') && (atomType[0] <= 'z'))
-                || (atomType[0] == '-');
-            if (!p1)
-                return false;
-
-            var slice = atomType[1..];
-            var c1 = (slice.IndexOfAnyExceptInRange((byte)'A', (byte)'Z') == -1)
-                || (slice.IndexOfAnyExceptInRange((byte)'a', (byte)'z') == -1);
-
-            var c2 = atomType.SequenceEqual("----"u8);
-
-            return c1 || c2;
-        }
-    }
-
-    public readonly ref struct Atom
+    internal ref struct AtomEnumerable
     {
         private readonly Span<byte> _span;
-        public readonly int AtomPos;
-        public readonly int AtomSize;
-        public readonly int HeaderSize;
-        private readonly Range _atomType;
+        private int _pos;
+        private Atom _atom;
 
-        public Atom(Span<byte> span, int atomPos, int atomSize, int headerSize, Range atomType)
+        public AtomEnumerable(Span<byte> span)
         {
             _span = span;
-            AtomPos = atomPos;
-            AtomSize = atomSize;
-            HeaderSize = headerSize;
-            _atomType = atomType;
+            _pos = 0;
         }
 
-        public int DataSize => AtomSize - HeaderSize;
+        public AtomEnumerable GetEnumerator() => this;
 
-        public Span<byte> Data => _span.Slice(AtomPos + HeaderSize, DataSize);
+        public bool MoveNext()
+        {
+            if (_pos >= (_span.Length - 16))
+                return false;
 
-        public Span<byte> AtomType => _span[_atomType];
+            return TryParseAtom(_span, out _atom);
+        }
+
+        public Atom Current => _atom;
+
+        bool TryParseAtom(Span<byte> span, out Atom atom)
+        {
+            atom = default;
+
+            var headerSize = 8;
+
+            var pos = _pos;
+
+            var atomSize = span.ReadInt32BigEndian(ref pos);
+            var atomType = new Range(pos, (pos + 4));
+
+            // if (!IsValidName(span[atomType]))
+            //     return false;
+            pos += 4;
+
+            if (atomSize > (span.Length - _pos))
+            {
+                return false;
+            }
+
+            if (atomSize == 0)
+            {
+                atomSize = (span.Length - _pos);
+            }
+            else if (atomSize == 1)
+            {
+                atomSize = (int)span.ReadInt64BigEndian(ref pos);
+                headerSize = 16;
+            }
+
+            if ((atomSize - headerSize) > (span.Length - pos))
+                return false;
+
+            atom = new Atom(span, _pos, atomSize, headerSize, atomType);
+
+            _pos += atomSize;
+            return true;
+        }
+
+        public readonly ref struct Atom
+        {
+            private readonly Span<byte> _span;
+            public readonly int AtomPos;
+            public readonly int AtomSize;
+            public readonly int HeaderSize;
+            private readonly Range _atomType;
+
+            public Atom(Span<byte> span, int atomPos, int atomSize, int headerSize, Range atomType)
+            {
+                _span = span;
+                AtomPos = atomPos;
+                AtomSize = atomSize;
+                HeaderSize = headerSize;
+                _atomType = atomType;
+            }
+
+            public int DataSize => AtomSize - HeaderSize;
+
+            public Span<byte> Data => _span.Slice(AtomPos + HeaderSize, DataSize);
+
+            public Span<byte> AtomType => _span[_atomType];
+        }
+    }
+
+
+    internal ref struct StreamAtomEnumerable
+    {
+        public static StreamAtomEnumerable Create(Stream stream, long limit, Span<byte> storage)
+            => new StreamAtomEnumerable(stream, limit, storage);
+
+        public static StreamAtomEnumerable Create(Stream stream, long limit)
+            => new StreamAtomEnumerable(stream, limit);
+
+        private readonly Stream _stream;
+        private readonly Span<byte> _storage;
+        private readonly long _limit;
+        private StreamAtom _atom;
+        private readonly bool _shouldLoad;
+
+        private StreamAtomEnumerable(Stream stream, long limit, Span<byte> storage)
+        {
+            _storage = storage;
+            _stream = stream;
+            _limit = stream.Position + limit;
+            _shouldLoad = true;
+        }
+
+        private StreamAtomEnumerable(Stream stream, long limit)
+        {
+            _stream = stream;
+            _limit = stream.Position + limit;
+            _shouldLoad = false;
+        }
+
+        public StreamAtomEnumerable GetEnumerator() => this;
+
+        public bool MoveNext()
+        {
+            if (_stream.Position >= (_limit - 16))
+                return false;
+
+            return TryParseAtom(_stream, _shouldLoad, _storage, out _atom);
+        }
+
+        public StreamAtom Current => _atom;
+
+        private bool TryParseAtom(Stream stream, bool shouldLoad, Span<byte> storage, out StreamAtom atom)
+        {
+            Span<byte> buffer64 = stackalloc byte[8];
+            var buffer32 = buffer64[..4];
+
+            atom = default;
+
+            var headerSize = 8;
+
+            var pos = stream.Position;
+
+            if (stream.Read(buffer64) < buffer64.Length)
+                return false;
+
+            long atomSize = BinaryPrimitives.ReadUInt32BigEndian(buffer32);
+            var atomType = Commons.Utils.Latin1Encoding.GetString(buffer64[4..]);
+
+            // if (!IsValidName(span[atomType]))
+            //     return false;
+            pos += 4;
+
+            if (atomSize == 0)
+            {
+                // we should never be here
+                atomSize = (stream.Length - pos);
+            }
+            else if (atomSize == 1)
+            {
+                _ = stream.Read(buffer64);
+                atomSize = BinaryPrimitives.ReadInt64BigEndian(buffer64);
+                headerSize = 16;
+            }
+
+            if ((atomSize - headerSize) > (_limit - pos))
+                return false;
+
+            if (shouldLoad)
+            {
+                var block = RentedBlock<byte>.Create((int)(atomSize - headerSize), storage);
+                var span = block.AsSpan();
+                if (stream.ReadAtLeast(span, span.Length) < span.Length)
+                    return false;
+
+                atom = new StreamAtom(block, pos, atomSize, headerSize, atomType);
+            }
+            else
+            {
+                atom = new StreamAtom(pos, atomSize, headerSize, atomType);
+                stream.Position += atomSize;
+            }
+
+            return true;
+        }
+
+        internal ref struct StreamAtom
+        {
+            private RentedBlock<byte> _block;
+            public readonly long AtomPos;
+            public readonly long AtomSize;
+            public readonly int HeaderSize;
+            public readonly string AtomType;
+            private readonly bool _hasStore;
+
+            internal StreamAtom(RentedBlock<byte> block, long position, long atomSize, int headerSize, string atomType)
+            {
+                _block = block;
+                AtomPos = position;
+                AtomSize = atomSize;
+                HeaderSize = headerSize;
+                AtomType = atomType;
+                _hasStore = true;
+            }
+
+            internal StreamAtom(long position, long atomSize, int headerSize, string atomType)
+            {
+                AtomPos = position;
+                AtomSize = atomSize;
+                HeaderSize = headerSize;
+                AtomType = atomType;
+                _hasStore = false;
+            }
+
+            public int DataSize => (int)(AtomSize - HeaderSize);
+
+            public Span<byte> Data => _hasStore ? _block.AsSpan() : new Span<byte>();
+
+            public void Dispose()
+            {
+                if (_hasStore)
+                    _block.Dispose();
+            }
+        }
     }
 }
-
