@@ -49,10 +49,10 @@ namespace ATL
          * ========= GENERIC FUNCTIONAL SETTINGS
          */
         /// <summary>
-        /// Value separator character
-        /// Read-only; for ATL internal use only (don't use it in your client app)
+        /// Character that separates multiple values inside TagData fields
+        /// Read-only; not needed when using Track, which exposes multiple values as lists
         /// </summary>
-        internal static readonly char InternalValueSeparator = '˵';       // Some obscure unicode character that hopefully won't be used anywhere in an actual tag        
+        public static readonly char InternalValueSeparator = '˵';       // Some obscure unicode character that hopefully won't be used anywhere in an actual tag        
     }
 
 #pragma warning restore S1104 // Fields should not have public accessibility

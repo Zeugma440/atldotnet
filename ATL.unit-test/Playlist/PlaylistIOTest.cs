@@ -28,7 +28,7 @@ namespace ATL.test.IO.Playlist
             foreach (var s in pathsToWrite)
             {
                 var t = new Track(s);
-                t.Artist = "artist";
+                t.Artists = ["artist"];
                 tracksToWrite.Add(t);
             }
 

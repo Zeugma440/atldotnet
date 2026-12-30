@@ -205,6 +205,14 @@ namespace ATL.AudioData.IO
         protected virtual bool supportsAdditionalFields => false;
 
         /// <summary>
+        /// Indicate if the tagging system stores multiple values of the given field separately
+        /// If not, they are joined using DisplayValueSeparator
+        /// </summary>
+        /// <param name="field">Standard field; NO_FIELD for an additional field</param>
+        /// <param name="nativeFieldCode">Native code of the additional field; empty for a standard field</param>
+        protected virtual bool canSeparateValues(Field field, string nativeFieldCode) => false;
+
+        /// <summary>
         /// Indicate if the tagging system supports synchronized lyrics
         /// </summary>
         protected virtual bool supportsSynchronizedLyrics => false;
@@ -533,6 +541,11 @@ namespace ATL.AudioData.IO
 
         internal string FormatBeforeWriting(string value, bool autoFormatAdditionalDates)
         {
+            if (autoFormatAdditionalDates && value.Contains(Settings.InternalValueSeparator))
+            {
+                return string.Join(Settings.InternalValueSeparator,
+                    value.Split(Settings.InternalValueSeparator).Select(v => FormatBeforeWriting(v, true)));
+            }
             if (autoFormatAdditionalDates && value.StartsWith(DATETIME_PREFIX, StringComparison.OrdinalIgnoreCase))
             {
                 return EncodeDate(DateTime.FromFileTime(long.Parse(value.AsSpan()[DATETIME_PREFIX.Length..])));
@@ -633,6 +646,7 @@ namespace ATL.AudioData.IO
             var dataToWrite = new TagData(tagData, supportsSynchronizedLyrics);
             dataToWrite.IntegrateValues(tag, supportsPictures, supportsAdditionalFields, supportsSynchronizedLyrics);
             dataToWrite.Cleanup();
+            dataToWrite.JoinValues(args.Params.DisplayValueSeparator, canSeparateValues, v => FormatBeforeWriting(v, args.Params.AutoFormatAdditionalDates));
 
             preprocessWrite(dataToWrite);
             return dataToWrite;

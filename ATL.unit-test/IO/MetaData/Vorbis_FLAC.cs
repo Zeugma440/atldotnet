@@ -140,10 +140,10 @@ namespace ATL.test.IO.MetaData
 
             // Write same data and keep initial format
             TagHolder theTag = new TagHolder();
-            theTag.Artist = "Kamome Sano" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Punipuni Denki";
+            theTag.Artist = "Kamome Sano" + ATL.Settings.InternalValueSeparator + "Punipuni Denki";
             var additionalFields = new Dictionary<string, string>
             {
-                { "CUSTOMSTUFF", "1" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "2" }
+                { "CUSTOMSTUFF", "1" + ATL.Settings.InternalValueSeparator + "2" }
             };
             theTag.AdditionalFields = additionalFields;
             Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
@@ -158,10 +158,10 @@ namespace ATL.test.IO.MetaData
 
             // Write and modify
             theTag = new TagHolder();
-            theTag.Artist = "aaa" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "bbb" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "ccc";
+            theTag.Artist = "aaa" + ATL.Settings.InternalValueSeparator + "bbb" + ATL.Settings.InternalValueSeparator + "ccc";
             additionalFields = new Dictionary<string, string>
             {
-                { "CUSTOMSTUFF", "1" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "2" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "3"}
+                { "CUSTOMSTUFF", "1" + ATL.Settings.InternalValueSeparator + "2" + ATL.Settings.InternalValueSeparator + "3"}
             };
             theTag.AdditionalFields = additionalFields;
             Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag.tagData, MetaDataIOFactory.TagType.NATIVE, parameters).GetAwaiter().GetResult());
@@ -600,7 +600,7 @@ namespace ATL.test.IO.MetaData
             Assert.IsTrue(saved);
             Assert.AreEqual(0, track.DiscTotal);
 
-            track.AdditionalFields["TOTALDISCS"] = "1";
+            track.AdditionalFields["TOTALDISCS"] = ["1"];
             saved = track.Save();
             Assert.IsTrue(saved);
             // in the absence of the std key "DISCTOTAL" the alternate "TOTALDISCS"
@@ -608,13 +608,13 @@ namespace ATL.test.IO.MetaData
             Assert.AreEqual(1, track.DiscTotal);
 
             // add the std key back via AdditionalFields
-            track.AdditionalFields["DISCTOTAL"] = "4";
+            track.AdditionalFields["DISCTOTAL"] = ["4"];
             saved = track.Save();
             Assert.IsTrue(saved);
             // "DISCTOTAL" is picked as DiscTotal
             // "TOTALDISCS" is relegated to AdditionalFields ATL adds the 0 prefix
             Assert.AreEqual(4, track.DiscTotal);
-            Assert.AreEqual("01", track.AdditionalFields["TOTALDISCS"]);
+            Assert.AreEqual("01", track.AdditionalFields["TOTALDISCS"].Single());
 
             // Get rid of the working copy
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
@@ -630,16 +630,16 @@ namespace ATL.test.IO.MetaData
 
             Track track = new Track(testFileLocation);
             track.SortAlbum = "Album, The";
-            track.SortAlbumArtist = "Artist, Album";
-            track.SortArtist = "Artist, The";
+            track.SortAlbumArtists = ["Artist, Album"];
+            track.SortArtists = ["Artist, The"];
             track.SortTitle = "Title, The";
             track.Group = "Group";
             Assert.IsTrue(track.Save());
 
             track = new Track(testFileLocation);
             Assert.AreEqual("Album, The", track.SortAlbum);
-            Assert.AreEqual("Artist, Album", track.SortAlbumArtist);
-            Assert.AreEqual("Artist, The", track.SortArtist);
+            Assert.AreEqual("Artist, Album", track.SortAlbumArtists.Single());
+            Assert.AreEqual("Artist, The", track.SortArtists.Single());
             Assert.AreEqual("Title, The", track.SortTitle);
             Assert.AreEqual("Group", track.Group);
 
@@ -656,7 +656,7 @@ namespace ATL.test.IO.MetaData
 
             track = new Track(testFileLocation);
             Assert.AreEqual("", track.SortAlbum);
-            Assert.AreEqual("Artist, The", track.SortArtist);
+            Assert.AreEqual("Artist, The", track.SortArtists.Single());
             Assert.AreEqual("", track.SortTitle);
             Assert.AreEqual("", track.Group);
 

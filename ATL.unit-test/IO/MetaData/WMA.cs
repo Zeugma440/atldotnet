@@ -509,17 +509,17 @@ namespace ATL.test.IO.MetaData
             string testFileLocation = TestUtils.CopyAsTempTestFile(emptyFile);
             Track theTrack = new Track(testFileLocation)
             {
-                Publisher = "publisher",
-                SortAlbumArtist = "sort album artist",
-                OriginalArtist = "original artist",
+                Publishers = ["publisher"],
+                SortAlbumArtists = ["sort album artist"],
+                OriginalArtists = ["original artist"],
                 OriginalAlbum = "original album"
             };
             Assert.IsTrue(theTrack.Save());
 
             theTrack = new Track(testFileLocation);
-            Assert.AreEqual("publisher", theTrack.Publisher);
-            Assert.AreEqual("sort album artist", theTrack.SortAlbumArtist);
-            Assert.AreEqual("original artist", theTrack.OriginalArtist);
+            Assert.AreEqual("publisher", theTrack.Publishers.Single());
+            Assert.AreEqual("sort album artist", theTrack.SortAlbumArtists.Single());
+            Assert.AreEqual("original artist", theTrack.OriginalArtists.Single());
             Assert.AreEqual("original album", theTrack.OriginalAlbum);
             Assert.AreEqual(0, theTrack.AdditionalFields.Count);
 
@@ -530,16 +530,16 @@ namespace ATL.test.IO.MetaData
                 Assert.IsTrue(fileContents.Contains(name + "\0") || fileContentsOdd.Contains(name + "\0"), name);
 
             // Removal
-            theTrack.Publisher = "";
-            theTrack.SortAlbumArtist = "";
-            theTrack.OriginalArtist = "";
+            theTrack.Publishers = [];
+            theTrack.SortAlbumArtists = [];
+            theTrack.OriginalArtists = [];
             theTrack.OriginalAlbum = "";
             Assert.IsTrue(theTrack.Save());
 
             theTrack = new Track(testFileLocation);
-            Assert.AreEqual("", theTrack.Publisher);
-            Assert.AreEqual("", theTrack.SortAlbumArtist);
-            Assert.AreEqual("", theTrack.OriginalArtist);
+            Assert.AreEqual(0, theTrack.Publishers.Count);
+            Assert.AreEqual(0, theTrack.SortAlbumArtists.Count);
+            Assert.AreEqual(0, theTrack.OriginalArtists.Count);
             Assert.AreEqual("", theTrack.OriginalAlbum);
 
             // Get rid of the working copy

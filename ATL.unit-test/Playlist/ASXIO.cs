@@ -89,7 +89,7 @@ namespace ATL.test.IO.Playlist
                     {
                         if (source.Name.Equals("ref", StringComparison.OrdinalIgnoreCase)) Assert.AreEqual(TestUtils.MakePathRelative(testFileLocation, tracksToWrite[index].Path), source.GetAttribute("HREF"));
                         else if (source.Name.Equals("title", StringComparison.OrdinalIgnoreCase)) Assert.AreEqual(tracksToWrite[index].Title, getXmlValue(source));
-                        else if (source.Name.Equals("author", StringComparison.OrdinalIgnoreCase)) Assert.AreEqual(tracksToWrite[index].Artist, getXmlValue(source));
+                        else if (source.Name.Equals("author", StringComparison.OrdinalIgnoreCase)) Assert.AreEqual(string.Join(";", tracksToWrite[index].Artists), getXmlValue(source));
                     }
                 }
             }

@@ -684,7 +684,7 @@ namespace ATL.test.IO.MetaData
                 Assert.IsTrue(theFile.ReadFromFile(parameters, true));
                 var actual = new Track(testFileLocation);
                 Assert.AreEqual(original.Title, actual.Title);
-                Assert.AreEqual(original.Artist, actual.Artist);
+                CollectionAssert.AreEqual(original.Artists.ToArray(), actual.Artists.ToArray());
                 Assert.AreEqual(original.Date, actual.Date);
                 Assert.AreEqual(original.Chapters.Count, actual.Chapters.Count);
                 for (int i = 0; i < original.Chapters.Count; i++)
@@ -1575,9 +1575,9 @@ namespace ATL.test.IO.MetaData
 
             // Add fields with a custom namespace
             Track theTrack = new Track(testFileLocation);
-            theTrack.AdditionalFields["----:com.serato.dj:beatgrid"] = "some data";
-            theTrack.AdditionalFields["com.serato.dj:key"] = "8A"; // Without the leading ----
-            theTrack.AdditionalFields["----:com.serato.dj:a:b"] = "colon"; // Field name contains a colon
+            theTrack.AdditionalFields["----:com.serato.dj:beatgrid"] = ["some data"];
+            theTrack.AdditionalFields["com.serato.dj:key"] = ["8A"]; // Without the leading ----
+            theTrack.AdditionalFields["----:com.serato.dj:a:b"] = ["colon"]; // Field name contains a colon
             Assert.IsTrue(theTrack.Save());
 
             // Edit another field
@@ -1589,9 +1589,9 @@ namespace ATL.test.IO.MetaData
             theTrack = new Track(testFileLocation);
             Assert.AreEqual("New title", theTrack.Title);
             Assert.AreEqual(3, theTrack.AdditionalFields.Count);
-            Assert.AreEqual("some data", theTrack.AdditionalFields["----:com.serato.dj:beatgrid"]);
-            Assert.AreEqual("8A", theTrack.AdditionalFields["----:com.serato.dj:key"]);
-            Assert.AreEqual("colon", theTrack.AdditionalFields["----:com.serato.dj:a:b"]);
+            Assert.AreEqual("some data", theTrack.AdditionalFields["----:com.serato.dj:beatgrid"].Single());
+            Assert.AreEqual("8A", theTrack.AdditionalFields["----:com.serato.dj:key"].Single());
+            Assert.AreEqual("colon", theTrack.AdditionalFields["----:com.serato.dj:a:b"].Single());
 
             // Remove one of the fields
             theTrack.AdditionalFields.Remove("----:com.serato.dj:beatgrid");

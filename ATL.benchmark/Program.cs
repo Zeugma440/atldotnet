@@ -45,7 +45,7 @@ namespace ATL.benchmark
                 Track t = new Track(filePath);
                 //t.GetEmbeddedPicture(useOldImplementation, false);
 
-                Console.WriteLine(t.Title + " by " + t.Artist);
+                Console.WriteLine(t.Title + " by " + string.Join("; ", t.Artists));
                 if (t.EmbeddedPictures.Count > 0) Console.WriteLine(t.EmbeddedPictures.Count + " embedded pictures detected");
                 if (t.Chapters.Count > 0) Console.WriteLine(t.Chapters.Count + " chapters detected");
             }
@@ -170,14 +170,14 @@ namespace ATL.benchmark
                                   + " | " + Utils.EncodeTimecode_s(t.Duration) 
                                   + " | " + t.SampleRate + " (" + t.Bitrate + " kpbs" + (t.IsVBR ? " VBR)" : ")") 
                                   + " | Channels : " + t.ChannelsArrangement);
-                Console.WriteLine(Utils.BuildStrictLengthString("", t.Path.Length, '.') + ".......disc " + t.DiscNumber + " | track " + t.TrackNumber + " | title " + t.Title + " | artist " + t.Artist + " | album " + t.Album + " | year " + t.Year + " | genre " + t.Genre);
+                Console.WriteLine(Utils.BuildStrictLengthString("", t.Path.Length, '.') + ".......disc " + t.DiscNumber + " | track " + t.TrackNumber + " | title " + t.Title + " | artist " + string.Join("; ", t.Artists) + " | album " + t.Album + " | year " + t.Year + " | genre " + string.Join("; ", t.Genres));
 
                 Console.WriteLine("images : " + t.EmbeddedPictures.Count);
 
                 Console.WriteLine("AdditionalFields : " + t.AdditionalFields.Count);
                 foreach (var field in t.AdditionalFields)
                 {
-                    Console.WriteLine("  " + field.Key + " = " + field.Value);
+                    Console.WriteLine("  " + field.Key + " = " + string.Join("; ", field.Value));
                 }
             }
 

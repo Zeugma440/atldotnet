@@ -261,6 +261,12 @@ namespace ATL.AudioData.IO
 
         /// <inheritdoc/>
         protected override bool supportsAdditionalFields => true;
+        /// <inheritdoc/>
+        // Xtra, UUID and XMP fields are single strings
+        protected override bool canSeparateValues(Field field, string nativeFieldCode) =>
+            !nativeFieldCode.StartsWith("wm/", StringComparison.OrdinalIgnoreCase)
+            && !nativeFieldCode.StartsWith(UUID_PREFIX)
+            && !nativeFieldCode.StartsWith("xmp.");
 
         /// <inheritdoc/>
         protected override bool supportsPictures => true;
@@ -2071,7 +2077,7 @@ namespace ATL.AudioData.IO
             }
             else if (zone.StartsWith(ZONE_MP4_XTRA)) // Extra WMA-like fields written by Windows
             {
-                result = writeXtraFrames(tag, w);
+                result = writeXtraFrames(tag, w, parameters);
             }
             else if (PADDING_ZONE_NAME.Equals(zone)) // Padding
             {
@@ -2433,7 +2439,7 @@ namespace ATL.AudioData.IO
             writer.BaseStream.Seek(finalFramePos, SeekOrigin.Begin);
         }
 
-        private int writeXtraFrames(TagData tag, BinaryWriter w)
+        private int writeXtraFrames(TagData tag, BinaryWriter w, ReadWriteOptions parameters)
         {
             IEnumerable<MetaFieldInfo> xtraTags = tag.AdditionalFields.Where(fi => (fi.TagType.Equals(MetaDataIOFactory.TagType.ANY) || fi.TagType.Equals(getImplementedTagType())) && !fi.MarkedForDeletion && fi.NativeFieldCode.ToLowerInvariant().StartsWith("wm/", StringComparison.OrdinalIgnoreCase));
 
@@ -2452,6 +2458,7 @@ namespace ATL.AudioData.IO
                 string value = WMAHelper.getValueFromTagData(fieldInfo.NativeFieldCode, tag);
                 // if no "master" field is set, write the extra field's own value
                 if (string.IsNullOrEmpty(value)) value = fieldInfo.Value;
+                value = value.Replace(Settings.InternalValueSeparator, parameters.DisplayValueSeparator);
 
                 bool isNumeric = false;
                 // Hack to format popularity tag with the ASF convention rather than the convention that MP4 uses

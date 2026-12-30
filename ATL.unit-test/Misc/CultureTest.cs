@@ -26,9 +26,9 @@ namespace ATL.test
         private static string describe(string path)
         {
             Track theTrack = new Track(path);
-            var fields = theTrack.AdditionalFields.OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => f.Key + "=" + f.Value);
-            return string.Join("|", theTrack.AudioFormat.ShortName, theTrack.Title, theTrack.Artist, theTrack.Album, theTrack.Genre,
-                theTrack.Publisher, theTrack.Conductor, theTrack.Composer, theTrack.TrackNumber, string.Join(";", fields));
+            var fields = theTrack.AdditionalFields.OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => f.Key + "=" + string.Join(",", f.Value));
+            return string.Join("|", theTrack.AudioFormat.ShortName, theTrack.Title, string.Join(",", theTrack.Artists), theTrack.Album, string.Join(",", theTrack.Genres),
+                string.Join(",", theTrack.Publishers), string.Join(",", theTrack.Conductors), string.Join(",", theTrack.Composers), theTrack.TrackNumber, string.Join(";", fields));
         }
 
         [TestMethod]
@@ -65,7 +65,7 @@ namespace ATL.test
                 Track theTrack = new Track(path)
                 {
                     Title = "title",
-                    Artist = "artist",
+                    Artists = ["artist"],
                     TrackNumber = 2
                 };
                 return theTrack.Save();

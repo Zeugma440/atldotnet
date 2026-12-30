@@ -42,7 +42,8 @@ namespace ATL
         public int PaddingSize = DefaultPaddingSize;
 
         /// <summary>
-        /// Value separator character used to display and write multiple values within one field
+        /// Value separator character used to write multiple values to fields that can't store them separately,
+        /// and to display repeated fields that Track exposes as a single text (e.g. Comment)
         /// Default : ';'
         /// </summary>
         public char DisplayValueSeparator = DefaultDisplayValueSeparator;

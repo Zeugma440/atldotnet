@@ -55,7 +55,7 @@ namespace ATL.Playlist.IO
                 if (null == location) continue;
                 var track = new Track(location.Path);
                 if (title != null) track.Title = title;
-                if (artist != null) track.Artist = artist;
+                if (artist != null) track.SetJoinedArtists(artist);
                 if (album != null) track.Album = album;
                 if (comment != null) track.Comment = comment;
                 if (tracknumber != null && Utils.IsNumeric(tracknumber)) track.TrackNumber = int.Parse(tracknumber);
@@ -98,10 +98,10 @@ namespace ATL.Playlist.IO
                     writer.WriteEndElement();
                 }
 
-                if (!string.IsNullOrEmpty(t.Artist))
+                if (!string.IsNullOrEmpty(t.JoinedArtists))
                 {
                     writer.WriteStartElement("creator");
-                    writer.WriteString(t.Artist);
+                    writer.WriteString(t.JoinedArtists);
                     writer.WriteEndElement();
                 }
 

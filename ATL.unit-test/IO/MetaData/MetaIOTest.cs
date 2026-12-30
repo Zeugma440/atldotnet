@@ -472,9 +472,9 @@ namespace ATL.test.IO.MetaData
             if (testData.AudioSourceUrl != "") theTag.AudioSourceUrl = "https://somewhere.out.the.re";
             if (testData.Lyricist != "") theTag.Lyricist = "Benjamin Zippy";
             if (testData.InvolvedPeople != "")
-                theTag.InvolvedPeople = "Producer" + ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Paul Black" +
-                                        ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Recording engineer" +
-                                        ATL.ReadWriteOptions.DefaultDisplayValueSeparator + "Zack Parrish";
+                theTag.InvolvedPeople = "Producer" + ATL.Settings.InternalValueSeparator + "Paul Black" +
+                                        ATL.Settings.InternalValueSeparator + "Recording engineer" +
+                                        ATL.Settings.InternalValueSeparator + "Zack Parrish";
 
             if (testData.AdditionalFields != null && testData.AdditionalFields.Count > 0)
             {
