@@ -45,8 +45,8 @@ namespace ATL.Playlist.IO
             using TextReader source = new StreamReader(fs, encoding);
             string title = "";
             string artist = "";
-            string? s = source.ReadLine();
-            while (s != null)
+            string? s;
+            while ((s = source.ReadLine()) != null)
             {
                 if (0 == s.Length) continue;
                 // If the read line isn't a metadata, it's a file path
@@ -85,7 +85,6 @@ namespace ATL.Playlist.IO
                     tracks.Add(track);
                     locations.Add(location);
                 }
-                s = source.ReadLine();
             }
         }
 
