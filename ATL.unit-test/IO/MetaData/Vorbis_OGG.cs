@@ -100,6 +100,36 @@ namespace ATL.test.IO.MetaData
         }
 
         [TestMethod]
+        public void TagIO_RW_VorbisOGG_SetupHeaderOnItsOwnPage()
+        {
+            // Comment and Setup packets each have their own page in this file
+            string testFileLocation = TestUtils.CopyAsTempTestFile("_Ratings/musicBee_3.1.6512/0.5.ogg");
+            try
+            {
+                long initialSize = new FileInfo(testFileLocation).Length;
+                var track = new Track(testFileLocation);
+                double duration = track.DurationMs;
+
+                track.Title = "New title";
+                Assert.IsTrue(track.Save());
+
+                track = new Track(testFileLocation);
+                Assert.AreEqual("New title", track.Title);
+                Assert.AreEqual(duration, track.DurationMs);
+                Assert.IsTrue(new FileInfo(testFileLocation).Length < initialSize + 100);
+
+                // The file can be saved again
+                track.Title = "Another title";
+                Assert.IsTrue(track.Save());
+                Assert.AreEqual("Another title", new Track(testFileLocation).Title);
+            }
+            finally
+            {
+                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+            }
+        }
+
+        [TestMethod]
         public void TagIO_R_FlacOGG()
         {
             new ConsoleLogger();

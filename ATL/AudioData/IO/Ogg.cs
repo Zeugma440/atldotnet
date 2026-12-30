@@ -537,6 +537,15 @@ namespace ATL.AudioData.IO
             return source.ReadUInt64();
         }
 
+        // Peek at the current position without moving it
+        private static bool startsWithSetupPacket(BufferedBinaryReader source)
+        {
+            long position = source.Position;
+            bool result = source.ReadBytes(VORBIS_SETUP_ID.Length).AsSpan().SequenceEqual(VORBIS_SETUP_ID);
+            source.Position = position;
+            return result;
+        }
+
         private bool getInfo(BufferedBinaryReader source, FileInfo info, ReadTagParams readParams)
         {
             List<long> pageOffsets = [];
@@ -599,7 +608,9 @@ namespace ATL.AudioData.IO
                     if (!pageCount.TryAdd(pageHeader.StreamId, 1))
                     {
                         // Nth page of a known stream
-                        if (pageHeader.IsFirstPage)
+                        // The Vorbis Setup packet may start on its own page instead of sharing the Comment packet's page
+                        // That page still belongs to the headers
+                        if (pageHeader.IsFirstPage && !(2 == pageCount[pageHeader.StreamId] && startsWithSetupPacket(source)))
                         {
                             int newPageCount = pageCount[pageHeader.StreamId] + 1;
                             pageCount[pageHeader.StreamId] = newPageCount;
