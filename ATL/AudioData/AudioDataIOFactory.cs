@@ -157,6 +157,8 @@ namespace ATL.AudioData
                 tempFmt.AddExtension(".m4r");
                 tempFmt.AddExtension(".m4v");
                 tempFmt.AddExtension(".aax");
+                tempFmt.AddExtension(".3gp");
+                tempFmt.AddExtension(".3gpp");
                 tempFmt.CheckHeader = MP4.IsValidHeader;
                 theFactory.addFormat(tempFmt);
 

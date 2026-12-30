@@ -146,6 +146,7 @@ namespace ATL.test.IO
             testGenericAudio("MP4/fragmented.mp4", CID_MP4, AudioCodecs.AAC, 87211, 0, -1, 48000, false, CF_LOSSY, MONO, "MPEG-4 Part 14 / Advanced Audio Coding LC", 18820, 2252);
 
             testGenericAudio("MP4/ac3.mp4", CID_MP4, AudioCodecs.AC3, 10016, 192, -1, 48000, false, CF_LOSSY, STEREO, "MPEG-4 Part 14 / Dolby AC-3", 40, 240392);
+            testGenericAudio("MP4/male_amr122DTX.3gpp", CID_MP4, AudioCodecs._3GPP, 32200, 8, -1, 8000, true, CF_LOSSY, MONO, "MPEG-4 Part 14 / 3GPP", 1334, 31799);
         }
 
         [TestMethod]
