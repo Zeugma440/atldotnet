@@ -1029,6 +1029,97 @@ namespace ATL.test.IO
         }
 
         [TestMethod]
+        [DataRow("FLAC/empty.flac", "TEST", 4)]
+        [DataRow("OGG/empty.ogg", "TEST", 4)]
+        [DataRow("OPUS/empty.opus", "TEST", 4)]
+        [DataRow("MP3/empty.mp3", "TEST", 4)]
+        [DataRow("MP3/empty.mp3", "TEST", 3)]
+        [DataRow("MP4/empty.m4a", "----:com.serato.dj:TEST", 4)]
+        [DataRow("MPC/SV8.mpc", "TEST", 4)]
+        public void TagIO_RW_MultipleValues(string resource, string customField, int id3v2SubVersion)
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
+            ReadWriteOptions options = new ReadWriteOptions { ID3v2_tagSubVersion = (byte)id3v2SubVersion };
+
+            Track theTrack = new Track(testFileLocation, options);
+            theTrack.Title = "Part one; part two";
+            theTrack.Artists = ["First; Second", "Third"];
+            theTrack.Genres.Add("Rock");
+            theTrack.Genres.Add("Pop");
+            theTrack.Comment = "aaa; bbb";
+            theTrack.Lyrics.Add(new LyricsInfo { UnsynchronizedLyrics = "line one; still one\nline two" });
+            theTrack.AdditionalFieldValues[customField] = ["1; 2", "3"];
+            Assert.IsTrue(theTrack.Save());
+            checkValues(new Track(testFileLocation, options));
+
+            // Saving without changing anything keeps values as they are
+            Assert.IsTrue(new Track(testFileLocation, options).Save());
+            checkValues(new Track(testFileLocation, options));
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+
+            void checkValues(Track t)
+            {
+                Assert.AreEqual("Part one; part two", t.Title);
+                CollectionAssert.AreEqual(new[] { "First; Second", "Third" }, t.Artists.ToArray());
+                Assert.AreEqual("First; Second;Third", t.Artist);
+                CollectionAssert.AreEqual(new[] { "Rock", "Pop" }, t.Genres.ToArray());
+                Assert.AreEqual("aaa; bbb", t.Comment);
+                Assert.AreEqual("line one; still one\nline two", t.Lyrics[0].UnsynchronizedLyrics);
+                CollectionAssert.AreEqual(new[] { "1; 2", "3" }, t.AdditionalFieldValues[customField].ToArray());
+                Assert.AreEqual("1; 2;3", t.AdditionalFields[customField]);
+            }
+        }
+
+        [TestMethod]
+        [DataRow("MP4/multiple_artists.m4a", "Demo")]
+        [DataRow("MP4/multiple_artists2.m4a", "Demo2")]
+        public void TagIO_RW_MP4_MultipleValues_Unchanged(string resource, string lastArtist)
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
+
+            Assert.IsTrue(new Track(testFileLocation).Save());
+            CollectionAssert.AreEqual(new[] { "ArtistA", "ArtistB", lastArtist }, new Track(testFileLocation).Artists.ToArray());
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
+        [DataRow("MP4/empty.m4a", MetaDataIOFactory.TagType.NATIVE)]
+        [DataRow("MPC/SV8.mpc", MetaDataIOFactory.TagType.APE)]
+        public void TagIO_RW_TagData_Semicolon(string resource, MetaDataIOFactory.TagType tagType)
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
+
+            TagData theTag = new TagData();
+            theTag.IntegrateValue(TagData.Field.ARTIST, "First; Second");
+            AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
+            Assert.IsTrue(theFile.ReadFromFile(new ReadWriteOptions()));
+            Assert.IsTrue(theFile.UpdateTagInFile(theTag, tagType, new ReadWriteOptions()));
+            CollectionAssert.AreEqual(new[] { "First; Second" }, new Track(testFileLocation).Artists.ToArray(), string.Join("|", new Track(testFileLocation).Artists));
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
+        public void TagIO_RW_MultipleValues_Joined()
+        {
+            // WMA values are joined
+            string testFileLocation = TestUtils.CopyAsTempTestFile("WMA/empty_full.wma");
+
+            Track theTrack = new Track(testFileLocation);
+            theTrack.Artists = ["First", "Second"];
+            Assert.IsTrue(theTrack.Save());
+            Assert.AreEqual("First;Second", new Track(testFileLocation).Artist);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
         public void StreamedIO_R_Meta()
         {
             string resource = "OGG/ogg.ogg";

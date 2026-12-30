@@ -329,6 +329,59 @@ namespace ATL
         }
 
         /// <summary>
+        /// True if multiple values are separated by InternalValueSeparator; false if they are separated by DisplayValueSeparator
+        /// </summary>
+        internal bool HasInternalSeparators { get; set; }
+
+        /// <summary>
+        /// Convert the values that come from the given TagData, once it has been merged into the current one,
+        /// so that InternalValueSeparator separates all multiple values
+        /// </summary>
+        /// <param name="mergedData">TagData that has been merged into the current one</param>
+        /// <param name="displaySeparator">Separator used by mergedData, unless it already uses InternalValueSeparator</param>
+        internal void UseInternalSeparators(TagData mergedData, char displaySeparator)
+        {
+            HasInternalSeparators = true;
+            if (mergedData.HasInternalSeparators) return;
+
+            replaceSeparators(displaySeparator, Settings.InternalValueSeparator,
+                mergedData.Fields.ContainsKey,
+                info => MetaFieldInfo.CanHoldMultipleValues(info.NativeFieldCode)
+                    && mergedData.AdditionalFields.Any(merged => info.EqualsWithoutZone(merged) || info.EqualsApproximate(merged)));
+        }
+
+        /// <summary>
+        /// Join the multiple values of all fields that the target format can't store as separate values
+        /// </summary>
+        /// <param name="displaySeparator">Separator to use between values</param>
+        /// <param name="canSeparate">Indicate if the target format can store multiple values of the given field (standard field, native code)</param>
+        internal void JoinValues(char displaySeparator, Func<Field, string, bool> canSeparate)
+        {
+            replaceSeparators(Settings.InternalValueSeparator, displaySeparator,
+                field => !canSeparate(field, ""),
+                info => !canSeparate(Field.NO_FIELD, info.NativeFieldCode));
+        }
+
+        private void replaceSeparators(char oldSeparator, char newSeparator, Func<Field, bool> fieldFilter, Func<MetaFieldInfo, bool> additionalFieldFilter)
+        {
+            foreach (var field in Fields.Where(f => fieldFilter(f.Key)))
+                field.Value.Value = field.Value.Value.Replace(oldSeparator, newSeparator);
+
+            for (int i = 0; i < AdditionalFields.Count; i++)
+            {
+                MetaFieldInfo info = AdditionalFields[i];
+                if (info.MarkedForDeletion || !info.Value.Contains(oldSeparator) || !additionalFieldFilter(info)) continue;
+
+                // Replace the instance instead of editing it, as other TagData may refer to it
+                AdditionalFields[i] = new MetaFieldInfo(info)
+                {
+                    Value = info.Value.Replace(oldSeparator, newSeparator),
+                    SpecificData = info.SpecificData
+                };
+            }
+        }
+
+        /// <summary>
         /// Return true if any standard metadata field is set and usable
         /// </summary>
         public bool HasUsableField() => Fields.Any(f => !f.Value.isEmpty && !nonTagFields.Contains(f.Key));

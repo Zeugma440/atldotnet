@@ -196,6 +196,8 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         protected override bool supportsAdditionalFields => true;
         /// <inheritdoc/>
+        protected override bool canSeparateValues(Field field, string nativeFieldCode) => true;
+        /// <inheritdoc/>
         protected override bool supportsPictures => true;
 
         /// <inheritdoc/>
@@ -533,7 +535,7 @@ namespace ATL.AudioData.IO
             writer.Write('\0'); // String has to be null-terminated
 
             // Using Settings encoding to support rogue APE tags that use exotic charsets (though specs clearly say UTF-8)
-            byte[] binaryValue = defaultTextEncoding.GetBytes(text);
+            byte[] binaryValue = defaultTextEncoding.GetBytes(text.Replace(Settings.InternalValueSeparator, '\0')); // Multiple items are separated by zero characters
             writer.Write(binaryValue);
 
             // Go back to frame size location to write its actual size

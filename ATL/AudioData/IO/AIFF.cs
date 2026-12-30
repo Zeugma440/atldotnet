@@ -122,6 +122,8 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         protected override bool supportsAdditionalFields => true;
         /// <inheritdoc/>
+        protected override bool canSeparateValues(Field field, string nativeFieldCode) => Field.COMMENT == field;
+        /// <inheritdoc/>
         public long AudioDataOffset { get; set; }
         /// <inheritdoc/>
         public long AudioDataSize { get; set; }

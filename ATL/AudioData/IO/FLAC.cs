@@ -300,6 +300,7 @@ namespace ATL.AudioData.IO
                 Pictures = vorbisTag.EmbeddedPictures
             };
             dataToWrite.IntegrateValues(tag, true, false); // Merge existing information + new tag information except additional fields which will be merged by VorbisComment
+            dataToWrite.UseInternalSeparators(tag, parameters.DisplayValueSeparator);
 
             adjustPictureZones(dataToWrite.Pictures);
             return Tuple.Create(tagExists, dataToWrite);

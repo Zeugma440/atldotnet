@@ -205,6 +205,19 @@ namespace ATL.AudioData.IO
         protected virtual bool supportsAdditionalFields => false;
 
         /// <summary>
+        /// Indicate if the tagging system stores multiple values of the given field separately
+        /// If not, they are joined using DisplayValueSeparator
+        /// </summary>
+        /// <param name="field">Standard field; NO_FIELD for an additional field</param>
+        /// <param name="nativeFieldCode">Native code of the additional field; empty for a standard field</param>
+        protected virtual bool canSeparateValues(Field field, string nativeFieldCode) => false;
+
+        /// <summary>
+        /// Indicate if TagData fields using DisplayValueSeparator are written as separate values
+        /// </summary>
+        protected virtual bool splitsDisplayValueSeparator => false;
+
+        /// <summary>
         /// Indicate if the tagging system supports synchronized lyrics
         /// </summary>
         protected virtual bool supportsSynchronizedLyrics => false;
@@ -633,6 +646,8 @@ namespace ATL.AudioData.IO
             var dataToWrite = new TagData(tagData, supportsSynchronizedLyrics);
             dataToWrite.IntegrateValues(tag, supportsPictures, supportsAdditionalFields, supportsSynchronizedLyrics);
             dataToWrite.Cleanup();
+            if (splitsDisplayValueSeparator) dataToWrite.UseInternalSeparators(tag, args.Params.DisplayValueSeparator);
+            dataToWrite.JoinValues(args.Params.DisplayValueSeparator, canSeparateValues);
 
             preprocessWrite(dataToWrite);
             return dataToWrite;
