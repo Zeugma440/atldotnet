@@ -192,6 +192,7 @@ namespace ATL.test
         [TestMethod]
         public void TrackUtils_FormatISOTimestamp()
         {
+            Assert.AreEqual("1990", TrackUtils.FormatISOTimestamp("1990", "", ""));
             Assert.AreEqual("1990-04-01", TrackUtils.FormatISOTimestamp("1990", "0104", ""));
             Assert.AreEqual("1990-04-01T04:12", TrackUtils.FormatISOTimestamp("1990", "0104", "0412"));
             Assert.AreEqual("1990-04-01T04:12:44", TrackUtils.FormatISOTimestamp("1990", "0104", "041244"));
