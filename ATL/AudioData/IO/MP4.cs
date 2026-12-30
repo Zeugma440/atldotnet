@@ -981,7 +981,8 @@ namespace ATL.AudioData.IO
                 // Descriptors for audio
                 if (codecsById.ContainsKey(codecId))
                 {
-                    if (!TryParseAudioData(source, stsdVersion))
+                    Format codec = getCodec(codecId);
+                    if (!TryParseAudioData(source, stsdVersion, codec))
                     {
                         // Keep on reading the track : its chunk offsets are needed to write the file properly
                         LogDelegator.GetLogDelegate()(Log.LV_DEBUG, "audio description could not be fully parsed on track " + currentTrakIndex);
@@ -3157,7 +3158,7 @@ namespace ATL.AudioData.IO
                 }
                 */
 
-        private bool TryParseAudioData(Stream source, int stsdVersion)
+        private bool TryParseAudioData(Stream source, int stsdVersion, Format codec)
         {
             Span<byte> data32 = stackalloc byte[4];
             Span<byte> data16 = data32[..2];
@@ -3171,8 +3172,10 @@ namespace ATL.AudioData.IO
             source.Seek(6, SeekOrigin.Current);
 
             if (source.Read(data16) < 2) return false;
-            ushort channels = BinaryPrimitives.ReadUInt16BigEndian(data16); // Channel count
-            ChannelsArrangement = GuessFromChannelNumber(channels);
+            // Channel count, except for 3GPP where that value is hardcoded to 2 (see 3GPP TS 26.244 V1.0.0)
+            // TODO detect multichannel in IVAS streams when actual samples are available
+            ushort channels = BinaryPrimitives.ReadUInt16BigEndian(data16);
+            ChannelsArrangement = (codec.MainID == AudioCodecs._3GPP) ? ChannelsArrangements.MONO : GuessFromChannelNumber(channels);
 
             source.Seek(2, SeekOrigin.Current); // Sample size
             source.Seek(2, SeekOrigin.Current); // Quicktime stuff (should be length 4, but sampleRate doesn't work when it is...)
@@ -3184,11 +3187,11 @@ namespace ATL.AudioData.IO
             // Version 1 of the ISO sample entry has no extra fields; it only exists within an stsd atom whose version is 1
             if (0 == stsdVersion && version is (1 or 2) && !TryParseQuickTimeExtension(source)) return false;
 
-            return codecId switch
+            return codec.MainID switch
             {
-                "mp4a" => TryParseMp4a(source),
-                "alac" => TryParseAlac(source),
-                "ac-3" => TryParseAc3(source),
+                AudioCodecs.MPEG4 => TryParseMp4a(source),
+                AudioCodecs.ALAC => TryParseAlac(source),
+                AudioCodecs.AC3 => TryParseAc3(source),
                 _ => true,
             };
 
