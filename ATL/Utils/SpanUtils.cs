@@ -3,6 +3,7 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.IO;
 using System.Text;
+using ATL;
 
 namespace ATL
 {
@@ -336,5 +337,139 @@ namespace ATL
                 ArrayPool<byte>.Shared.Return(buffer);
             }
         }
+    }
+}
+
+public static class AtomExtensions
+{
+    public static AtomEnumerable EnumerateAtoms(this Span<byte> span)
+    {
+        return new AtomEnumerable(span);
+    }
+
+    public static bool TryFindAtom(this Span<byte> span, ReadOnlySpan<byte> atomType, out AtomEnumerable.Atom header)
+    {
+        foreach (var hdr in span.EnumerateAtoms()) {
+            if (hdr.AtomType.SequenceEqual(atomType)) {
+                header = hdr;
+                return true;
+            }
+        }
+
+        header = default;
+        return false;
+    }
+}
+
+
+// the below should be moved to MP4.
+// don't belong to SpanUtils
+public ref struct AtomEnumerable
+{
+    private readonly Span<byte> _span;
+    private int _pos;
+    private Atom _atom;
+
+    public AtomEnumerable(Span<byte> span)
+    {
+        _span = span;
+        _pos = 0;
+    }
+
+    public AtomEnumerable GetEnumerator() => this;
+
+    public bool MoveNext()
+    {
+        if (_pos >= (_span.Length - 16))
+            return false;
+
+        return TryParseAtom(_span, out _atom);
+    }
+
+    public Atom Current => _atom;
+
+    bool TryParseAtom(Span<byte> span, out Atom atom)
+    {
+        atom = default;
+
+        var headerSize = 8;
+
+        var pos = _pos;
+
+        var atomSize = span.ReadInt32BigEndian(ref pos);
+        var atomType = new Range(pos, (pos + 4));
+
+        // if (!IsValidName(span[atomType]))
+        //     return false;
+        pos += 4;
+
+        if (atomSize > (span.Length - _pos)) {
+            return false;
+        }
+
+        if (atomSize == 0) {
+            atomSize = (span.Length - _pos);
+        }
+        else if (atomSize == 1) {
+            atomSize = (int)span.ReadInt64BigEndian(ref pos);
+            headerSize = 16;
+        }
+
+        if ((atomSize - headerSize) > (span.Length - pos))
+            return false;
+
+        atom = new Atom(span, _pos, atomSize, headerSize, atomType);
+
+        _pos += atomSize;
+        return true;
+
+        static bool IsValidName(Span<byte> atomType)
+        {
+            // the last three chars must be alpha
+            var p1 = (atomType[0] == 0xA9)
+                || ((atomType[0] >= 'A') && (atomType[0] <= 'Z'))
+                || ((atomType[0] >= 'a') && (atomType[0] <= 'z'))
+                || (atomType[0] == '-');
+            if (!p1)
+                return false;
+
+            var slice = atomType[1..];
+            var c1 = (slice.IndexOfAnyExceptInRange((byte)'A', (byte)'Z') == -1)
+                || (slice.IndexOfAnyExceptInRange((byte)'a', (byte)'z') == -1);
+
+            var c2 = atomType.SequenceEqual("----"u8);
+
+            return c1||c2;
+        }
+    }
+
+    public readonly ref struct Atom
+    {
+        private readonly Span<byte> _span;
+        private readonly int _atomPos;
+        private readonly int _atomSize;
+        private readonly int _headerSize;
+        private readonly Range _atomType;
+
+        public Atom(Span<byte> span, int atomPos, int atomSize, int headerSize, Range atomType)
+        {
+            _span = span;
+            _atomPos = atomPos;
+            _atomSize = atomSize;
+            _headerSize = headerSize;
+            _atomType = atomType;
+        }
+
+        public int AtomPos => _atomPos;
+
+        public int AtomSize => _atomSize;
+
+        public int HeaderSize => _headerSize;
+
+        public int DataSize => _atomSize - _headerSize;
+
+        public Span<byte> Data => _span.Slice(_atomPos + _headerSize, DataSize);
+
+        public Span<byte> AtomType => _span[_atomType];
     }
 }

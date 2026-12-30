@@ -2,7 +2,6 @@
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -1529,64 +1528,6 @@ namespace ATL.AudioData.IO
             }
         }
 
-        private class Mp4Atom
-        {
-            public long AtomPosition;
-            public int Size;
-            public string AtomType;
-            //public Range AtomTypeRange;
-            public Range Data;
-            public List<Mp4Atom> Children;
-            public int HeaderSize;
-            public int DataSize => Size - HeaderSize;
-        }
-
-        private void readTag(Stream source, int atomSize, ReadTagParams readParams)
-        {
-            Span<byte> buffer64 = stackalloc byte[8];
-            Span<byte> buffer32 = buffer64[..4];
-
-            //atomSize = Math.Min(atomSize, (int)(source.Length - source.Position));
-
-            var atomPosition = source.Position;
-            atomSize = (int)navigateToAtom(source, "hdlr"); // Metadata handler
-            if (0 == atomSize)
-            {
-                LogDelegator.GetLogDelegate()(Log.LV_ERROR, "hdlr atom could not be found; aborting read");
-                return;
-            }
-            long hdlrPosition = source.Position - 8;
-            source.Seek(4, SeekOrigin.Current); // 4-byte flags
-            source.Seek(4, SeekOrigin.Current); // Quicktime type
-            if (source.Read(buffer32) < 4) return;
-
-            // mdir and mdta both represent the same kind of metadata
-            if (!buffer32.SequenceEqual("mdir"u8) && !buffer32.SequenceEqual("mdta"u8))
-            {
-                string errMsg = "Unrecognized metadata format";
-                if (buffer32.SequenceEqual("mp7t"u8))
-                    errMsg = "MPEG-7 XML metadata";
-                else if (buffer32.SequenceEqual("mp7b"u8))
-                    errMsg = "MPEG-7 binary XML metadata";
-
-                throw new NotSupportedException($"ATL does not support {errMsg}");
-            }
-
-            // Process ILST atom (might be after or before the HDLR atom)
-            source.Seek(atomPosition, SeekOrigin.Begin);
-            long iListSize = navigateToAtom(source, "ilst"); // === Metadata list
-            if (0 == iListSize)
-            {
-                LogDelegator.GetLogDelegate()(Log.LV_WARNING, "ilst atom could not be found");
-                // TODO handle the case where 'meta' exists, but not 'ilst'
-                return;
-            }
-            structureHelper.AddZone(source.Position - 8, (int)iListSize, ILST_CORE_SIGNATURE, ZONE_MP4_ILST);
-
-            ProcessIlstAtom(source, iListSize, atomPosition, readParams);
-            return;
-        }
-
         private void ProcessIlstAtom(Stream source, long iListSize, long atomPosition, ReadTagParams readParams)
         {
             using var block = RentedBlock<byte>.Create((int)iListSize);
@@ -1598,94 +1539,99 @@ namespace ATL.AudioData.IO
                 return;
             }
 
-            var spanPosition = 0;
-            var atoms = ParseChildren(span, ref spanPosition, readParams, 2);
-            source.Position = atomPosition + spanPosition;
-
             var tagEntries = new Dictionary<string, List<string>>();
             var sb = new StringBuilder();
-            foreach (var atom in atoms)
+            var spanPosition = 0;
+
+            foreach (var atom in span.EnumerateAtoms())
             {
-                if (atom.AtomType == "----")
+                spanPosition += atom.AtomSize;
+
+                var key = Utils.Latin1Encoding.GetString(atom.AtomType);
+
+                if (atom.AtomType.SequenceEqual("hdlr"u8))
+                    continue;
+
+                if (atom.AtomType.SequenceEqual("----"u8))
                 {
-                    var meanAtom = atom.Children.FirstOrDefault(a => a.AtomType == "mean");
-                    if (meanAtom is null)
+                    var slice = atom.Data;
+                    if (!slice.TryFindAtom("mean"u8, out var meanHeader))
                     {
                         LogDelegator.GetLogDelegate()(Log.LV_ERROR, "mean atom could not be found; aborting read");
                         return;
                     }
 
-                    var nameAtom = atom.Children.FirstOrDefault(a => a.AtomType == "name");
-                    if (nameAtom is null)
+                    if (!slice.TryFindAtom("name"u8, out var nameHeader))
                     {
                         LogDelegator.GetLogDelegate()(Log.LV_ERROR, "name atom could not be found; aborting read");
                         return;
                     }
 
                     sb.Clear();
-                    if (!(span[meanAtom.Data][4..].SequenceEqual("com.apple.iTunes"u8)))
+                    if (!(meanHeader.Data[4..].SequenceEqual("com.apple.iTunes"u8)))
                     {
                         sb.Append("----:")
-                            .Append(Utils.Latin1Encoding.GetString(span[meanAtom.Data][4..]))
+                            .Append(Utils.Latin1Encoding.GetString(meanHeader.Data[4..]))
                             .Append(':');
                     }
-                    sb.Append(Utils.Latin1Encoding.GetString(span[nameAtom.Data][4..]));
-                    var key = sb.ToString();
+                    sb.Append(Utils.Latin1Encoding.GetString(nameHeader.Data[4..]));
+                    key = sb.ToString();
 
-                    var dataAtoms = atom.Children.Where(a => a.AtomType == "data");
-                    var values = ParseStringDataAtoms(dataAtoms, key, span);
-                    if (values.Count == 0)
+                    // TODO this block can be extracted into its own function
+                    foreach (var child in slice.EnumerateAtoms())
                     {
-                        LogDelegator.GetLogDelegate()(Log.LV_ERROR, "data atom could not be found; aborting read");
-                        // return;
+                        if (child.AtomType.SequenceEqual("data"u8))
+                        {
+                            // if we get a range and right flag we could have a picture or a UUID here
+                            // for now assuming string
+                            int result = ParseAtomData(key, child.Data, out var str, out _, out _);
+                            if (result == 1)
+                            {
+                                AddTagEntry(tagEntries, key, str);
+                            }
+                        }
                     }
-
-                    AddTagEntries(tagEntries, key, values);
                 }
-                else if (atom.AtomType == "covr")
+                else if (atom.AtomType.SequenceEqual("covr"u8))
                 {
                     PictureInfo.PIC_TYPE picType = PictureInfo.PIC_TYPE.Generic;
 
                     if (readParams.ReadPictures)
                     {
-                        var dataAtoms = atom.Children.Where(a => a.AtomType == "data");
-                        foreach (var dataAtom in dataAtoms)
+                        foreach (var child in atom.Data.EnumerateAtoms())
                         {
-                            var picturePosition = takePicturePosition(picType);
-
-                            var slice = span[dataAtom.Data];
-                            int type = ParseAtomData(atom.AtomType, slice, out _, out var value, out var dataClass);
-                            slice = slice[value];
-                            if (type == 2)
+                            if (child.AtomType.SequenceEqual("data"u8))
                             {
-                                PictureInfo picInfo = PictureInfo.fromBinaryData(slice, slice.Length, picType, getImplementedTagType(), dataClass, picturePosition);
-                                tagData.Pictures.Add(picInfo);
+                                var picturePosition = takePicturePosition(picType);
+                                var slice = child.Data;
+                                int type = ParseAtomData(key, slice, out _, out var value, out var dataClass);
+                                slice = slice[value];
+                                if (type == 2)
+                                {
+                                    PictureInfo picInfo = PictureInfo.fromBinaryData(slice, slice.Length, picType, getImplementedTagType(), dataClass, picturePosition);
+                                    tagData.Pictures.Add(picInfo);
+                                }
                             }
                         }
                     }
                 }
                 else
                 {
-                    string strValue;
-                    if (atom.Children is null || (atom.Children.Count == 0))
+                    foreach (var child in atom.Data.EnumerateAtoms())
                     {
-                        var type = ParseAtomData(atom.AtomType, span[atom.Data], out strValue, out _, out _);
-                        AddTagEntry(tagEntries, atom.AtomType, strValue);
-                    }
-                    else
-                    {
-                        var dataAtoms = atom.Children.Where(a => a.AtomType == "data");
-                        var values = ParseStringDataAtoms(dataAtoms, atom.AtomType, span);
-                        if (values.Count == 0)
+                        if (child.AtomType.SequenceEqual("data"u8))
                         {
-                            LogDelegator.GetLogDelegate()(Log.LV_ERROR, "data atom could not be found; aborting read");
-                            return;
+                            int result = ParseAtomData(key, child.Data, out var str, out _, out _);
+                            if (result == 1)
+                            {
+                                AddTagEntry(tagEntries, key, str);
+                            }
                         }
-
-                        AddTagEntries(tagEntries, atom.AtomType, values);
                     }
                 }
             }
+
+            source.Position = atomPosition + spanPosition;
 
             foreach (var entry in tagEntries)
             {
@@ -1698,29 +1644,6 @@ namespace ATL.AudioData.IO
 
             return;
 
-            static List<string> ParseStringDataAtoms(IEnumerable<Mp4Atom> dataAtoms, string key, Span<byte> span)
-            {
-                var values = new List<string>();
-                foreach (var dataAtom in dataAtoms)
-                {
-                    var slice = span[dataAtom.Data];
-                    int type = ParseAtomData(key, slice, out var value, out _, out _);
-                    if (type == 1)
-                    {
-                        values.Add(value);
-                    }
-                }
-
-                return values;
-            }
-
-            static void AddTagEntries(Dictionary<string, List<string>> dictionary, string key, List<string> values)
-            {
-                ref var tagValues = ref CollectionsMarshal.GetValueRefOrAddDefault(dictionary, key, out var exists);
-                if (!exists)
-                    tagValues = new List<string>();
-                tagValues.AddRange(values);
-            }
             static void AddTagEntry(Dictionary<string, List<string>> dictionary, string key, string value)
             {
                 ref var tagValues = ref CollectionsMarshal.GetValueRefOrAddDefault(dictionary, key, out var exists);
@@ -1821,67 +1744,6 @@ namespace ATL.AudioData.IO
             return 0;
         }
 
-        private List<Mp4Atom> ParseChildren(scoped Span<byte> span, ref int spanPosition, ReadTagParams readParams, int depth)
-        {
-            var mp4Atoms = new List<Mp4Atom>();
-            while (span.Length > 0)
-            {
-                var atom = ParseAtom(span, spanPosition, readParams, depth - 1);
-                if (atom is null)
-                    break;
-
-                mp4Atoms.Add(atom);
-                spanPosition += atom.Size;
-                span = span.Slice(atom.Size);
-            }
-
-            return mp4Atoms;
-        }
-
-        private Mp4Atom ParseAtom(Span<byte> span, int spanPosition, ReadTagParams readParams, int depth)
-        {
-            if (span.Length < 8)
-                return null;
-
-            var offset = 0;
-            var atomPosition = spanPosition;
-            long atomSize = span.ReadInt32BigEndian(ref offset);
-            var atomType = span.ReadString(4, ref offset, Utils.Latin1Encoding);
-
-            if (atomSize > span.Length)
-                return null;
-
-            if (atomSize == 0)
-            {
-                // we should not be here
-                atomSize = span.Length - offset;
-            }
-            else if (atomSize == 1)
-            {
-                atomSize = span.ReadInt64BigEndian(ref offset);
-            }
-
-            var atom = new Mp4Atom
-            {
-                AtomType = atomType,
-                AtomPosition = atomPosition,
-                Size = (int)atomSize,
-                HeaderSize = offset,
-            };
-
-            spanPosition += offset;
-            if (depth > 0)
-            {
-                var slice = span.Slice(offset, atom.DataSize);
-                atom.Children = ParseChildren(slice, ref spanPosition, readParams, depth - 1);
-            }
-            else
-            {
-                atom.Data = new Range((int)spanPosition, (int)(spanPosition + atom.DataSize));
-            }
-
-            return atom;
-        }
 
         private void readTag(Stream source, ReadTagParams readParams)
         {
@@ -2230,7 +2092,7 @@ namespace ATL.AudioData.IO
             {
                 Span<byte> key = stackalloc byte[16];
                 if (source.Read(key) < key.Length) return result;
-                
+
                 // Convert key to hex value
                 result.key = Convert.ToHexString(key);
 
