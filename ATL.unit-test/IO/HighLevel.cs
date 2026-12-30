@@ -1029,6 +1029,72 @@ namespace ATL.test.IO
         }
 
         [TestMethod]
+        [DataRow("FLAC/empty.flac", 4)]
+        [DataRow("OGG/empty.ogg", 4)]
+        [DataRow("OPUS/empty.opus", 4)]
+        [DataRow("MP3/empty.mp3", 4)]
+        [DataRow("MP3/empty.mp3", 3)]
+        public void TagIO_RW_SeparatorWithinValues_Unchanged(string resource, int id3v2SubVersion)
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
+            // Using another separator reveals which values are actually separate
+            ReadWriteOptions pipe = new ReadWriteOptions { DisplayValueSeparator = '|', ID3v2_tagSubVersion = (byte)id3v2SubVersion };
+
+            Track theTrack = new Track(testFileLocation, pipe);
+            theTrack.Title = "Part one; part two";
+            theTrack.Artist = "First; Second|Third";
+            theTrack.Comment = "aaa; bbb";
+            theTrack.Lyrics.Add(new LyricsInfo { UnsynchronizedLyrics = "line one; still one\nline two" });
+            theTrack.AdditionalFields["TEST"] = "1; 2|3";
+            Assert.IsTrue(theTrack.Save());
+
+            // Save with the default separator, without changing anything
+            theTrack = new Track(testFileLocation, new ReadWriteOptions { ID3v2_tagSubVersion = (byte)id3v2SubVersion });
+            Assert.AreEqual("First; Second;Third", theTrack.Artist);
+            Assert.IsTrue(theTrack.Save());
+
+            theTrack = new Track(testFileLocation, pipe);
+            Assert.AreEqual("Part one; part two", theTrack.Title);
+            Assert.AreEqual("First; Second|Third", theTrack.Artist);
+            Assert.AreEqual("aaa; bbb", theTrack.Comment);
+            Assert.AreEqual("line one; still one\nline two", theTrack.Lyrics[0].UnsynchronizedLyrics);
+            Assert.AreEqual("1; 2|3", theTrack.AdditionalFields["TEST"]);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
+        [DataRow("FLAC/empty.flac")]
+        [DataRow("OGG/empty.ogg")]
+        [DataRow("OPUS/empty.opus")]
+        [DataRow("MP3/empty.mp3")]
+        public void TagIO_RW_SeparatorWithinValues_New(string resource)
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
+
+            Track theTrack = new Track(testFileLocation);
+            theTrack.Title = "Part one; part two";
+            theTrack.Artist = "First;Second";
+            theTrack.Comment = "aaa; bbb";
+            theTrack.Lyrics.Add(new LyricsInfo { UnsynchronizedLyrics = "line one; still one\nline two" });
+            theTrack.AdditionalFields["TEST"] = "1;2";
+            Assert.IsTrue(theTrack.Save());
+
+            theTrack = new Track(testFileLocation, new ReadWriteOptions { DisplayValueSeparator = '|' });
+            // Free text is kept as is...
+            Assert.AreEqual("Part one; part two", theTrack.Title);
+            Assert.AreEqual("aaa; bbb", theTrack.Comment);
+            Assert.AreEqual("line one; still one\nline two", theTrack.Lyrics[0].UnsynchronizedLyrics);
+            // ...while other fields hold multiple values
+            Assert.AreEqual("First|Second", theTrack.Artist);
+            Assert.AreEqual("1|2", theTrack.AdditionalFields["TEST"]);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
         public void StreamedIO_R_Meta()
         {
             string resource = "OGG/ogg.ogg";

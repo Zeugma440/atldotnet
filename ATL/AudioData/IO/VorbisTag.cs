@@ -526,9 +526,11 @@ namespace ATL.AudioData.IO
         [Zomp.SyncMethodGenerator.CreateSyncVersion]
         public new Task<int> WriteAsync(Stream s, TagData tag, WriteTagParams args, ProgressToken<float> writeProgress = null)
         {
+            TagData originalValues = tagData.CopyValues();
             TagData dataToWrite = tagData;
             dataToWrite.IntegrateValues(tag, writePicturesWithMetadata); // Write existing information + new tag information
             dataToWrite.Cleanup();
+            dataToWrite.SeparateValues(originalValues, args.Params.DisplayValueSeparator, isMultiValue);
 
             // Write new tag to a MemoryStream
             var result = write(s, dataToWrite, args.Params);
@@ -604,10 +606,10 @@ namespace ATL.AudioData.IO
                 if ((key != null) && !writtenFieldCodes.Contains(key))
                 {
                     string value = formatBeforeWriting(frameType, tag, map, parameters);
-                    if (value.Contains(parameters.DisplayValueSeparator + ""))
+                    if (value.Contains(Settings.InternalValueSeparator))
                     {
                         // Write multiple fields when there are multiple values (specific to VorbisTag)
-                        string[] valueParts = value.Split(parameters.DisplayValueSeparator, StringSplitOptions.RemoveEmptyEntries);
+                        string[] valueParts = value.Split(Settings.InternalValueSeparator, StringSplitOptions.RemoveEmptyEntries);
                         foreach (string valuePart in valueParts) writeTextFrame(w, key, valuePart);
                         nbFrames += (uint)valueParts.Length;
                     }
@@ -632,10 +634,10 @@ namespace ATL.AudioData.IO
                     || writtenFieldCodes.Contains(fieldInfo.NativeFieldCode)) continue;
 
                 string value = FormatBeforeWriting(fieldInfo.Value, parameters.AutoFormatAdditionalDates);
-                if (value.Contains(parameters.DisplayValueSeparator + ""))
+                if (value.Contains(Settings.InternalValueSeparator))
                 {
                     // Write multiple fields when there are multiple values (specific to VorbisTag)
-                    string[] valueParts = value.Split(parameters.DisplayValueSeparator);
+                    string[] valueParts = value.Split(Settings.InternalValueSeparator);
                     foreach (string valuePart in valueParts) writeTextFrame(w, fieldInfo.NativeFieldCode, valuePart);
                     nbFrames += (uint)valueParts.Length;
                 }

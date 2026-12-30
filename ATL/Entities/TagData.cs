@@ -223,6 +223,14 @@ namespace ATL
             Field.RECORDING_YEAR, Field.RECORDING_DATE, Field.RECORDING_DAYMONTH, Field.RECORDING_TIME, Field.TRACK_NUMBER, Field.DISC_NUMBER, Field.RATING, Field.TRACK_TOTAL, Field.TRACK_NUMBER_TOTAL, Field.DISC_TOTAL, Field.DISC_NUMBER_TOTAL, Field.PUBLISHING_DATE, Field.BPM, Field.ORIG_RELEASE_DATE, Field.ORIG_RELEASE_YEAR
         ];
 
+        // Free text where a separator character is plain punctuation
+        private static readonly HashSet<Field> singleValueFields =
+        [
+            Field.TITLE, Field.ALBUM, Field.ORIGINAL_ALBUM, Field.SERIES_TITLE, Field.SORT_TITLE, Field.SORT_ALBUM,
+            Field.COMMENT, Field.GENERAL_DESCRIPTION, Field.LONG_DESCRIPTION, Field.COPYRIGHT,
+            Field.CHAPTERS_TOC_DESCRIPTION, Field.AUDIO_SOURCE_URL
+        ];
+
         private static readonly HashSet<Field> nonTagFields =
         [
             Field.CHAPTERS_TOC_DESCRIPTION
@@ -326,6 +334,54 @@ namespace ATL
             if (Pictures.Count > 0) return true;
             if (Fields.Count > 0) return true;
             return AdditionalFields.Count > 0;
+        }
+
+        /// <summary>
+        /// Copy the current textual values, to be given to SeparateValues once new values have been merged
+        /// </summary>
+        internal TagData CopyValues()
+        {
+            TagData result = new TagData();
+            foreach (var field in Fields) result.Fields[field.Key] = new LiteFieldInfo(field.Value);
+            result.AdditionalFields = [.. AdditionalFields.Select(info => new MetaFieldInfo(info))];
+            return result;
+        }
+
+        /// <summary>
+        /// Make sure multiple values are separated by InternalValueSeparator
+        ///   - Unchanged values are restored as they were read, so that a display separator within a value isn't mistaken for a separation between values
+        ///   - New values are separated according to the display separator, except for fields that hold free text
+        /// </summary>
+        /// <param name="original">Values before merging the new ones</param>
+        /// <param name="displaySeparator">Separator used in new values</param>
+        /// <param name="isMultiValue">Indicate if the given additional field may hold multiple values</param>
+        internal void SeparateValues(TagData original, char displaySeparator, Func<MetaFieldInfo, bool> isMultiValue)
+        {
+            foreach (var field in Fields)
+            {
+                original.Fields.TryGetValue(field.Key, out var originalField);
+                field.Value.Value = separateValues(field.Value.Value, originalField?.Value, displaySeparator, !singleValueFields.Contains(field.Key));
+            }
+
+            for (int i = 0; i < AdditionalFields.Count; i++)
+            {
+                MetaFieldInfo info = AdditionalFields[i];
+                if (info.MarkedForDeletion) continue;
+
+                string? originalValue = original.AdditionalFields.FirstOrDefault(info.EqualsWithoutZone)?.Value;
+                // Work on a copy, as the instance may belong to the TagData that has been merged
+                AdditionalFields[i] = new MetaFieldInfo(info) { Value = separateValues(info.Value, originalValue, displaySeparator, isMultiValue(info)) };
+            }
+            mapCache.Clear();
+        }
+
+        private static string separateValues(string value, string? originalValue, char displaySeparator, bool isMultiValue)
+        {
+            if (originalValue != null
+                && value.Replace(Settings.InternalValueSeparator, displaySeparator) == originalValue.Replace(Settings.InternalValueSeparator, displaySeparator))
+                return originalValue;
+
+            return isMultiValue ? value.Replace(displaySeparator, Settings.InternalValueSeparator) : value;
         }
 
         /// <summary>

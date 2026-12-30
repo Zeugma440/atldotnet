@@ -205,6 +205,16 @@ namespace ATL.AudioData.IO
         protected virtual bool supportsAdditionalFields => false;
 
         /// <summary>
+        /// Indicate if the tagging system writes multiple values separately
+        /// </summary>
+        protected virtual bool separatesValues => false;
+
+        /// <summary>
+        /// Indicate if the given additional field may hold multiple values
+        /// </summary>
+        protected virtual bool isMultiValue(MetaFieldInfo info) => true;
+
+        /// <summary>
         /// Indicate if the tagging system supports synchronized lyrics
         /// </summary>
         protected virtual bool supportsSynchronizedLyrics => false;
@@ -630,9 +640,11 @@ namespace ATL.AudioData.IO
             if (!Exists && 0 == Zones.Count) structureHelper.AddZone(0, 0);
 
             // Merge existing information + new tag information
+            TagData originalValues = tagData.CopyValues();
             var dataToWrite = new TagData(tagData, supportsSynchronizedLyrics);
             dataToWrite.IntegrateValues(tag, supportsPictures, supportsAdditionalFields, supportsSynchronizedLyrics);
             dataToWrite.Cleanup();
+            if (separatesValues) dataToWrite.SeparateValues(originalValues, args.Params.DisplayValueSeparator, isMultiValue);
 
             preprocessWrite(dataToWrite);
             return dataToWrite;

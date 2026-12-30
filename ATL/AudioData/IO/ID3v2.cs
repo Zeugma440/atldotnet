@@ -498,6 +498,11 @@ namespace ATL.AudioData.IO
         /// <inheritdoc/>
         protected override bool supportsAdditionalFields => true;
         /// <inheritdoc/>
+        protected override bool separatesValues => true;
+        /// <inheritdoc/>
+        // The first separator in WXXX would be mistaken for the one between description and URL
+        protected override bool isMultiValue(MetaFieldInfo info) => !info.NativeFieldCode.StartsWith("WXX", StringComparison.OrdinalIgnoreCase);
+        /// <inheritdoc/>
         protected override bool supportsSynchronizedLyrics => true;
         /// <inheritdoc/>
         protected override bool supportsPictures => true;
@@ -2016,7 +2021,7 @@ namespace ATL.AudioData.IO
                 w.Write(getBomFromEncoding(tagEncoding));
                 w.Write(tagEncoding.GetBytes(actualFrameCode));
                 w.Write(getNullTerminatorFromEncoding(tagEncoding));
-                value = value.Replace(parameters.DisplayValueSeparator, '\0');
+                value = value.Replace(Settings.InternalValueSeparator, '\0');
 
                 writeTextEncoding = false;
                 writeNullTermination = true; // Seems to be the de facto standard; however, it isn't written like that in the specs
@@ -2074,18 +2079,18 @@ namespace ATL.AudioData.IO
                 writeTextEncoding = false;
                 writeNullTermination = true;
             }
-            else if (value.Contains(parameters.DisplayValueSeparator + ""))
+            else if (value.Contains(Settings.InternalValueSeparator))
             {
                 if (isGenreField(frameCode, parameters.ID3v2_tagSubVersion)) // Genre
                 {
                     // Separating values with \0 is actually specific to ID3v2.4 but seems to have become the de facto standard
                     // If something ever goes wrong with multiples values in ID3v2.3, remember their spec separates values with ()'s
-                    value = value.Replace(parameters.DisplayValueSeparator, '\0');
+                    value = value.Replace(Settings.InternalValueSeparator, '\0');
                 }
                 else if (frameCode.StartsWith("IPL")) // // Involved People frame for ID3v2.2-2.3 (IPL/IPLS)
                 {
                     // Value separator is a \0 and every value has a BOM
-                    string[] parts = value.Split(parameters.DisplayValueSeparator, StringSplitOptions.RemoveEmptyEntries);
+                    string[] parts = value.Split(Settings.InternalValueSeparator, StringSplitOptions.RemoveEmptyEntries);
                     string bomAsStr = tagEncoding.GetString(getBomFromEncoding(tagEncoding));
                     if (bomAsStr.Length > 0)
                     {
@@ -2097,17 +2102,20 @@ namespace ATL.AudioData.IO
                 {
                     if (4 == parameters.ID3v2_tagSubVersion) // All text information frames may contain multiple values on ID3v2.4
                     {
-                        value = value.Replace(parameters.DisplayValueSeparator, VALUE_SEPARATOR_24);
+                        value = value.Replace(Settings.InternalValueSeparator, VALUE_SEPARATOR_24);
                     }
                     else if (multipleValuev23Fields.Contains(frameCode)) // Only specific text information frames may contain multiple values on ID3v2.2-3
                     {
-                        value = value.Replace(parameters.DisplayValueSeparator, VALUE_SEPARATOR_22);
+                        value = value.Replace(Settings.InternalValueSeparator, VALUE_SEPARATOR_22);
                     }
                 }
             }
 
             if (writeValue)
             {
+                // Frames that can't hold multiple values
+                value = value.Replace(Settings.InternalValueSeparator, parameters.DisplayValueSeparator);
+
                 Encoding localEncoding = isExplicitLatin1Encoding ? Utils.Latin1Encoding : tagEncoding;
                 if (writeTextEncoding) w.Write(encodeID3v2CharEncoding(localEncoding)); // Encoding according to ID3v2 specs
                 w.Write(getBomFromEncoding(localEncoding));
