@@ -140,13 +140,13 @@ namespace ATL.test.IO
         [TestMethod]
         public void Audio_MP4()
         {
-            testGenericAudio("MP4/mp4.m4a", CID_MP4, AudioCodecs.AAC, 14053, 75, -1, 48000, true, CF_LOSSY, ISO_3_4_1, "MPEG-4 Part 14 / Advanced Audio Coding LC", 25746, 131708);
-            testGenericAudio("MP4/ALAC.m4a", CID_MP4, AudioCodecs.ALAC, 181192, 1411, 16, 44100, true, CF_LOSSLESS, STEREO, "MPEG-4 Part 14 / Apple lossless audio", 17166, 1138);
+            testGenericAudio("MP4/mp4.m4a", CID_MP4, AudioCodecs.AAC, 14053, 75, -1, 48000, true, CF_LOSSY, ISO_3_4_1, "MPEG-4 Part 14 / Advanced Audio Coding LC", 25754, 131704);
+            testGenericAudio("MP4/ALAC.m4a", CID_MP4, AudioCodecs.ALAC, 181192, 1411, 16, 44100, true, CF_LOSSLESS, STEREO, "MPEG-4 Part 14 / Apple lossless audio", 17174, 1130);
             // Bitrate is 0 as the MDAT has been manually truncated => too little data for a long duration
-            testGenericAudio("MP4/fragmented.mp4", CID_MP4, AudioCodecs.AAC, 87211, 0, -1, 48000, false, CF_LOSSY, MONO, "MPEG-4 Part 14 / Advanced Audio Coding LC", 18820, 2252);
+            testGenericAudio("MP4/fragmented.mp4", CID_MP4, AudioCodecs.AAC, 87211, 0, -1, 48000, false, CF_LOSSY, MONO, "MPEG-4 Part 14 / Advanced Audio Coding LC", 18828, 2252);
 
-            testGenericAudio("MP4/ac3.mp4", CID_MP4, AudioCodecs.AC3, 10016, 192, -1, 48000, false, CF_LOSSY, STEREO, "MPEG-4 Part 14 / Dolby AC-3", 40, 240392);
-            testGenericAudio("MP4/male_amr122DTX.3gpp", CID_MP4, AudioCodecs._3GPP, 32200, 8, -1, 8000, true, CF_LOSSY, MONO, "MPEG-4 Part 14 / 3GPP", 1334, 31799);
+            testGenericAudio("MP4/ac3.mp4", CID_MP4, AudioCodecs.AC3, 10016, 192, -1, 48000, false, CF_LOSSY, STEREO, "MPEG-4 Part 14 / Dolby AC-3", 48, 240388);
+            testGenericAudio("MP4/male_amr122DTX.3gpp", CID_MP4, AudioCodecs._3GPP, 32200, 8, -1, 8000, true, CF_LOSSY, MONO, "MPEG-4 Part 14 / 3GPP", 1342, 31795);
         }
 
         [TestMethod]

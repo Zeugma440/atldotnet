@@ -566,12 +566,13 @@ namespace ATL.AudioData.IO
             }
 
             long mdatOffset = source.Position;
-            AudioDataOffset = mdatOffset - mdatHeaderSize;
-            if (0 == AudioDataSize) AudioDataSize = mdatSize;
+            long mdatOffsetWithHeader = mdatOffset - mdatHeaderSize;
+            AudioDataOffset = mdatOffset;
+            if (0 == AudioDataSize) AudioDataSize = mdatSize - 4;
             if (Utils.ApproxEquals(bitrate, 0)) bitrate = (int)Math.Round(mdatSize * 8 / calculatedDurationMs * 1000.0, 0);
 
             // Set zone for new UUIDs to write at the end of the file
-            if (readParams.PrepareForWriting) structureHelper.AddZone(AudioDataOffset + AudioDataSize, 0, ZONE_MP4_ADDITIONAL_UUIDS);
+            if (readParams.PrepareForWriting) structureHelper.AddZone(mdatOffsetWithHeader + mdatSize, 0, ZONE_MP4_ADDITIONAL_UUIDS);
 
 
             // == Quicktime chapters management
@@ -612,7 +613,7 @@ namespace ATL.AudioData.IO
                     }
 
                     // By default, attach to-be text and image data to the first MDAT atom
-                    chapMdatOffset = AudioDataOffset;
+                    chapMdatOffset = mdatOffsetWithHeader;
                     chapMdatDataSize = 0;
                     chapMdatChapSize = mdatSize;
                 }
@@ -2038,7 +2039,7 @@ namespace ATL.AudioData.IO
                 // atom found, but its declared size goes beyond file size
                 if (atomKey.Equals(atomHeader))
                 {
-                    uint actualSize = (uint)(source.Length - source.Position + atomHeaderSize);
+                    uint actualSize = (uint)(source.Length - source.Position + atomHeaderSize - 4);
                     LogDelegator.GetLogDelegate()(Log.LV_WARNING, "atom " + atomKey + " has been declared with an incorrect size; using its actual size (" + actualSize + " bytes)");
                     return new Tuple<uint, int>(actualSize, atomHeaderSize);
                 }
