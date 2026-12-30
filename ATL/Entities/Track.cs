@@ -1119,12 +1119,22 @@ namespace ATL
             if (AdditionalFields == null) return;
 
             foreach (var af in AdditionalFields)
-                t.AdditionalFields[af.Key] = [.. af.Value];
+                t.AdditionalFields[af.Key] = [.. af.Value ?? []];
         }
 
         /// FORMATTING UTILITIES
 
-        internal string JoinedArtists => string.Join(ReadWriteOptions.DefaultDisplayValueSeparator, Artists ?? []);
+        internal string JoinedArtists => string.Join(parameters?.DisplayValueSeparator ?? ReadWriteOptions.DefaultDisplayValueSeparator, Artists ?? []);
+
+        /// <summary>
+        /// Set artists from a playlist, where they are joined into a single text
+        /// Keep current artists if they match that text, whatever the separator
+        /// </summary>
+        internal void SetJoinedArtists(string text)
+        {
+            if (Artists.Count > 1 && text.Length > Artists[0].Length && text == string.Join(text[Artists[0].Length], Artists)) return;
+            Artists = 0 == text.Length ? [] : [text];
+        }
 
         private static List<string> splitValues(string values)
         {

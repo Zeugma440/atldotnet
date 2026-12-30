@@ -176,7 +176,8 @@ namespace ATL.CatalogDataReaders.BinaryLogic
                     }
                     else if ("PERFORMER".Equals(firstWord, StringComparison.OrdinalIgnoreCase))
                     {
-                        currentTrack.Artists = [stripBeginEndQuotes(s.Substring(firstBlank + 1, s.Length - firstBlank - 1))];
+                        string performer = stripBeginEndQuotes(s.Substring(firstBlank + 1, s.Length - firstBlank - 1));
+                        currentTrack.Artists = 0 == performer.Length ? [] : [performer];
                     }
                     else if ("TITLE".Equals(firstWord, StringComparison.OrdinalIgnoreCase))
                     {

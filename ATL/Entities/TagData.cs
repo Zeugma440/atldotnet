@@ -333,7 +333,8 @@ namespace ATL
         /// </summary>
         /// <param name="displaySeparator">Separator to use between values</param>
         /// <param name="canSeparate">Indicate if the target format can store multiple values of the given field (standard field, native code)</param>
-        internal void JoinValues(char displaySeparator, Func<Field, string, bool> canSeparate)
+        /// <param name="format">Formatting to apply to additional fields before joining their values</param>
+        internal void JoinValues(char displaySeparator, Func<Field, string, bool> canSeparate, Func<string, string> format)
         {
             foreach (var field in Fields.Where(f => !canSeparate(f.Key, "")))
                 field.Value.Value = field.Value.Value.Replace(Settings.InternalValueSeparator, displaySeparator);
@@ -341,12 +342,12 @@ namespace ATL
             for (int i = 0; i < AdditionalFields.Count; i++)
             {
                 MetaFieldInfo info = AdditionalFields[i];
-                if (info.MarkedForDeletion || !info.Value.Contains(Settings.InternalValueSeparator) || canSeparate(Field.NO_FIELD, info.NativeFieldCode)) continue;
+                if (info.MarkedForDeletion || null == info.Value || !info.Value.Contains(Settings.InternalValueSeparator) || canSeparate(Field.NO_FIELD, info.NativeFieldCode)) continue;
 
                 // Replace the instance instead of editing it, as other TagData may refer to it
                 AdditionalFields[i] = new MetaFieldInfo(info)
                 {
-                    Value = info.Value.Replace(Settings.InternalValueSeparator, displaySeparator),
+                    Value = format(info.Value).Replace(Settings.InternalValueSeparator, displaySeparator),
                     SpecificData = info.SpecificData
                 };
             }

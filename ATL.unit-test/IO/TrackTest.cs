@@ -16,6 +16,11 @@ namespace ATL.test.IO
             track.CopyMetadataTo(track2);
             track.Artists.Clear();
             CollectionAssert.AreEqual(new[] { "aa;bb", "cc" }, track2.Artists.ToArray());
+
+            // Null values are copied as empty ones
+            track.AdditionalFields = new Dictionary<string, IList<string>> { { "AA", null } };
+            track.CopyMetadataTo(track2);
+            Assert.AreEqual(0, track2.AdditionalFields["AA"].Count);
         }
 
         [TestMethod]

@@ -80,7 +80,7 @@ namespace ATL.Playlist.IO
                 {
                     FileLocation location = decodeLocation(s);
                     var track = new Track(location.Path);
-                    if (artist.Length > 0) track.Artists = [artist];
+                    if (artist.Length > 0) track.SetJoinedArtists(artist);
                     if (title.Length > 0 && title != System.IO.Path.GetFileNameWithoutExtension(location.Path)) track.Title = title;
                     tracks.Add(track);
                     locations.Add(location);

@@ -10,6 +10,27 @@ namespace ATL.test
     public class CUETest
     {
         [TestMethod]
+        public void Cue_ReadEmptyTrackPerformer()
+        {
+            string testFileLocation = TestUtils.CreateTempTestFile("emptyPerformer.cue");
+            File.WriteAllLines(testFileLocation, [
+                "PERFORMER \"Album artist\"",
+                "TITLE \"Album\"",
+                "FILE \"" + TestUtils.GetResourceLocationRoot() + "FLAC/empty.flac\" WAVE",
+                "TRACK 01 AUDIO",
+                "TITLE \"Title\"",
+                "PERFORMER \"\"",
+                "INDEX 01 00:00:00"
+            ]);
+
+            ICatalogDataReader theReader = CatalogDataReaderFactory.GetInstance().GetCatalogDataReader(testFileLocation);
+            Assert.AreEqual("Album artist", theReader.Tracks[0].Artists.Single());
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
         public void Cue_ReadNoFormat()
         {
             string testFileLocation = TestUtils.GetResourceLocationRoot() + "_Cuesheet/cue.xyz";

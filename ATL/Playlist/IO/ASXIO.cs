@@ -51,7 +51,7 @@ namespace ATL.Playlist.IO
                 {
                     var track = new Track(location.Path);
                     if (!string.IsNullOrEmpty(title)) track.Title = title;
-                    if (!string.IsNullOrEmpty(artist)) track.Artists = [artist];
+                    if (!string.IsNullOrEmpty(artist)) track.SetJoinedArtists(artist);
                     tracks.Add(track);
                     locations.Add(location);
                 }

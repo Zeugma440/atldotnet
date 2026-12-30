@@ -541,6 +541,11 @@ namespace ATL.AudioData.IO
 
         internal string FormatBeforeWriting(string value, bool autoFormatAdditionalDates)
         {
+            if (autoFormatAdditionalDates && value.Contains(Settings.InternalValueSeparator))
+            {
+                return string.Join(Settings.InternalValueSeparator,
+                    value.Split(Settings.InternalValueSeparator).Select(v => FormatBeforeWriting(v, true)));
+            }
             if (autoFormatAdditionalDates && value.StartsWith(DATETIME_PREFIX, StringComparison.OrdinalIgnoreCase))
             {
                 return EncodeDate(DateTime.FromFileTime(long.Parse(value.AsSpan()[DATETIME_PREFIX.Length..])));
@@ -641,7 +646,7 @@ namespace ATL.AudioData.IO
             var dataToWrite = new TagData(tagData, supportsSynchronizedLyrics);
             dataToWrite.IntegrateValues(tag, supportsPictures, supportsAdditionalFields, supportsSynchronizedLyrics);
             dataToWrite.Cleanup();
-            dataToWrite.JoinValues(args.Params.DisplayValueSeparator, canSeparateValues);
+            dataToWrite.JoinValues(args.Params.DisplayValueSeparator, canSeparateValues, v => FormatBeforeWriting(v, args.Params.AutoFormatAdditionalDates));
 
             preprocessWrite(dataToWrite);
             return dataToWrite;

@@ -1058,6 +1058,70 @@ namespace ATL.test.IO
         }
 
         [TestMethod]
+        [DataRow("m3u", ';')]
+        [DataRow("xspf", ';')]
+        [DataRow("asx", ';')]
+        [DataRow("m3u", '/')]
+        [DataRow("xspf", '/')]
+        [DataRow("asx", '/')]
+        public void PLIO_RW_MultipleArtists(string extension, char separator)
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile("FLAC/empty.flac");
+            string playlistLocation = TestUtils.CreateTempTestFile("multipleArtists." + extension);
+            ReadWriteOptions options = new ReadWriteOptions { DisplayValueSeparator = separator, M3U_useExtendedFormat = true };
+
+            Track theTrack = new Track(testFileLocation, options);
+            theTrack.Title = "Title";
+            theTrack.Artists = ["First", "Second"];
+            Assert.IsTrue(theTrack.Save());
+
+            var playlist = ATL.Playlist.PlaylistIOFactory.GetInstance().GetPlaylistIO(playlistLocation);
+            playlist.Tracks = new List<Track> { theTrack };
+            Assert.IsTrue(playlist.Save(options));
+            StringAssert.Contains(File.ReadAllText(playlistLocation), "First" + separator + "Second");
+
+            // Artists are still separate after saving a track loaded from the playlist
+            Assert.IsTrue(ATL.Playlist.PlaylistIOFactory.GetInstance().GetPlaylistIO(playlistLocation).Tracks[0].Save());
+            CollectionAssert.AreEqual(new[] { "First", "Second" }, new Track(testFileLocation).Artists.ToArray());
+
+            // Get rid of the working copies
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+            if (Settings.DeleteAfterSuccess) File.Delete(playlistLocation);
+        }
+
+        [TestMethod]
+        [DataRow("FLAC/empty.flac", "2020-01-02|text")]
+        [DataRow("WMA/empty_full.wma", "2020-01-02;text")]
+        public void TagIO_RW_MultipleValues_Dates(string resource, string expected)
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
+
+            Track theTrack = new Track(testFileLocation);
+            theTrack.AdditionalFields["TEST"] = [MetaDataHolder.DATETIME_PREFIX + new DateTime(2020, 1, 2).ToFileTime(), "text"];
+            Assert.IsTrue(theTrack.Save());
+            Assert.AreEqual(expected, string.Join("|", new Track(testFileLocation).AdditionalFields["TEST"]));
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
+        public void TagIO_RW_TagData_NullAdditionalField()
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile("MP3/empty.mp3");
+            AudioDataManager theFile = new AudioDataManager(AudioDataIOFactory.GetInstance().GetFromPath(testFileLocation));
+            Assert.IsTrue(theFile.ReadFromFile(new ReadWriteOptions()));
+
+            TagData theTag = new TagData();
+            theTag.IntegrateValue(TagData.Field.TITLE, "Title");
+            theTag.AdditionalFields.Add(new MetaFieldInfo(MetaDataIOFactory.TagType.ANY, "TEST", null));
+            Assert.IsTrue(theFile.UpdateTagInFile(theTag, MetaDataIOFactory.TagType.ID3V1, new ReadWriteOptions()));
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
         [DataRow("OGG/ogg.ogg")]
         public void TagIO_RW_RepeatedComment(string resource)
         {
