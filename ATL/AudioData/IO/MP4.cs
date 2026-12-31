@@ -1530,172 +1530,6 @@ namespace ATL.AudioData.IO
             }
         }
 
-        private Dictionary<string, List<string>> ProcessIlstAtomWhole(Stream source, long iListSize, ReadTagParams readParams)
-        {
-            using var block = RentedBlock<byte>.Create((int)iListSize);
-            var span = block.AsSpan();
-
-            var atomPosition = source.Position;
-            if (source.ReadAtLeast(span, span.Length) < span.Length)
-            {
-                LogDelegator.GetLogDelegate()(Log.LV_ERROR, "unable to read the metadata. aborting read.");
-                return null;
-            }
-
-            var tagEntries = new Dictionary<string, List<string>>();
-            var sb = new StringBuilder();
-            var spanPosition = 0;
-
-            foreach (var atom in span.EnumerateAtoms())
-            {
-                spanPosition += atom.AtomSize;
-
-                var key = Utils.Latin1Encoding.GetString(atom.AtomType);
-
-                if (atom.AtomType.SequenceEqual("hdlr"u8))
-                    continue;
-
-                if (atom.AtomType.SequenceEqual("----"u8))
-                {
-                    if (!CollectFreeFormAtomData(atom.Data, tagEntries))
-                        return null;
-                }
-                else if (atom.AtomType.SequenceEqual("covr"u8))
-                {
-                    if (readParams.ReadPictures)
-                    {
-                        CollectPictures(key, atom.Data.EnumerateAtoms());
-                    }
-                }
-                else
-                {
-                    CollectDataValues(key, atom.Data, tagEntries, true);
-                }
-            }
-
-            source.Position = atomPosition + spanPosition;
-
-            return tagEntries;
-        }
-
-        private void CollectPictures(string key, AtomUtils.AtomEnumerable enumerateAtoms)
-        {
-            PictureInfo.PIC_TYPE picType = PictureInfo.PIC_TYPE.Generic;
-
-            foreach (var child in enumerateAtoms)
-            {
-                if (child.AtomType.SequenceEqual("data"u8))
-                {
-                    var picturePosition = takePicturePosition(picType);
-                    var slice = child.Data;
-                    int type = ParseAtomData(key, slice, out _, out var value, out var dataClass);
-                    slice = slice[value];
-                    if (type == 2)
-                    {
-                        PictureInfo picInfo = PictureInfo.fromBinaryData(slice, slice.Length, picType, getImplementedTagType(), dataClass, picturePosition);
-                        tagData.Pictures.Add(picInfo);
-                    }
-                }
-            }
-        }
-
-        private static void AddTagEntry(Dictionary<string, List<string>> dictionary, string key, string value)
-        {
-            ref var tagValues = ref CollectionsMarshal.GetValueRefOrAddDefault(dictionary, key, out var exists);
-            if (!exists)
-                tagValues = new List<string>();
-            tagValues.Add(value);
-
-        }
-
-        // returns 0 - unknown, 1 - string, 2 - dataRange
-        private static int ParseAtomData(string key, Span<byte> span, out string strValue, out Range dataRange, out byte flags)
-        {
-            strValue = null;
-            dataRange = default;
-            flags = 0xFF;
-
-            if (span.Length < 8)
-                return 0;
-
-            var offset = 0;
-            var version = span[offset++];
-            offset += 2;
-            flags = span[offset++];
-
-            offset += 4;
-
-            var slice = span[offset..];
-
-            switch (flags)
-            {
-                case 13 or 14: // JPEG, PNG, GIF deprecated
-                {
-                    dataRange = new Range(offset, span.Length);
-                    return 2;
-                }
-                case 1 or 9 or 10 or 15 or 25 or 4:
-                {
-                    strValue = Encoding.UTF8.GetString(slice);
-                    return 1;
-                }
-                case 2:
-                {
-                    strValue = Encoding.BigEndianUnicode.GetString(slice);
-                    return 1;
-                }
-                case 5:
-                {
-                    strValue = Encoding.Unicode.GetString(slice);
-                    return 1;
-                }
-                case 21:
-                {
-                    int value = span.ReadInt32BigEndian(ref offset, slice.Length);
-                    strValue = value.ToString();
-                    return 1;
-                }
-                case 22:
-                {
-                    uint value = span.ReadUInt32BigEndian(ref offset, slice.Length);
-                    strValue = value.ToString();
-                    return 1;
-                }
-                case 0:
-                {
-                    if (key is "trkn" or "disk")
-                    {
-                        offset += 2;
-                        var num = span.ReadUInt16BigEndian(ref offset);
-                        var tot = (offset <= span.Length)
-                            ? span.ReadUInt16BigEndian(ref offset)
-                            : -1;
-                        strValue = (tot == -1) ? num.ToString() : $"{num}/{tot}";
-                        return 1;
-                    }
-                    if (key is "gnre")
-                    {
-                        var gnre = span[offset + 1];
-                        strValue = (gnre < ID3v1.MAX_MUSIC_GENRES)
-                            ? ID3v1.MusicGenre[gnre - 1]
-                            : "";
-                        return 1;
-                    }
-                    if (key is "covr")
-                    {
-                        dataRange = new Range(offset, span.Length);
-                        return 2;
-                    }
-
-                    break;
-                }
-                default:
-                    return 0;
-            }
-
-            return 0;
-        }
-
 
         private void readTag(Stream source, ReadTagParams readParams)
         {
@@ -1759,11 +1593,12 @@ namespace ATL.AudioData.IO
 
         private Dictionary<string, List<string>> ProcessIlstAtomWise(Stream source, long iListSize, ReadTagParams readParams)
         {
-            using var scratchBlock = RentedBlock<byte>.Create(2048);
+            // this is reused if the atom size is less than SCRATCH_SIZE
+            const int SCRATCH_SIZE = 2048;
+            using var scratchBlock = RentedBlock<byte>.Create(SCRATCH_SIZE);
             var scratch = scratchBlock.AsSpan();
 
             var tagEntries = new Dictionary<string, List<string>>();
-            var sb = new StringBuilder();
             var startPosition = source.Position - 8;
 
             // NOTE the trailing using on the line below will ensure Dispose is called
@@ -1794,6 +1629,167 @@ namespace ATL.AudioData.IO
 
             source.Position = startPosition + iListSize;
             return tagEntries;
+        }
+
+        private Dictionary<string, List<string>> ProcessIlstAtomWhole(Stream source, long iListSize, ReadTagParams readParams)
+        {
+            using var block = RentedBlock<byte>.Create((int)iListSize);
+            var span = block.AsSpan();
+
+            var atomPosition = source.Position;
+            if (source.ReadAtLeast(span, span.Length) < span.Length)
+            {
+                LogDelegator.GetLogDelegate()(Log.LV_ERROR, "unable to read the metadata. aborting read.");
+                return null;
+            }
+
+            var tagEntries = new Dictionary<string, List<string>>();
+            var sb = new StringBuilder();
+            var spanPosition = 0;
+
+            foreach (var atom in span.EnumerateAtoms())
+            {
+                spanPosition += atom.AtomSize;
+
+                var key = Utils.Latin1Encoding.GetString(atom.AtomType);
+
+                if (atom.AtomType.SequenceEqual("hdlr"u8))
+                    continue;
+
+                if (atom.AtomType.SequenceEqual("----"u8))
+                {
+                    if (!CollectFreeFormAtomData(atom.Data, tagEntries))
+                        return null;
+                }
+                else if (atom.AtomType.SequenceEqual("covr"u8))
+                {
+                    if (readParams.ReadPictures)
+                    {
+                        CollectPictures(key, atom.Data.EnumerateAtoms());
+                    }
+                }
+                else
+                {
+                    CollectDataValues(key, atom.Data, tagEntries, true);
+                }
+            }
+
+            source.Position = atomPosition + spanPosition;
+
+            return tagEntries;
+        }
+
+        private void CollectPictures(string key, AtomUtils.AtomEnumerable enumerateAtoms)
+        {
+            PictureInfo.PIC_TYPE picType = PictureInfo.PIC_TYPE.Generic;
+
+            foreach (var child in enumerateAtoms)
+            {
+                if (child.AtomType.SequenceEqual("data"u8))
+                {
+                    var picturePosition = takePicturePosition(picType);
+                    var slice = child.Data;
+                    var type = ParseAtomData(key, slice, out _, out var value, out var dataClass);
+                    slice = slice[value];
+                    if (type == AtomDataType.Range)
+                    {
+                        PictureInfo picInfo = PictureInfo.fromBinaryData(slice, slice.Length, picType, getImplementedTagType(), dataClass, picturePosition);
+                        tagData.Pictures.Add(picInfo);
+                    }
+                }
+            }
+        }
+
+        private enum AtomDataType
+        {
+            Unknown = 0,
+            String = 1,
+            Range = 2,
+        }
+        private static AtomDataType ParseAtomData(string key, Span<byte> span, out string strValue, out Range dataRange, out byte flags)
+        {
+            strValue = null;
+            dataRange = default;
+            flags = 0xFF;
+
+            if (span.Length < 8)
+                return AtomDataType.Unknown;
+
+            var offset = 0;
+            var version = span[offset++];
+            offset += 2;
+            flags = span[offset++];
+
+            offset += 4;
+            var slice = span[offset..];
+
+            switch (flags)
+            {
+                case 13 or 14: // JPEG, PNG, GIF deprecated
+                {
+                    dataRange = new Range(offset, span.Length);
+                    return AtomDataType.Range;
+                }
+                case 1 or 9 or 10 or 15 or 25 or 4:
+                {
+                    strValue = Encoding.UTF8.GetString(slice);
+                    return AtomDataType.String;
+                }
+                case 2:
+                {
+                    strValue = Encoding.BigEndianUnicode.GetString(slice);
+                    return AtomDataType.String;
+                }
+                case 5:
+                {
+                    strValue = Encoding.Unicode.GetString(slice);
+                    return AtomDataType.String;
+                }
+                case 21:
+                {
+                    int value = span.ReadInt32BigEndian(ref offset, slice.Length);
+                    strValue = value.ToString();
+                    return AtomDataType.String;
+                }
+                case 22:
+                {
+                    uint value = span.ReadUInt32BigEndian(ref offset, slice.Length);
+                    strValue = value.ToString();
+                    return AtomDataType.String;
+                }
+                case 0:
+                {
+                    if (key is "trkn" or "disk")
+                    {
+                        offset += 2;
+                        var num = span.ReadUInt16BigEndian(ref offset);
+                        var tot = (offset <= span.Length)
+                            ? span.ReadUInt16BigEndian(ref offset)
+                            : -1;
+                        strValue = (tot == -1) ? num.ToString() : $"{num}/{tot}";
+                        return AtomDataType.String;
+                    }
+                    if (key is "gnre")
+                    {
+                        var gnre = span[offset + 1];
+                        strValue = (gnre < ID3v1.MAX_MUSIC_GENRES)
+                            ? ID3v1.MusicGenre[gnre - 1]
+                            : "";
+                        return AtomDataType.String;
+                    }
+                    if (key is "covr")
+                    {
+                        dataRange = new Range(offset, span.Length);
+                        return AtomDataType.Range;
+                    }
+
+                    break;
+                }
+                default:
+                    return AtomDataType.Unknown;
+            }
+
+            return AtomDataType.Unknown;
         }
 
         private static bool CollectFreeFormAtomData(Span<byte> slice, Dictionary<string, List<string>> tagEntries)
@@ -1831,8 +1827,8 @@ namespace ATL.AudioData.IO
                 {
                     // if we get a range and right flag we could have a picture or a UUID here
                     // for now assuming string
-                    int result = ParseAtomData(key, child.Data, out var str, out _, out var flags);
-                    if (result == 1)
+                    var result = ParseAtomData(key, child.Data, out var str, out _, out var flags);
+                    if (result == AtomDataType.String)
                     {
                         AddTagEntry(tagEntries, key, str);
                     }
@@ -1843,6 +1839,15 @@ namespace ATL.AudioData.IO
                     }
                 }
             }
+        }
+
+        private static void AddTagEntry(Dictionary<string, List<string>> dictionary, string key, string value)
+        {
+            ref var tagValues = ref CollectionsMarshal.GetValueRefOrAddDefault(dictionary, key, out var exists);
+            if (!exists)
+                tagValues = new List<string>();
+
+            tagValues.Add(value);
         }
 
         /**
