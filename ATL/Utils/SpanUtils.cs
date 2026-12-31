@@ -382,8 +382,10 @@ internal static class AtomUtils
 
     /// <summary>
     /// Creates an enumerable object that can enumerate over atoms in the stream.
+    /// The stream must be positioned at the start on an atom before the call.
     /// The data for the atom is read into memory.
     /// The atom must be disposed to release allocated memory.
+    /// If the atom is found the stream is positioned at the start of the next atom. Otherwise, the position is indeterminate.
     /// </summary>
     /// <param name="stream">The stream to read from</param>
     /// <param name="limit">The number of bytes to read</param>
@@ -395,22 +397,74 @@ internal static class AtomUtils
     }
 
     /// <summary>
-    /// Creates an enumerable object that can enumerate over atoms in the stream.
-    /// The data for the atom is not read into memory.
+    /// Creates an enumerable object that can enumerate over atom headers in the stream.
+    /// The stream must be positioned at the start on an atom before the call.
+    /// If the atom header is found the stream is positioned at the start of the atom data.
+    /// Otherwise, the position is indeterminate.
     /// </summary>
     /// <param name="stream">The stream to read from</param>
     /// <param name="limit">The number of bytes to read</param>
     /// <returns></returns>
-    public static StreamAtomEnumerable EnumerateAtoms(this Stream stream, long limit)
+    public static StreamAtomHeaderEnumerable EnumerateAtomHeaders(this Stream stream, long limit)
     {
-        return StreamAtomEnumerable.Create(stream, limit);
+        return new StreamAtomHeaderEnumerable(stream, limit);
+    }
+
+    /// <summary>
+    /// Tries to parse an atom header at the current stream position.
+    /// If the header is found, the stream is positioned at the start of the atom data.
+    /// Otherwise, the position is indeterminate.
+    /// </summary>
+    /// <param name="stream">The stream to read from</param>
+    /// <param name="limit">The number of bytes to read</param>
+    /// <param name="atomHeader"></param>
+    /// <returns></returns>
+    public static bool TryParseAtomHeader(Stream stream, long limit, out AtomHeader atomHeader)
+    {
+        Span<byte> buffer64 = stackalloc byte[8];
+        var buffer32 = buffer64[..4];
+
+        atomHeader = default;
+
+        var atomPos = stream.Position;
+        var pos = atomPos;
+        var headerSize = 8;
+
+        if (stream.Read(buffer64) < buffer64.Length)
+            return false;
+
+        long atomSize = BinaryPrimitives.ReadUInt32BigEndian(buffer32);
+        var atomType = Commons.Utils.Latin1Encoding.GetString(buffer64[4..]);
+
+        // if (!IsValidName(span[atomType]))
+        //     return false;
+        pos += 4;
+
+        if (atomSize == 0)
+        {
+            // we should never be here
+            atomSize = (stream.Length - pos);
+        }
+        else if (atomSize == 1)
+        {
+            _ = stream.Read(buffer64);
+            atomSize = BinaryPrimitives.ReadInt64BigEndian(buffer64);
+            headerSize = 16;
+        }
+
+        if ((atomSize - headerSize) > (limit - pos))
+            return false;
+
+        atomHeader = new AtomHeader(atomPos, (int)atomSize, headerSize, atomType);
+        return true;
     }
 
     public static bool IsValidAtomName(Span<byte> atomType)
     {
+        // length must be 4 chars
         if (atomType.Length != 4) return false;
 
-        // the last three chars must be alpha
+        // first char should be 0xA9 or alpha or '-'
         var p1 = (atomType[0] == 0xA9)
             || ((atomType[0] >= 'A') && (atomType[0] <= 'Z'))
             || ((atomType[0] >= 'a') && (atomType[0] <= 'z'))
@@ -418,6 +472,7 @@ internal static class AtomUtils
         if (!p1)
             return false;
 
+        // the last three chars must be alpha
         var slice = atomType[1..];
         var c1 =
             (slice.IndexOfAnyExceptInRange((byte)'A', (byte)'Z') == -1)
@@ -522,28 +577,16 @@ internal static class AtomUtils
         public static StreamAtomEnumerable Create(Stream stream, long limit, Span<byte> storage)
             => new StreamAtomEnumerable(stream, limit, storage);
 
-        public static StreamAtomEnumerable Create(Stream stream, long limit)
-            => new StreamAtomEnumerable(stream, limit);
-
         private readonly Stream _stream;
         private readonly Span<byte> _storage;
         private readonly long _limit;
         private StreamAtom _atom;
-        private readonly bool _shouldLoad;
 
         private StreamAtomEnumerable(Stream stream, long limit, Span<byte> storage)
         {
             _storage = storage;
             _stream = stream;
             _limit = stream.Position + limit;
-            _shouldLoad = true;
-        }
-
-        private StreamAtomEnumerable(Stream stream, long limit)
-        {
-            _stream = stream;
-            _limit = stream.Position + limit;
-            _shouldLoad = false;
         }
 
         public StreamAtomEnumerable GetEnumerator() => this;
@@ -553,61 +596,25 @@ internal static class AtomUtils
             if (_stream.Position >= (_limit - 16))
                 return false;
 
-            return TryParseAtom(_stream, _shouldLoad, _storage, out _atom);
+            return TryParseAtom(_stream, _storage, out _atom);
         }
 
         public StreamAtom Current => _atom;
 
-        private bool TryParseAtom(Stream stream, bool shouldLoad, Span<byte> storage, out StreamAtom atom)
+        private bool TryParseAtom(Stream stream, Span<byte> storage, out StreamAtom atom)
         {
-            Span<byte> buffer64 = stackalloc byte[8];
-            var buffer32 = buffer64[..4];
-
             atom = default;
+            if (!TryParseAtomHeader(stream, _limit, out var atomHeader))
+            {
+                return false;
+            }
 
-            var headerSize = 8;
-
-            var pos = stream.Position;
-
-            if (stream.Read(buffer64) < buffer64.Length)
+            var block = RentedBlock<byte>.Create(atomHeader.DataSize, storage);
+            var span = block.AsSpan();
+            if (stream.ReadAtLeast(span, span.Length) < span.Length)
                 return false;
 
-            long atomSize = BinaryPrimitives.ReadUInt32BigEndian(buffer32);
-            var atomType = Commons.Utils.Latin1Encoding.GetString(buffer64[4..]);
-
-            // if (!IsValidName(span[atomType]))
-            //     return false;
-            pos += 4;
-
-            if (atomSize == 0)
-            {
-                // we should never be here
-                atomSize = (stream.Length - pos);
-            }
-            else if (atomSize == 1)
-            {
-                _ = stream.Read(buffer64);
-                atomSize = BinaryPrimitives.ReadInt64BigEndian(buffer64);
-                headerSize = 16;
-            }
-
-            if ((atomSize - headerSize) > (_limit - pos))
-                return false;
-
-            if (shouldLoad)
-            {
-                var block = RentedBlock<byte>.Create((int)(atomSize - headerSize), storage);
-                var span = block.AsSpan();
-                if (stream.ReadAtLeast(span, span.Length) < span.Length)
-                    return false;
-
-                atom = new StreamAtom(block, pos, atomSize, headerSize, atomType);
-            }
-            else
-            {
-                atom = new StreamAtom(pos, atomSize, headerSize, atomType);
-                stream.Position += atomSize;
-            }
+            atom = new StreamAtom(block, atomHeader);
 
             return true;
         }
@@ -615,40 +622,85 @@ internal static class AtomUtils
         internal ref struct StreamAtom
         {
             private RentedBlock<byte> _block;
-            public readonly long AtomPos;
-            public readonly long AtomSize;
-            public readonly int HeaderSize;
-            public readonly string AtomType;
-            private readonly bool _hasStore;
+            private AtomHeader _atomHeader;
 
-            internal StreamAtom(RentedBlock<byte> block, long position, long atomSize, int headerSize, string atomType)
+            internal StreamAtom(RentedBlock<byte> block, AtomHeader atomHeader)
             {
                 _block = block;
-                AtomPos = position;
-                AtomSize = atomSize;
-                HeaderSize = headerSize;
-                AtomType = atomType;
-                _hasStore = true;
+                _atomHeader = atomHeader;
             }
 
-            internal StreamAtom(long position, long atomSize, int headerSize, string atomType)
-            {
-                AtomPos = position;
-                AtomSize = atomSize;
-                HeaderSize = headerSize;
-                AtomType = atomType;
-                _hasStore = false;
-            }
+            public long AtomPos => _atomHeader.AtomPos;
+            public int AtomSize =>  _atomHeader.AtomSize;
+            public string AtomType => _atomHeader.AtomType;
+            public int HeaderSize => _atomHeader.HeaderSize;
+            public int DataSize => (int)(_atomHeader.DataSize);
 
-            public int DataSize => (int)(AtomSize - HeaderSize);
-
-            public Span<byte> Data => _hasStore ? _block.AsSpan() : new Span<byte>();
+            public Span<byte> Data => _block.AsSpan();
 
             public void Dispose()
             {
-                if (_hasStore)
-                    _block.Dispose();
+                _block.Dispose();
             }
         }
+    }
+
+    internal struct StreamAtomHeaderEnumerable
+    {
+        private readonly Stream _stream;
+        private readonly long _limit;
+        private AtomHeader _atomHeader;
+        private int _state;
+
+        internal StreamAtomHeaderEnumerable(Stream stream, long limit)
+        {
+            _stream = stream;
+            _limit = stream.Position + limit;
+            _state = 0; // iteration not started
+        }
+
+        public StreamAtomHeaderEnumerable GetEnumerator() => this;
+
+        public bool MoveNext()
+        {
+            if (_stream.Position >= (_limit - 16))
+                return false;
+
+            // reposition to the start of end of current atom
+            if (_state != 0)
+            {
+                _stream.Position = _atomHeader.AtomPos + _atomHeader.AtomSize;
+            }
+
+            var found = TryParseAtomHeader(_stream, out _atomHeader);
+            _state = 1;
+
+            return found;
+        }
+
+        public AtomHeader Current => _atomHeader;
+
+        private bool TryParseAtomHeader(Stream stream, out AtomHeader atomHeader)
+        {
+            return AtomUtils.TryParseAtomHeader(stream, _limit, out atomHeader);
+        }
+    }
+
+    internal readonly struct AtomHeader
+    {
+        public readonly long AtomPos;
+        public readonly int AtomSize;
+        public readonly int HeaderSize;
+        public readonly string AtomType;
+
+        public AtomHeader(long atomPos, int atomSize, int headerSize, string atomType)
+        {
+            AtomPos = atomPos;
+            AtomSize = atomSize;
+            HeaderSize = headerSize;
+            AtomType = atomType;
+        }
+
+        public int DataSize => (int)(AtomSize - HeaderSize);
     }
 }

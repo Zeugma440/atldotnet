@@ -1557,86 +1557,46 @@ namespace ATL.AudioData.IO
 
                 if (atom.AtomType.SequenceEqual("----"u8))
                 {
-                    var slice = atom.Data;
-                    if (!slice.TryFindAtom("mean"u8, out var meanHeader))
-                    {
-                        LogDelegator.GetLogDelegate()(Log.LV_ERROR, "mean atom could not be found; aborting read");
+                    if (!CollectFreeFormAtomData(atom.Data, tagEntries))
                         return null;
-                    }
-
-                    if (!slice.TryFindAtom("name"u8, out var nameHeader))
-                    {
-                        LogDelegator.GetLogDelegate()(Log.LV_ERROR, "name atom could not be found; aborting read");
-                        return null;
-                    }
-
-                    sb.Clear();
-                    if (!(meanHeader.Data[4..].SequenceEqual("com.apple.iTunes"u8)))
-                    {
-                        sb.Append("----:")
-                            .Append(Utils.Latin1Encoding.GetString(meanHeader.Data[4..]))
-                            .Append(':');
-                    }
-                    sb.Append(Utils.Latin1Encoding.GetString(nameHeader.Data[4..]));
-                    key = sb.ToString();
-
-                    // TODO this block can be extracted into its own function
-                    foreach (var child in slice.EnumerateAtoms())
-                    {
-                        if (child.AtomType.SequenceEqual("data"u8))
-                        {
-                            // if we get a range and right flag we could have a picture or a UUID here
-                            // for now assuming string
-                            int result = ParseAtomData(key, child.Data, out var str, out _, out _);
-                            if (result == 1)
-                            {
-                                AddTagEntry(tagEntries, key, str);
-                            }
-                        }
-                    }
                 }
                 else if (atom.AtomType.SequenceEqual("covr"u8))
                 {
-                    PictureInfo.PIC_TYPE picType = PictureInfo.PIC_TYPE.Generic;
-
                     if (readParams.ReadPictures)
                     {
-                        foreach (var child in atom.Data.EnumerateAtoms())
-                        {
-                            if (child.AtomType.SequenceEqual("data"u8))
-                            {
-                                var picturePosition = takePicturePosition(picType);
-                                var slice = child.Data;
-                                int type = ParseAtomData(key, slice, out _, out var value, out var dataClass);
-                                slice = slice[value];
-                                if (type == 2)
-                                {
-                                    PictureInfo picInfo = PictureInfo.fromBinaryData(slice, slice.Length, picType, getImplementedTagType(), dataClass, picturePosition);
-                                    tagData.Pictures.Add(picInfo);
-                                }
-                            }
-                        }
+                        CollectPictures(key, atom.Data.EnumerateAtoms());
                     }
                 }
                 else
                 {
-                    foreach (var child in atom.Data.EnumerateAtoms())
-                    {
-                        if (child.AtomType.SequenceEqual("data"u8))
-                        {
-                            int result = ParseAtomData(key, child.Data, out var str, out _, out _);
-                            if (result == 1)
-                            {
-                                AddTagEntry(tagEntries, key, str);
-                            }
-                        }
-                    }
+                    CollectDataValues(key, atom.Data, tagEntries, true);
                 }
             }
 
             source.Position = atomPosition + spanPosition;
 
             return tagEntries;
+        }
+
+        private void CollectPictures(string key, AtomUtils.AtomEnumerable enumerateAtoms)
+        {
+            PictureInfo.PIC_TYPE picType = PictureInfo.PIC_TYPE.Generic;
+
+            foreach (var child in enumerateAtoms)
+            {
+                if (child.AtomType.SequenceEqual("data"u8))
+                {
+                    var picturePosition = takePicturePosition(picType);
+                    var slice = child.Data;
+                    int type = ParseAtomData(key, slice, out _, out var value, out var dataClass);
+                    slice = slice[value];
+                    if (type == 2)
+                    {
+                        PictureInfo picInfo = PictureInfo.fromBinaryData(slice, slice.Length, picType, getImplementedTagType(), dataClass, picturePosition);
+                        tagData.Pictures.Add(picInfo);
+                    }
+                }
+            }
         }
 
         private static void AddTagEntry(Dictionary<string, List<string>> dictionary, string key, string value)
@@ -1666,9 +1626,6 @@ namespace ATL.AudioData.IO
             offset += 4;
 
             var slice = span[offset..];
-
-            // TODO move this up the call chain
-            addFrameClass(key, flags);
 
             switch (flags)
             {
@@ -1753,7 +1710,7 @@ namespace ATL.AudioData.IO
             }
 
             long hdlrPosition = source.Position - 8;
-            // even though the atom is 33 bytes we read only the bare minimum 12 bytes here
+            // even though the atom is larger, we read only the bare minimum 12 bytes here
             Span<byte> dataSpan = stackalloc byte[12];
             source.ReadExactly(dataSpan); //throws
 
@@ -1812,10 +1769,6 @@ namespace ATL.AudioData.IO
             // NOTE the trailing using on the line below will ensure Dispose is called
             foreach (var atom in source.EnumerateAtoms(iListSize, scratch)) using (atom)
             {
-                // NOTE the code inside the if blocks is identical to the
-                // if blocks in ProcessIlstAtom is it worth de-duplicating?
-                // ProcessXXXX(key, dataSpan)
-
                 var key = atom.AtomType;
 
                 if (atom.AtomType == "hdlr")
@@ -1823,86 +1776,73 @@ namespace ATL.AudioData.IO
 
                 if ("----".Equals(atom.AtomType))
                 {
-                    var slice = atom.Data;
-                    if (!slice.TryFindAtom("mean"u8, out var meanHeader))
-                    {
-                        LogDelegator.GetLogDelegate()(Log.LV_ERROR, "mean atom could not be found; aborting read");
+                    if (!CollectFreeFormAtomData(atom.Data, tagEntries))
                         return null;
-                    }
-
-                    if (!slice.TryFindAtom("name"u8, out var nameHeader))
-                    {
-                        LogDelegator.GetLogDelegate()(Log.LV_ERROR, "name atom could not be found; aborting read");
-                        return null;
-                    }
-
-                    sb.Clear();
-                    if (!(meanHeader.Data[4..].SequenceEqual("com.apple.iTunes"u8)))
-                    {
-                        sb.Append("----:")
-                            .Append(Utils.Latin1Encoding.GetString(meanHeader.Data[4..]))
-                            .Append(':');
-                    }
-                    sb.Append(Utils.Latin1Encoding.GetString(nameHeader.Data[4..]));
-                    key = sb.ToString();
-
-                    // TODO this block can be extracted into its own function
-                    foreach (var child in slice.EnumerateAtoms())
-                    {
-                        if (child.AtomType.SequenceEqual("data"u8))
-                        {
-                            // if we get a range and right flag we could have a picture or a UUID here
-                            // for now assuming string
-                            int result = ParseAtomData(key, child.Data, out var str, out _, out _);
-                            if (result == 1)
-                            {
-                                AddTagEntry(tagEntries, key, str);
-                            }
-                        }
-                    }
-
                 }
                 else if (atom.AtomType == "covr")
                 {
-                    PictureInfo.PIC_TYPE picType = PictureInfo.PIC_TYPE.Generic;
-
                     if (readParams.ReadPictures)
                     {
-                        foreach (var child in atom.Data.EnumerateAtoms())
-                        {
-                            if (child.AtomType.SequenceEqual("data"u8))
-                            {
-                                var picturePosition = takePicturePosition(picType);
-                                var slice = child.Data;
-                                int type = ParseAtomData(key, slice, out _, out var value, out var dataClass);
-                                slice = slice[value];
-                                if (type == 2)
-                                {
-                                    PictureInfo picInfo = PictureInfo.fromBinaryData(slice, slice.Length, picType, getImplementedTagType(), dataClass, picturePosition);
-                                    tagData.Pictures.Add(picInfo);
-                                }
-                            }
-                        }
+                        CollectPictures(key, atom.Data.EnumerateAtoms());
                     }
                 }
                 else
                 {
-                    foreach (var child in atom.Data.EnumerateAtoms())
-                    {
-                        if (child.AtomType.SequenceEqual("data"u8))
-                        {
-                            int result = ParseAtomData(key, child.Data, out var str, out _, out _);
-                            if (result == 1)
-                            {
-                                AddTagEntry(tagEntries, key, str);
-                            }
-                        }
-                    }
+                    CollectDataValues(key, atom.Data, tagEntries, true);
                 }
             }
 
             source.Position = startPosition + iListSize;
             return tagEntries;
+        }
+
+        private static bool CollectFreeFormAtomData(Span<byte> slice, Dictionary<string, List<string>> tagEntries)
+        {
+            string key;
+            if (!slice.TryFindAtom("mean"u8, out var meanHeader))
+            {
+                LogDelegator.GetLogDelegate()(Log.LV_ERROR, "mean atom could not be found; aborting read");
+                return false;
+            }
+
+            if (!slice.TryFindAtom("name"u8, out var nameHeader))
+            {
+                LogDelegator.GetLogDelegate()(Log.LV_ERROR, "name atom could not be found; aborting read");
+                return false;
+            }
+
+            key = "";
+            if (!(meanHeader.Data[4..].SequenceEqual("com.apple.iTunes"u8)))
+            {
+                key = $"----:{Utils.Latin1Encoding.GetString(meanHeader.Data[4..])}:";
+            }
+            key += Utils.Latin1Encoding.GetString(nameHeader.Data[4..]);
+
+            CollectDataValues(key, slice, tagEntries, false);
+
+            return true;
+        }
+
+        private static void CollectDataValues(string key, Span<byte> span, Dictionary<string, List<string>> tagEntries, bool shouldAddFrameClass)
+        {
+            foreach (var child in span.EnumerateAtoms())
+            {
+                if (child.AtomType.SequenceEqual("data"u8))
+                {
+                    // if we get a range and right flag we could have a picture or a UUID here
+                    // for now assuming string
+                    int result = ParseAtomData(key, child.Data, out var str, out _, out var flags);
+                    if (result == 1)
+                    {
+                        AddTagEntry(tagEntries, key, str);
+                    }
+
+                    if (shouldAddFrameClass)
+                    {
+                        addFrameClass(key, flags);
+                    }
+                }
+            }
         }
 
         /**
