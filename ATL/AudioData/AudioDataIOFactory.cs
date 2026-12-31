@@ -71,6 +71,7 @@ namespace ATL.AudioData
         public const byte CID_CAF = 29;
         public const byte CID_MKA = 30;
         public const byte CID_DFF = 31;
+        public const byte CID_QOA = 32;
 #pragma warning restore CS1591 // Missing XML comment
 
         // The instance of this factory
@@ -360,6 +361,13 @@ namespace ATL.AudioData
                 tempFmt.AddExtension(".webm");
                 tempFmt.CheckHeader = MKA.IsValidHeader;
                 theFactory.addFormat(tempFmt);
+
+                tempFmt = new AudioFormat(CID_QOA, "Quite OK Audio", "QOA");
+                tempFmt.AddMimeType("audio/qoa"); // Unofficial
+                tempFmt.AddMimeType("audio/x-qoa"); // Unofficial
+                tempFmt.AddExtension(".qoa");
+                tempFmt.CheckHeader = QOA.IsValidHeader;
+                theFactory.addFormat(tempFmt);
             }
 
             return theFactory;
@@ -509,6 +517,7 @@ namespace ATL.AudioData
                 CID_CAF => new CAF(path, theFormat),
                 CID_MKA => new MKA(path, theFormat),
                 CID_DFF => new DFF(path, theFormat),
+                CID_QOA => new QOA(path, theFormat),
                 _ => new DummyReader(path)
             };
         }

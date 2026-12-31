@@ -63,6 +63,7 @@
         public const short Speex = 58;
         public const short MACE = 59;
         public const short MPEG4 = 60;
+        public const short QOA = 61;
 
         // Specific cases
         public const short Unknown = 0;

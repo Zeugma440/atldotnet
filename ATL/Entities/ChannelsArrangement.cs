@@ -14,7 +14,7 @@
         public static readonly ChannelsArrangement ISO_3_1_0 = new(4, "Left - Right - Center - Center rear (3/1.0)");
         public static readonly ChannelsArrangement ISO_3_2_0 = new(5, "Center - Left - Right - Left surround - Right surround (3/2.0)");
         public static readonly ChannelsArrangement ISO_3_2_1 = new(6, "Center - Left - Right - Left surround - Right surround - Center front LFE (3/2.1) (aka 5.1)");
-        public static readonly ChannelsArrangement ISO_5_2_1 = new(6, "Center - Left center - Right center - Left - Right - Left surround - Right surround - Center front LFE (5/2.1)");
+        public static readonly ChannelsArrangement ISO_5_2_1 = new(8, "Center - Left center - Right center - Left - Right - Left surround - Right surround - Center front LFE (5/2.1)");
         public static readonly ChannelsArrangement ISO_1_1 = new(2, "Dual Mono (1+1)");
         public static readonly ChannelsArrangement DUAL_MONO = ISO_1_1;
         public static readonly ChannelsArrangement ISO_2_1_0 = new(3, "Left front - Right front - Center rear (2/1.0)");

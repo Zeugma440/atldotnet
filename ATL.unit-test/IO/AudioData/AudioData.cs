@@ -440,6 +440,13 @@ namespace ATL.test.IO
             testGenericAudio("SPX/empty.spx", CID_OGG, AudioCodecs.Speex, 15675, 9, -1, 8000, false, CF_LOSSY, MONO, "OGG / Speex", 156, 17010);
             testGenericAudio("SPX/stereo.spx", CID_OGG, AudioCodecs.Speex, 8715, 17, -1, 8000, false, CF_LOSSY, STEREO, "OGG / Speex", 322, 18119);
         }
+
+        [TestMethod]
+        public void Audio_QOA()
+        {
+            testGenericAudio("QOA/Indoor_fan_off.qoa", CID_QOA, AudioCodecs.QOA, 7656, 155, -1, 48000, false, CF_LOSSY, MONO, "Quite OK Audio", 8, 148736);
+            testGenericAudio("QOA/58_guitar_sarasate_stereo.qoa", CID_QOA, AudioCodecs.QOA, 8000, 570, -1, 44100, false, CF_LOSSY, STEREO, "Quite OK Audio", 8, 570000);
+        }
 #pragma warning restore S2699 // Tests should include assertions
     }
 }
