@@ -15,7 +15,7 @@ namespace ATL.AudioData.IO
 {
     /// <summary>
     /// Class for Portable Sound Format files manipulation (extensions : .PSF, .PSF1, .PSF2,
-    /// .MINIPSF, .MINIPSF1, .MINIPSF2, .SSF, .MINISSF, .DSF, .MINIDSF, .GSF, .MINIGSF, .QSF, .MINISQF)
+    /// .MINIPSF, .MINIPSF1, .MINIPSF2, .SSF, .MINISSF, .DSF, .MINIDSF, .GSF, .MINIGSF, .QSF, .MINISQF, .NCSF, .MININCSF)
     /// According to Neil Corlett's specifications v. 1.6
     /// </summary>
     partial class PSF : MetaDataIO, IAudioDataIO
@@ -28,6 +28,7 @@ namespace ATL.AudioData.IO
             {0x12, Format.MakeKey(AudioCodecs.PSF,4) },
             {0x21, Format.MakeKey(AudioCodecs.PSF,5) },
             {0x41, Format.MakeKey(AudioCodecs.PSF,6) },
+            {0x25, Format.MakeKey(AudioCodecs.PSF,7) },
         };
 
         // Tag predefined fields

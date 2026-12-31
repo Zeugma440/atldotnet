@@ -327,6 +327,7 @@ namespace ATL.test.IO
         {
             testGenericAudio("PSF/psf.psf", CID_PSF, AudioCodecs.PSF, 159000, 10, -1, 44100, false, CF_SEQ_WAV, STEREO, "Portable Sound Format / Playstation", 0, 204788);
             testGenericAudio("PSF/nolength.PSF", CID_PSF, AudioCodecs.PSF, 180000, 13, -1, 44100, false, CF_SEQ_WAV, STEREO, "Portable Sound Format / Playstation", 0, 287437);
+            testGenericAudio("PSF/08 Game Over.minincsf", CID_PSF, AudioCodecs.PSF, 60000, 0, -1, 44100, false, CF_SEQ_WAV, STEREO, "Portable Sound Format / Nintendo DS", 0, 20);
             testGenericAudio("DSF/adgpp_PLAY_01_05.dsf", CID_PSF, AudioCodecs.PSF, 26200, 0, -1, 44100, false, CF_SEQ_WAV, STEREO, "Portable Sound Format / Dreamcast", 0, 30, testStream: true, alternate: 1);
         }
 
