@@ -1076,7 +1076,8 @@ namespace ATL.AudioData.IO
                             parts = strData.Trim().Split(VALUE_SEPARATOR_24, StringSplitOptions.RemoveEmptyEntries);
                         }
                         // Only specific text information frames may contain multiple values on ID3v2.2-3
-                        else if (multipleValuev23Fields.Contains(frame.ID) && readParams.Params.ID3v2_separatev2v3Values)
+                        // ('/' is a regular character on ID3v2.4, e.g. "AC/DC")
+                        else if (m_tagVersion < TAG_VERSION_2_4 && multipleValuev23Fields.Contains(frame.ID) && readParams.Params.ID3v2_separatev2v3Values)
                         {
                             parts = strData.Trim().Split(VALUE_SEPARATOR_22, StringSplitOptions.RemoveEmptyEntries);
                         }

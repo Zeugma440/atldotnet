@@ -356,6 +356,31 @@ namespace ATL.test.IO.MetaData
         }
 
         [TestMethod]
+        public void TagIO_RW_ID3v24_SlashIsNotASeparator()
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile(emptyFile);
+
+            // ID3v2.4 separates multiple values with '\0'; '/' is a regular character
+            Track track = new Track(testFileLocation);
+            track.Artist = "AC/DC";
+            track.Composer = "Lennon/McCartney;George Martin";
+            Assert.IsTrue(track.Save());
+
+            // Save twice to make sure values stay the same
+            for (int i = 0; i < 2; i++)
+            {
+                track = new Track(testFileLocation);
+                Assert.AreEqual("ID3v2.4", track.MetadataFormats[0].Name);
+                Assert.AreEqual("AC/DC", track.Artist);
+                Assert.AreEqual("Lennon/McCartney;George Martin", track.Composer);
+                Assert.IsTrue(track.Save());
+            }
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
         public void TagIO_RW_ID3v2_TXXX_MultipleValues()
         {
             // Source : ID3v2 with TXXX MOOD field with multiple values
