@@ -275,8 +275,21 @@ namespace ATL
         {
             get
             {
-                if (!DateTime.TryParse(tagData[Field.PUBLISHING_DATE], out var result))
-                    result = DateTime.MinValue;
+                // First try with a proper date field
+                if (DateTime.TryParse(Utils.ProtectValue(tagData[Field.PUBLISHING_DATE]), out var result)) return result;
+                bool success = false;
+                string year = Utils.ProtectValue(tagData[Field.PUBLISHING_DATE]);
+
+                // ...then with year only
+                Utils.TryExtractDateTimeFromDigits(year, out var dateTimeFromYear);
+                
+                // We have a valid value !
+                if (dateTimeFromYear.HasValue)
+                {
+                    result = dateTimeFromYear.Value;
+                    success = true;
+                }
+                if (!success) result = DateTime.MinValue;
                 return result;
             }
             set => tagData.IntegrateValue(Field.PUBLISHING_DATE, (value > DateTime.MinValue) ? TrackUtils.FormatISOTimestamp(value) : null);

@@ -1246,7 +1246,7 @@ namespace ATL.test.IO
             tagIO_RW_Year_or_Date_On_File("OGG/empty.ogg", "OGG/chapters.ogg", "OGG/ogg.ogg", 9, 15, parameters);
             tagIO_RW_Year_or_Date_On_File("WMA/empty_full.wma", "WMA/wma.wma", "WMA/date_in_year.wma", 10, 22, parameters);
 
-            MetaDataIOFactory.TagType[] defaultTagsOverride = { MetaDataIOFactory.TagType.APE };
+            MetaDataIOFactory.TagType[] defaultTagsOverride = [MetaDataIOFactory.TagType.APE];
             parameters.DefaultTagsWhenNoMetadata = defaultTagsOverride;
 
             tagIO_RW_Year_or_Date_On_File("MP3/empty.mp3", "MP3/APE.mp3", "MP3/ape_date_in_year.mp3", 4, 10, parameters);
@@ -1356,6 +1356,31 @@ namespace ATL.test.IO
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
+        [TestMethod]
+        public void tagIO_Keep_Date_Precision()
+        {
+            tagIO_Keep_ID3v2_Date_Precision("MP3/ID3v2.4_dates_as_months.mp3", 9);
+            tagIO_Keep_ID3v2_Date_Precision("MP3/ID3v2.4_dates_as_years.mp3", 6);
+        }
+
+        private void tagIO_Keep_ID3v2_Date_Precision(string file, int fieldLength)
+        {
+            ReadWriteOptions parameters = new ReadWriteOptions();
+            string testFileLocation = TestUtils.CopyAsTempTestFile(file);
+            Track theTrack = new Track(testFileLocation, parameters);
+
+            theTrack.Title = "ATL 460 repro";
+            Assert.IsTrue(theTrack.Save());
+
+            theTrack = new Track(testFileLocation, parameters);
+            Assert.AreEqual(fieldLength, getId3v2DateFieldLength(testFileLocation, "TDRC"));
+            Assert.AreEqual(fieldLength, getId3v2DateFieldLength(testFileLocation, "TDOR"));
+            Assert.AreEqual(fieldLength, getId3v2DateFieldLength(testFileLocation, "TDRL"));
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
         private int getDateFieldLength(string filePath)
         {
             using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
@@ -1363,7 +1388,9 @@ namespace ATL.test.IO
                 if (filePath.EndsWith("ogg")) return getVorbisDateFieldLength(fs);
                 if (filePath.EndsWith("wma")) return getWmaDateFieldLength(fs);
                 if (filePath.EndsWith("m4a")) return getMP4DateFieldLength(fs);
+                // MP3s
                 if (filePath.EndsWith("mp3")) return getApeDateFieldLength(fs);
+                //return getId3v2DateFieldLength(fs, fieldCode);
                 return -1;
             }
         }
@@ -1411,6 +1438,17 @@ namespace ATL.test.IO
             s.Seek(2, SeekOrigin.Current);
             Assert.AreEqual(4, s.Read(buffer, 0, 4));
             return BinaryPrimitives.ReadInt32BigEndian(buffer);
+        }
+
+        private int getId3v2DateFieldLength(string filePath, string fieldCode)
+        {
+            using (FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+            {
+                Assert.IsTrue(StreamUtils.FindSequence(fs, Utils.Latin1Encoding.GetBytes(fieldCode)));
+                byte[] buffer = new byte[4];
+                Assert.AreEqual(4, fs.Read(buffer, 0, 4));
+                return BinaryPrimitives.ReadInt32BigEndian(buffer);
+            }
         }
 
         [TestMethod]

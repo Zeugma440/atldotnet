@@ -1809,6 +1809,9 @@ namespace ATL.test.IO.MetaData
             Assert.AreEqual(precision, theFile.ID3v2.DatePrecision);
             Assert.AreEqual(precision, theFile.ID3v2.OriginalReleaseDatePrecision);
             Assert.AreEqual(precision, theFile.ID3v2.PublishingDatePrecision);
+
+            // Get rid of the working copy
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
         }
 
         [TestMethod]

@@ -403,14 +403,17 @@ namespace ATL.AudioData
         /// Subsets of ISO 8601 will be used : yyyy, yyyy-MM, yyyy-MM-dd, yyyy-MM-ddTHH, yyyy-MM-ddTHH:mm, yyyy-MM-ddTHH:mm:ss
         /// </summary>
         /// <param name="dateTime">DateTime to format</param>
+        /// <param name="datePrecision">Precision to format the date with (0=year, month, day / 1=year, month / 2=year)</param>
         /// <returns>Human-readable string representation of the given DateTime with relevant information only</returns>
-        public static string FormatISOTimestamp(DateTime dateTime)
+        public static string FormatISOTimestamp(DateTime dateTime, int datePrecision = 0)
         {
-            bool includeTime = (dateTime.Hour > 0 || dateTime.Minute > 0 || dateTime.Second > 0);
+            bool includeTime = (0 == datePrecision) && (dateTime.Hour > 0 || dateTime.Minute > 0 || dateTime.Second > 0);
+            var dayStr = (0 == datePrecision) ? Utils.BuildStrictLengthString(dateTime.Day, 2, '0', false) : "";
+            var monthStr = (datePrecision < 2) ? Utils.BuildStrictLengthString(dateTime.Month, 2, '0', false) : "";
             return FormatISOTimestamp(
                 Utils.BuildStrictLengthString(dateTime.Year, 4, '0', false),
-                Utils.BuildStrictLengthString(dateTime.Day, 2, '0', false),
-                Utils.BuildStrictLengthString(dateTime.Month, 2, '0', false),
+                dayStr,
+                monthStr,
                 includeTime ? Utils.BuildStrictLengthString(dateTime.Hour, 2, '0', false) : "",
                 includeTime ? Utils.BuildStrictLengthString(dateTime.Minute, 2, '0', false) : "",
                 includeTime ? Utils.BuildStrictLengthString(dateTime.Second, 2, '0', false) : ""
