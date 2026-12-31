@@ -56,6 +56,32 @@ namespace ATL.test.IO.Playlist
         }
 
         [TestMethod]
+        [DataRow("#EXTINF:123,Earth, Wind & Fire - September", "Earth, Wind & Fire", "September")]
+        [DataRow("#EXTINF:-1,Exclusively Earth, Wind & Fire", "", "Exclusively Earth, Wind & Fire")]
+        [DataRow("#EXTINF:200.5,Artist - Song: Live, 1999", "Artist", "Song: Live, 1999")]
+        [DataRow("#EXTINF:-1 tvg-name=\"a, b\" tvg-logo=\"http://a.b/c.png\",Artist - Song", "Artist", "Song")] // Attributes
+        [DataRow("#EXTINF:-1 tvg-name=\"a,Artist - Song", "Artist", "Song")] // Unclosed quote
+        public void PLIO_R_M3U_commaColon(string line, string expectedArtist, string expectedTitle)
+        {
+            string audioPath = TestUtils.GetResourceLocationRoot() + "MP3/empty.mp3";
+            string testFileLocation = TestUtils.CreateTempTestFile("test.m3u");
+            try
+            {
+                File.WriteAllText(testFileLocation, "#EXTM3U\n" + line + "\n" + audioPath + "\n");
+
+                IPlaylistIO pls = PlaylistIOFactory.GetInstance().GetPlaylistIO(testFileLocation);
+
+                Assert.AreEqual(1, pls.Tracks.Count);
+                Assert.AreEqual(expectedArtist, pls.Tracks[0].Artist);
+                Assert.AreEqual(expectedTitle, pls.Tracks[0].Title);
+            }
+            finally
+            {
+                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+            }
+        }
+
+        [TestMethod]
         public void PLIO_W_M3U_Simple()
         {
             string testFileLocation = TestUtils.CreateTempTestFile("test.m3u");
