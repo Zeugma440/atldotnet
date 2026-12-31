@@ -99,6 +99,53 @@ namespace ATL.test.IO.MetaData
             readExistingTagsOnFile(theFile, 3);
         }
 
+        private static void assertConsecutivePageNumbers(string location)
+        {
+            byte[] data = File.ReadAllBytes(location);
+            int offset = 0;
+            int expectedNumber = 0;
+            while (offset < data.Length)
+            {
+                Assert.AreEqual("OggS", System.Text.Encoding.ASCII.GetString(data, offset, 4));
+                Assert.AreEqual(expectedNumber++, BitConverter.ToInt32(data, offset + 18));
+                int nbSegments = data[offset + 26];
+                int pageSize = 27 + nbSegments;
+                for (int i = 0; i < nbSegments; i++) pageSize += data[offset + 27 + i];
+                offset += pageSize;
+            }
+        }
+
+        [TestMethod]
+        public void TagIO_RW_VorbisOGG_SetupHeaderOnItsOwnPage()
+        {
+            // Comment and Setup packets each have their own page in this file
+            string testFileLocation = TestUtils.CopyAsTempTestFile("_Ratings/musicBee_3.1.6512/0.5.ogg");
+            try
+            {
+                long initialSize = new FileInfo(testFileLocation).Length;
+                var track = new Track(testFileLocation);
+                double duration = track.DurationMs;
+
+                track.Title = "New title";
+                Assert.IsTrue(track.Save());
+
+                track = new Track(testFileLocation);
+                Assert.AreEqual("New title", track.Title);
+                Assert.AreEqual(duration, track.DurationMs);
+                Assert.IsTrue(new FileInfo(testFileLocation).Length < initialSize + 100);
+                assertConsecutivePageNumbers(testFileLocation);
+
+                // The file can be saved again
+                track.Title = "Another title";
+                Assert.IsTrue(track.Save());
+                Assert.AreEqual("Another title", new Track(testFileLocation).Title);
+            }
+            finally
+            {
+                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+            }
+        }
+
         [TestMethod]
         public void TagIO_R_FlacOGG()
         {
