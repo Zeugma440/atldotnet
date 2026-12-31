@@ -1294,8 +1294,41 @@ namespace ATL.test.IO.MetaData
             Assert.AreEqual(28981, lyrics.SynchronizedLyrics[0].Beats[1].TimestampStart);
             Assert.AreEqual(29797, lyrics.SynchronizedLyrics[0].Beats[1].TimestampEnd);
 
+            // Save again using the lyrics that have been read (timestamps are rounded to centiseconds)
+            theTag.Lyrics = theFile.ID3v2.Lyrics;
+            Assert.IsTrue(theFile.UpdateTagInFileAsync(theTag, MetaDataIOFactory.TagType.ID3V2, parameters).GetAwaiter().GetResult());
+            Assert.IsTrue(theFile.ReadFromFile(parameters, true));
+
+            lyrics = theFile.ID3v2.Lyrics[0];
+            Assert.AreEqual("star", lyrics.SynchronizedLyrics[0].Beats[4].Text);
+            Assert.AreEqual(30630, lyrics.SynchronizedLyrics[0].Beats[4].TimestampStart);
+            Assert.AreEqual(31580, lyrics.SynchronizedLyrics[0].Beats[4].TimestampEnd);
+
             // Get rid of the working copy
             if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
+
+        [TestMethod]
+        [DataRow("<01:05.00>word<01:06.00>", 65000, 66000)]
+        [DataRow("<1:05.00>word<1:06.00>", 65000, 66000)]
+        [DataRow("<09:59.50>word<10:00.50>", 599500, 600500)]
+        [DataRow("<10:05.00>word<10:06.00>", 605000, 606000)]
+        [DataRow("<59:59.99>word<60:00.00>", 3599990, 3600000)]
+        [DataRow("<60:00.00>word<60:01.00>", 3600000, 3601000)]
+        public void Lyrics_LRC_A2_BeatMinutes(string line, int expectedStart, int expectedEnd)
+        {
+            LyricsInfo lyrics = new LyricsInfo();
+            lyrics.Parse("[00:01.00]first line\n[01:00.00]" + line);
+
+            // As read, then as read again after formatting
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.AreEqual(LyricsInfo.LyricsFormat.LRC_A2, lyrics.Format);
+                Assert.AreEqual(1, lyrics.SynchronizedLyrics[1].Beats.Count);
+                Assert.AreEqual(expectedStart, lyrics.SynchronizedLyrics[1].Beats[0].TimestampStart);
+                Assert.AreEqual(expectedEnd, lyrics.SynchronizedLyrics[1].Beats[0].TimestampEnd);
+                lyrics.Parse(lyrics.FormatSynch());
+            }
         }
 
         [TestMethod]

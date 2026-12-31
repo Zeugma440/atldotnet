@@ -492,7 +492,7 @@ namespace ATL
                         {
                             int endIdx = part.IndexOf('>');
                             if (endIdx < 0) continue;
-                            string beatStart = part[1..endIdx];
+                            string beatStart = part[..endIdx];
                             string beatLyrics = part[(endIdx + 1)..].Trim();
                             if (0 == beatLyrics.Length)
                             {
@@ -606,7 +606,7 @@ namespace ATL
                     foreach (var beat in line.Beats)
                     {
                         sb.Append('<').Append(Utils.EncodeTimecode_ms(beat.TimestampStart, Utils.TimecodeEncodeFormat.MM_SS_XX)).Append('>').Append(beat.Text);
-                        if (beat.TimestampEnd > -1) sb.Append('<').Append(Utils.EncodeTimecode_ms(beat.TimestampStart, Utils.TimecodeEncodeFormat.MM_SS_XX)).Append('>');
+                        if (beat.TimestampEnd > -1) sb.Append('<').Append(Utils.EncodeTimecode_ms(beat.TimestampEnd, Utils.TimecodeEncodeFormat.MM_SS_XX)).Append('>');
                     }
                 }
                 else
