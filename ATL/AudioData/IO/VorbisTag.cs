@@ -604,7 +604,7 @@ namespace ATL.AudioData.IO
                 if ((key != null) && !writtenFieldCodes.Contains(key))
                 {
                     string value = formatBeforeWriting(frameType, tag, map, parameters);
-                    if (value.Contains(parameters.DisplayValueSeparator + ""))
+                    if (value.Contains(parameters.DisplayValueSeparator) && frameType != TagData.Field.LYRICS_UNSYNCH)
                     {
                         // Write multiple fields when there are multiple values (specific to VorbisTag)
                         string[] valueParts = value.Split(parameters.DisplayValueSeparator, StringSplitOptions.RemoveEmptyEntries);
