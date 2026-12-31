@@ -341,7 +341,7 @@ namespace ATL.AudioData
         /// </summary>
         /// <param name="value">Value to format; may contain separators. Examples of valid values : "1", "03/5", "4/005"...</param>
         /// <param name="overrideExistingFormat">If false, the given value will be formatted using <c>existingDigits</c></param>
-        /// <param name="existingDigits">Target number of digits for each of the formatted values; 0 if no constraint</param>
+        /// <param name="existingDigits">Minimum number of digits for each of the formatted values; 0 if no constraint</param>
         /// <param name="useLeadingZeroes">If true, and <c>overrideExistingFormat</c> is also true, the given value will be formatted using <c>total</c></param>
         /// <param name="total">Total number of tracks/albums to align the given value with while formatting. The length of the string will be used, not its value</param>
         /// <returns>Given track or disc number(s) formatted according to the given paramaters</returns>
@@ -359,15 +359,16 @@ namespace ATL.AudioData
         /// </summary>
         /// <param name="value">Value to format; should not contain separators</param>
         /// <param name="overrideExistingFormat">If false, the given value will be formatted using <c>existingDigits</c></param>
-        /// <param name="existingDigits">Target number of digits for the formatted value; 0 if no constraint</param>
+        /// <param name="existingDigits">Minimum number of digits for the formatted value; 0 if no constraint</param>
         /// <param name="useLeadingZeroes">If true, and <c>overrideExistingFormat</c> is also true, the given value will be formatted using <c>total</c></param>
         /// <param name="total">Total number of tracks/albums to align the given value with while formatting. The length of the string will be used, not its value</param>
         /// <returns>Given track or disc number(s) formatted according to the given paramaters</returns>
         private static string formatWithLeadingZeroesInternal(string value, bool overrideExistingFormat, int existingDigits, bool useLeadingZeroes, string total)
         {
-            if (!overrideExistingFormat && existingDigits > 0) return Utils.BuildStrictLengthString(value, existingDigits, '0', false);
+            // NB : Don't use BuildStrictLengthString here, as it truncates values that are longer than the target number of digits
+            if (!overrideExistingFormat && existingDigits > 0) return value.PadLeft(existingDigits, '0');
             int totalLength = total is { Length: > 1 } ? total.Length : 2;
-            return useLeadingZeroes ? Utils.BuildStrictLengthString(value, totalLength, '0', false) : value;
+            return useLeadingZeroes ? value.PadLeft(totalLength, '0') : value;
         }
 
         /// <summary>
