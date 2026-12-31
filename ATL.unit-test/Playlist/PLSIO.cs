@@ -12,6 +12,30 @@ namespace ATL.test.IO.Playlist
         }
 
         [TestMethod]
+        [DataRow("http://a.b/stream?id=12&fmt=mp3", "Some radio")]
+        [DataRow("http://a.b/live", "Song = Title")]
+        [DataRow("http://a.b/live?id=", "E=MC2=")] // Trailing equal signs
+        public void PLIO_R_PLS_equalSign(string expectedPath, string expectedTitle)
+        {
+            string testFileLocation = TestUtils.CreateTempTestFile("test.pls");
+            try
+            {
+                File.WriteAllText(testFileLocation, "[playlist]\nFile1=" + expectedPath + "\nTitle1=" + expectedTitle + "\nLength1=-1\nNumberOfEntries=1\nVersion=2");
+
+                IPlaylistIO pls = PlaylistIOFactory.GetInstance().GetPlaylistIO(testFileLocation);
+
+                Assert.AreEqual(1, pls.Tracks.Count);
+                Assert.AreEqual(expectedPath, pls.FilePaths[0]);
+                Assert.AreEqual(expectedPath, pls.Tracks[0].Path);
+                Assert.AreEqual(expectedTitle, pls.Tracks[0].Title);
+            }
+            finally
+            {
+                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+            }
+        }
+
+        [TestMethod]
         public void PLIO_W_PLS()
         {
             string testFileLocation = TestUtils.CreateTempTestFile("test.pls");

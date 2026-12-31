@@ -27,7 +27,8 @@ namespace ATL.Playlist.IO
             string? s = source.ReadLine();
             while (s != null)
             {
-                var parts = s.Split('=');
+                // Paths and titles may contain equal signs themselves
+                var parts = s.Split('=', 2);
                 if (parts.Length > 1)
                 {
                     var index = Utils.ParseFirstIntegerPart(parts[0]);
