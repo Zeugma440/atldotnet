@@ -30,6 +30,10 @@ namespace ATL.AudioData
         /// Sequenced with codec or hardware-dependent sound library
         /// </summary>
         public const byte CF_SEQ = 3;
+        /// <summary>
+        /// The file synthesizes its own sounds
+        /// </summary>
+        public const byte CF_SYNTHESIZED = 4;
 
         /// <summary>
         /// Max number of alternate formats having the same file extension
@@ -72,6 +76,7 @@ namespace ATL.AudioData
         public const byte CID_MKA = 30;
         public const byte CID_DFF = 31;
         public const byte CID_QOA = 32;
+        public const byte CID_GBS = 33;
 #pragma warning restore CS1591 // Missing XML comment
 
         // The instance of this factory
@@ -372,6 +377,13 @@ namespace ATL.AudioData
                 tempFmt.AddExtension(".qoa");
                 tempFmt.CheckHeader = QOA.IsValidHeader;
                 theFactory.addFormat(tempFmt);
+
+                tempFmt = new AudioFormat(CID_GBS, "GameBoy Sound", "GBS");
+                tempFmt.AddMimeType("audio/gbs"); // Unofficial
+                tempFmt.AddMimeType("audio/x-gbs"); // Unofficial
+                tempFmt.AddExtension(".gbs");
+                tempFmt.CheckHeader = GBS.IsValidHeader;
+                theFactory.addFormat(tempFmt);
             }
 
             return theFactory;
@@ -522,6 +534,7 @@ namespace ATL.AudioData
                 CID_MKA => new MKA(path, theFormat),
                 CID_DFF => new DFF(path, theFormat),
                 CID_QOA => new QOA(path, theFormat),
+                CID_GBS => new GBS(path, theFormat),
                 _ => new DummyReader(path)
             };
         }

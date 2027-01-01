@@ -64,6 +64,7 @@
         public const short MACE = 59;
         public const short MPEG4 = 60;
         public const short QOA = 61;
+        public const short GBS = 62;
 
         // Specific cases
         public const short Unknown = 0;

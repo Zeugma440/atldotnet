@@ -447,6 +447,13 @@ namespace ATL.test.IO
             testGenericAudio("QOA/Indoor_fan_off.qoa", CID_QOA, AudioCodecs.QOA, 7656, 155, -1, 48000, false, CF_LOSSY, MONO, "Quite OK Audio", 8, 148736);
             testGenericAudio("QOA/58_guitar_sarasate_stereo.qoa", CID_QOA, AudioCodecs.QOA, 8000, 570, -1, 44100, false, CF_LOSSY, STEREO, "Quite OK Audio", 8, 570000);
         }
+
+        [TestMethod]
+        public void Audio_GBS()
+        {
+            testGenericAudio("GBS/DMG-F4-USA.gbs", CID_GBS, AudioCodecs.GBS, 0, -1, 16, -1, false, CF_SYNTHESIZED, STEREO, "GameBoy Sound", 0, 4780);
+            testGenericAudio("GBS/DMG-XA-NOE.gbs", CID_GBS, AudioCodecs.GBS, 0, -1, 16, -1, false, CF_SYNTHESIZED, STEREO, "GameBoy Sound", 0, 16613);
+        }
 #pragma warning restore S2699 // Tests should include assertions
     }
 }
