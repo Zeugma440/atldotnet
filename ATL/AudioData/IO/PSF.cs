@@ -15,20 +15,23 @@ namespace ATL.AudioData.IO
 {
     /// <summary>
     /// Class for Portable Sound Format files manipulation (extensions : .PSF, .PSF1, .PSF2,
-    /// .MINIPSF, .MINIPSF1, .MINIPSF2, .SSF, .MINISSF, .DSF, .MINIDSF, .GSF, .MINIGSF, .QSF, .MINISQF, .NCSF, .MININCSF)
+    /// .MINIPSF, .MINIPSF1, .MINIPSF2, .SSF, .MINISSF, .DSF, .MINIDSF, .GSF, .MINIGSF, .QSF,
+    /// .MINISQF, .NCSF, .MININCSF, .2SF, .MINI2SF, .USF, .MINIUSF)
     /// According to Neil Corlett's specifications v. 1.6
     /// </summary>
     partial class PSF : MetaDataIO, IAudioDataIO
     {
         private static readonly Dictionary<byte, Tuple<short, byte>> platformById = new()
         {
-            {0x01, Format.MakeKey(AudioCodecs.PSF,1) },
-            {0x02, Format.MakeKey(AudioCodecs.PSF,2) },
-            {0x11, Format.MakeKey(AudioCodecs.PSF,3) },
-            {0x12, Format.MakeKey(AudioCodecs.PSF,4) },
-            {0x21, Format.MakeKey(AudioCodecs.PSF,5) },
-            {0x41, Format.MakeKey(AudioCodecs.PSF,6) },
-            {0x25, Format.MakeKey(AudioCodecs.PSF,7) },
+            {0x01, Format.MakeKey(AudioCodecs.PSF,1) }, // PS1 (PSF)
+            {0x02, Format.MakeKey(AudioCodecs.PSF,2) }, // PS2 (PSF2)
+            {0x11, Format.MakeKey(AudioCodecs.PSF,3) }, // Saturn (SSF)
+            {0x12, Format.MakeKey(AudioCodecs.PSF,4) }, // Dreamcast (DSF)
+            {0x21, Format.MakeKey(AudioCodecs.PSF,5) }, // N64 (USF)
+            {0x41, Format.MakeKey(AudioCodecs.PSF,6) }, // Capcom Qsound (QSF)
+            {0x25, Format.MakeKey(AudioCodecs.PSF,7) }, // Nintendo DS (NCSF)
+            {0x22, Format.MakeKey(AudioCodecs.PSF,8) }, // Gameboy Advance (GSF)
+            {0x24, Format.MakeKey(AudioCodecs.PSF,9) }, // Nintendo DS (2SF)
         };
 
         // Tag predefined fields

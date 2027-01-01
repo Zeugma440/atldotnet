@@ -268,6 +268,10 @@ namespace ATL.AudioData
                 tempFmt.AddExtension(".miniqsf");
                 tempFmt.AddExtension(".ncsf");
                 tempFmt.AddExtension(".minincsf");
+                tempFmt.AddExtension(".usf");
+                tempFmt.AddExtension(".miniusf");
+                tempFmt.AddExtension(".2sf");
+                tempFmt.AddExtension(".mini2sf");
                 tempFmt.CheckHeader = PSF.IsValidHeader;
                 theFactory.addFormat(tempFmt);
 
