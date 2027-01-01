@@ -25,6 +25,7 @@ namespace ATL.AudioData.IO
         /// Magic number of an ID3v1 tag
         /// </summary>
         public const string ID3V1_ID = "TAG";
+        private readonly byte[] ID3V1_ID_BYTES = "TAG"u8.ToArray();
 
         /// <summary>
         /// Index for ID3v1.0 tag
@@ -279,21 +280,21 @@ namespace ATL.AudioData.IO
             source.Seek(-ID3V1_TAG_SIZE, SeekOrigin.End);
 
             // ID3v1 tags are C-String(null-terminated)-based tags encoded in ASCII
-            byte[] data = new byte[ID3V1_TAG_SIZE];
-            if (source.Read(data, 0, ID3V1_TAG_SIZE) < ID3V1_TAG_SIZE) return false;
+            using var block = RentedBlock<byte>.Create(ID3V1_TAG_SIZE);
+            var span = block.AsSpan();
+            if (source.Read(span) != ID3V1_TAG_SIZE) return false;
 
-            string header = Utils.Latin1Encoding.GetString(data, 0, 3);
-            if (!header.Equals(ID3V1_ID)) return false;
+            var slice = span[..3];
+            if (!slice.SequenceEqual(ID3V1_ID_BYTES)) return false;
 
             structureHelper.AddZone(source.Position - ID3V1_TAG_SIZE, ID3V1_TAG_SIZE);
 
-            setMetaField(Field.TITLE, Utils.Latin1Encoding.GetString(data, 3, 30).Replace("\0", ""));
-            setMetaField(Field.ARTIST, Utils.Latin1Encoding.GetString(data, 33, 30).Replace("\0", ""));
-            setMetaField(Field.ALBUM, Utils.Latin1Encoding.GetString(data, 63, 30).Replace("\0", ""));
-            setMetaField(Field.RECORDING_YEAR, Utils.Latin1Encoding.GetString(data, 93, 4).Replace("\0", ""));
-            string comment = Utils.Latin1Encoding.GetString(data, 97, 28).Replace("\0", "");
-
-            var endComment = data.AsSpan(125, 2);
+            setMetaField(Field.TITLE, span.ReadStringZ( 3, 30, Utils.Latin1Encoding));
+            setMetaField(Field.ARTIST, span.ReadStringZ( 33, 30, Utils.Latin1Encoding));
+            setMetaField(Field.ALBUM, span.ReadStringZ( 63, 30, Utils.Latin1Encoding));
+            setMetaField(Field.RECORDING_YEAR, span.ReadStringZ( 93, 4, Utils.Latin1Encoding));
+            string comment = span.ReadStringZ( 97, 28, Utils.Latin1Encoding);
+            var endComment = span.Slice(125, 2);
             m_tagVersion = GetTagVersion(endComment);
 
             // Fill properties using tag data
@@ -307,7 +308,7 @@ namespace ATL.AudioData.IO
             }
 
             setMetaField(Field.COMMENT, comment);
-            setMetaField(Field.GENRE, (data[127] < MAX_MUSIC_GENRES) ? MusicGenre[data[127]] : "");
+            setMetaField(Field.GENRE, (span[127] < MAX_MUSIC_GENRES) ? MusicGenre[span[127]] : "");
 
             return true;
         }

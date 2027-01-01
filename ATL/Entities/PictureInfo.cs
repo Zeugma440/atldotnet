@@ -168,7 +168,7 @@ namespace ATL
         /// </summary>
         public string MimeType => ImageUtils.GetMimeTypeFromImageFormat(NativeFormat);
 
-        
+
         private uint pictureHash = 0;
 
         // ---------------- STATIC CONSTRUCTORS
@@ -208,6 +208,21 @@ namespace ATL
             if (length > 0) StreamUtils.CopyStream(inStream, outStream, length);
 
             return new PictureInfo(picType, tagType, nativePicCode, position, outStream.ToArray());
+        }
+
+        /// <summary>
+        /// Construct picture information from its raw, binary data
+        /// </summary>
+        /// <param name="span">Stream containing raw picture data, positioned at the beginning of picture data</param>
+        /// <param name="length">Length of the picture data to read inside the given Stream</param>
+        /// <param name="picType">Type of the picture (default : Generic)</param>
+        /// <param name="tagType">Type of the containing tag (default : TAG_ANY)</param>
+        /// <param name="nativePicCode">Native code of the picture, as stated in its containing format's specs (default : not set)</param>
+        /// <param name="position">Position of the picture among the other pictures of the same file (default : 1)</param>
+        /// <returns></returns>
+        public static PictureInfo fromBinaryData(Span<byte> span, int length, PIC_TYPE picType, TagType tagType, object nativePicCode, int position = 1)
+        {
+            return new PictureInfo(picType, tagType, nativePicCode, position, span.ToArray());
         }
 
         // ---------------- CONSTRUCTORS
@@ -408,7 +423,7 @@ namespace ATL
             else if (picType != PIC_TYPE.Unsupported)
             {
                 // TagType doesn't matter if we're working with generic picture codes
-                result.Append('T').Append(Utils.BuildStrictLengthString(((int)picType).ToString(), 2, '0', false)); 
+                result.Append('T').Append(Utils.BuildStrictLengthString(((int)picType).ToString(), 2, '0', false));
             }
             else
             {

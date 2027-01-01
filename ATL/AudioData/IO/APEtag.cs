@@ -3,6 +3,7 @@ using ATL.Registries;
 using Commons;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -49,7 +50,7 @@ namespace ATL.AudioData.IO
          *      - Disc number : "disc", "discnumber" frames
          *      - Album Artist : "albumartist", "album artist" frames
          */
-        private static readonly IDictionary<string, Field> frameMapping = new Dictionary<string, Field>(StringComparer.InvariantCultureIgnoreCase)
+        private static readonly Dictionary<string, Field> frameMapping = new Dictionary<string, Field>(StringComparer.OrdinalIgnoreCase)
         {
             ["ALBUM"] = Field.ALBUM,
             ["ALBUM ARTIST"] = Field.ALBUM_ARTIST,
@@ -84,7 +85,7 @@ namespace ATL.AudioData.IO
 
         // the alternate mappings go here
         // there shouldn't be any Field here that does not appear above
-        private static readonly Dictionary<string, Field> altFrameMapping = new(StringComparer.InvariantCultureIgnoreCase)
+        private static readonly Dictionary<string, Field> altFrameMapping = new(StringComparer.OrdinalIgnoreCase)
         {
             { "ALBUMARTIST", Field.ALBUM_ARTIST },
             { "DISCNUMBER", Field.DISC_NUMBER_TOTAL },
@@ -202,7 +203,7 @@ namespace ATL.AudioData.IO
         protected override Field getFrameMapping(string zone, string ID, byte tagVersion)
         {
             Field supportedMetaId = Field.NO_FIELD;
-            ID = ID.Replace("\0", "");
+            //ID = ID.Replace("\0", "");
 
             // Finds the ATL field identifier according to the APE version
             if (frameMapping.TryGetValue(ID, out var value)) supportedMetaId = value;
@@ -255,6 +256,26 @@ namespace ATL.AudioData.IO
         private bool readFrames(BufferedBinaryReader source, TagInfo Tag, ReadTagParams readParams)
         {
             source.Seek(Tag.FileSize - Tag.DataShift - Tag.Size, SeekOrigin.Begin);
+            if (Tag.Size <= RentedBlock<byte>.LARGE_BLOCK_SIZE)
+            {
+                if (!readFramesFast(source, Tag, readParams))
+                    return false;
+            }
+            else
+            {
+                if (!readFramesLarge(source, Tag, readParams))
+                    return false;
+            }
+
+            PromoteAdditionalFields();
+
+            return true;
+        }
+
+        private bool readFramesLarge(BufferedBinaryReader source, TagInfo Tag, ReadTagParams readParams)
+        {
+            const int MAX_STACKALLOC_SIZE = 64;
+            Span<byte> scratchSpace = stackalloc byte[MAX_STACKALLOC_SIZE];
 
             // Read all stored fields
             for (int iterator = 0; iterator < Tag.FrameCount; iterator++)
@@ -273,67 +294,146 @@ namespace ATL.AudioData.IO
 
                 if (frameDataSize > 0)
                 {
-                    PictureInfo.PIC_TYPE picType = decodeAPEPictureType(frameName);
-                    if (picType == PictureInfo.PIC_TYPE.Unsupported)
-                    {
-                        /*
-                         * According to spec : "Items are not zero-terminated like in C / C++.
-                         * If there's a zero character, multiple items are stored under the key and the items are separated by zero characters."
-                         *
-                         * => Values have to be splitted
-                         */
-                        // Using Settings encoding to support rogue APE tags that use exotic charsets (though specs clearly say UTF-8)
-                        var strValue =
-                            Utils.StripEndingZeroChars(
-                                readParams.Params.DefaultTextEncoding.GetString(source.ReadBytes(frameDataSize))
-                                );
-                        strValue = strValue.Replace('\0', Settings.InternalValueSeparator).Trim();
-                        SetMetaField(frameName.Trim(), strValue, readParams.ReadAllMetaFrames);
-                    }
-                    else // Pictures
-                    {
-                        var picturePosition = picType.Equals(PictureInfo.PIC_TYPE.Unsupported)
-                            ? takePicturePosition(getImplementedTagType(), frameName)
-                            : takePicturePosition(picType);
+                    using var block = RentedBlock<byte>.Create(frameDataSize, scratchSpace);
+                    var valueSpan = block.AsSpan(0, frameDataSize);
+                    if (source.ReadAtLeast(valueSpan, valueSpan.Length) <  valueSpan.Length) return false;
 
-                        if (readParams.ReadPictures)
-                        {
-                            // Description seems to be a null-terminated ANSI string containing
-                            //    * The frame name
-                            //    * A byte (0x2E)
-                            //    * The picture type (3 characters; similar to the 2nd part of the mime-type)
-                            string description = StreamUtils.ReadNullTerminatedString(source, Utils.Latin1Encoding);
-                            PictureInfo picInfo = PictureInfo.fromBinaryData(source,
-                                frameDataSize - description.Length - 1, picType, getImplementedTagType(), frameName,
-                                picturePosition);
-                            picInfo.Description = description;
-                            tagData.Pictures.Add(picInfo);
-                        }
-                    }
+                    AddFieldOrPicture(valueSpan, frameName, readParams);
                 }
 
                 source.Seek(valuePosition + frameDataSize, SeekOrigin.Begin);
             }
 
-            // copy any entries with altFrameMapping to Fields if not
-            // already existing
-            var toDelete = new List<MetaFieldInfo>();
-            foreach (var kvp in tagData.AdditionalFields)
+            return true;
+        }
+
+        private void AddFieldOrPicture(Span<byte> valueSpan, string frameName, ReadTagParams readParams)
+        {
+            PictureInfo.PIC_TYPE picType = decodeAPEPictureType(frameName);
+            if (picType == PictureInfo.PIC_TYPE.Unsupported)
             {
-                if (altFrameMapping.TryGetValue(kvp.NativeFieldCode, out var field))
+                AddMetaField(valueSpan, frameName, readParams);
+            }
+            else // Pictures
+            {
+                AddPicture(valueSpan, frameName, picType, readParams);
+            }
+        }
+
+        private void AddMetaField(Span<byte> valueSpan, string frameName, ReadTagParams readParams)
+        {
+            /*
+             * According to spec : "Items are not zero-terminated like in C / C++.
+             * If there's a zero character, multiple items are stored under the key and the items are separated by zero characters."
+             *
+             * => Values have to be splitted
+             */
+            // Using Settings encoding to support rogue APE tags that use exotic charsets (though specs clearly say UTF-8)
+
+            // QUERY should valueSpan.Length be enough? char = 2 bytes;
+            using var tb = RentedBlock<char>.Create(valueSpan.Length);
+            var ts = tb.AsSpan();
+
+            readParams.Params.DefaultTextEncoding.TryGetChars(valueSpan, ts, out var charsWritten);
+            ts = ts.Slice(0, charsWritten);
+            ts = ts.TrimEnd('\0');
+            ts.Replace('\0', Settings.InternalValueSeparator);
+            var strValue = ts.ToString();
+
+            SetMetaField(frameName.Trim(), strValue, readParams.ReadAllMetaFrames);
+        }
+
+        private void AddPicture(Span<byte> valueSpan, string frameName, PictureInfo.PIC_TYPE picType, ReadTagParams readParams)
+        {
+            var picturePosition = picType.Equals(PictureInfo.PIC_TYPE.Unsupported)
+                ? takePicturePosition(getImplementedTagType(), frameName)
+                : takePicturePosition(picType);
+
+            if (readParams.ReadPictures)
+            {
+                // Description seems to be a null-terminated ANSI string containing
+                //    * The frame name
+                //    * A byte (0x2E)
+                //    * The picture type (3 characters; similar to the 2nd part of the mime-type)
+                string description = valueSpan.ReadStringZ(out var descLength, Utils.Latin1Encoding);
+                valueSpan = valueSpan.Slice(descLength + 1);
+                PictureInfo picInfo = PictureInfo.fromBinaryData(valueSpan,
+                    valueSpan.Length, picType, getImplementedTagType(), frameName,
+                    picturePosition);
+                picInfo.Description = description;
+                tagData.Pictures.Add(picInfo);
+            }
+        }
+
+        private void PromoteAdditionalFields()
+        {
+            // all tags in the altFrameMapping start with being added to AdditionalFields
+            // in case there is no entry for these in tagData we promote them from
+            // AdditionalFields to tagData
+
+            // don't want to put more than 64 bytes on the stack
+            Span<int> idxToDelete = (tagData.AdditionalFields.Count > 16)
+                ? new int[tagData.AdditionalFields.Count]
+                : stackalloc int[tagData.AdditionalFields.Count];
+
+            var count = 0;
+            for (var i = 0; i < tagData.AdditionalFields.Count; i++)
+            {
+                var af = tagData.AdditionalFields[i];
+                if (altFrameMapping.TryGetValue(af.NativeFieldCode, out var field))
                 {
                     var liteField = tagData.getFieldDetails(field);
                     if (liteField == null)
                     {
-                        setMetaField(field, kvp.Value, frameName:kvp.NativeFieldCode);
-                        toDelete.Add(kvp);
+                        setMetaField(field, af.Value, frameName:af.NativeFieldCode);
+                        idxToDelete[count] = i;
+                        count++;
                     }
                 }
             }
 
-            foreach (var entry in toDelete)
+            for (var i = count - 1; i >= 0; i--)
             {
-                tagData.AdditionalFields.Remove(entry);
+                tagData.AdditionalFields.RemoveAt(idxToDelete[i]);
+            }
+        }
+
+
+        private bool readFramesFast(BufferedBinaryReader source, TagInfo Tag, ReadTagParams readParams)
+        {
+            using var block = RentedBlock<byte>.Create(Tag.Size);
+            var span = block.AsSpan();
+
+            if (source.ReadAtLeast(span, span.Length) < span.Length) return false;
+
+            var offset = 0;
+            for (int iterator = 0; iterator < Tag.FrameCount; iterator++)
+            {
+                var frameDataSize = span.ReadInt32LittleEndian(ref offset);
+                var flags = span.ReadInt32LittleEndian(ref offset);
+
+                var idx = span[offset..].IndexOf((byte)0);
+                if (idx == -1) return false;
+
+                var frameName = span.ReadStringZ(offset, idx, Utils.Latin1Encoding);
+                offset += idx + 1; // add 1 for the null
+
+                var valuePosition = offset;
+
+                if (frameDataSize < 0 || valuePosition + frameDataSize > span.Length)
+                {
+                    LogDelegator.GetLogDelegate()(Log.LV_ERROR, "Invalid value found while reading APEtag frame");
+                    return false;
+                }
+
+                var valueSpan = span.Slice(offset, frameDataSize);
+                if (frameDataSize > 0)
+                {
+                    AddFieldOrPicture(valueSpan, frameName, readParams);
+                }
+
+                span = span.Slice(frameDataSize + offset);
+                offset = 0;
             }
 
             return true;
@@ -346,10 +446,17 @@ namespace ATL.AudioData.IO
         /// <returns>ATL picture type corresponding to the given APE picture code; PIC_TYPE.Unsupported by default</returns>
         private static PictureInfo.PIC_TYPE decodeAPEPictureType(string picCode)
         {
-            var picTypePair = picMapping.FirstOrDefault(ptp =>
-                ptp.Key.Equals(picCode, StringComparison.OrdinalIgnoreCase));
+            if (picMapping.TryGetValue(picCode, out var picType))
+            {
+                return picType;
+            }
 
-            return picTypePair.Equals(default(KeyValuePair<string, PictureInfo.PIC_TYPE>)) ? PictureInfo.PIC_TYPE.Unsupported : picTypePair.Value;
+            return PictureInfo.PIC_TYPE.Unsupported;
+            //
+            // var picTypePair = picMapping.FirstOrDefault(ptp =>
+            //     ptp.Key.Equals(picCode, StringComparison.OrdinalIgnoreCase));
+            //
+            // return picTypePair.Equals(default(KeyValuePair<string, PictureInfo.PIC_TYPE>)) ? PictureInfo.PIC_TYPE.Unsupported : picTypePair.Value;
         }
 
         /// <summary>

@@ -167,6 +167,30 @@ namespace ATL.AudioData.IO
             switchBehaviour(true, true, true, true);
         }
 
+        public static VorbisMetaDataBlockPicture ReadMetadataBlockPicture(Span<byte> span)
+        {
+            VorbisMetaDataBlockPicture result = new VorbisMetaDataBlockPicture();
+
+            var offset = 0;
+            result.nativePicCode = span.ReadInt32BigEndian(ref offset);
+            result.picType = ID3v2.DecodeID3v2PictureType(result.nativePicCode);
+
+            var stringLen = span.ReadInt32BigEndian(ref offset);
+            result.mimeType = Utils.Latin1Encoding.GetString(span.ReadSpan(stringLen, ref offset));
+            stringLen = span.ReadInt32BigEndian(ref offset);
+            result.description = Encoding.UTF8.GetString(span.ReadSpan(stringLen, ref offset));
+            offset += stringLen;
+            result.width = span.ReadInt32BigEndian(ref offset);
+            result.height = span.ReadInt32BigEndian(ref offset);
+            result.colorDepth = span.ReadInt32BigEndian(ref offset);
+            result.colorNum = span.ReadInt32BigEndian(ref offset);
+            result.picDataLength = span.ReadInt32BigEndian(ref offset);
+
+            result.picDataOffset = offset;
+
+            return result;
+        }
+
         public static VorbisMetaDataBlockPicture ReadMetadataBlockPicture(Stream s)
         {
             VorbisMetaDataBlockPicture result = new VorbisMetaDataBlockPicture();
@@ -232,27 +256,13 @@ namespace ATL.AudioData.IO
             }
         }
 
-        // Reads large data chunks by streaming
-        private void SetPictureItem(Stream source, string tagId, int size, ReadTagParams readParams)
+        private void SetPictureItem(Span<byte> source, string tagId, long position, ReadTagParams readParams)
         {
             if (tagId.Equals(PICTURE_METADATA_ID_NEW))
             {
-                size = size - 1 - PICTURE_METADATA_ID_NEW.Length;
-                // Make sure total size is a multiple of 4
-                size = size - size % 4;
+                var actualLength = DecodeBase64(source);
 
-                // Read the whole base64-encoded picture header _and_ binary data
-                using MemoryStream outStream = new MemoryStream(size);
-                StreamUtils.CopyStream(source, outStream, size);
-                byte[] encodedData = outStream.ToArray();
-
-                // Gets rid of unwanted zeroes
-                // 0x3D ('=' char) is the padding neutral character that has to replace zero, which is not part of base64 range
-                for (int i = 0; i < encodedData.Length; i++) if (0 == encodedData[i]) encodedData[i] = 0x3D;
-
-                using MemoryStream mem = new MemoryStream(Utils.DecodeFrom64(encodedData));
-                mem.Seek(0, SeekOrigin.Begin);
-                ReadPicture(mem, readParams);
+                ReadPicture(source.Slice(0, actualLength), position, readParams);
             }
             else if (tagId.Equals(PICTURE_METADATA_ID_OLD)) // Deprecated picture info
             {
@@ -261,17 +271,44 @@ namespace ATL.AudioData.IO
 
                 if (!readParams.ReadPictures) return;
 
-                size = size - 1 - PICTURE_METADATA_ID_OLD.Length;
-                // Make sure total size is a multiple of 4
-                size = size - size % 4;
+                var actualLength = DecodeBase64(source);
 
-                using MemoryStream outStream = new MemoryStream(size);
-                StreamUtils.CopyStream(source, outStream, size);
-                byte[] encodedData = outStream.ToArray();
-
-                PictureInfo picInfo = PictureInfo.fromBinaryData(Utils.DecodeFrom64(encodedData), picType, getImplementedTagType(), 0, picturePosition);
+                var data = source.Slice(0, actualLength).ToArray();
+                PictureInfo picInfo = PictureInfo.fromBinaryData(data, picType, getImplementedTagType(), 0, picturePosition);
                 tagData.Pictures.Add(picInfo);
             }
+        }
+
+        static int DecodeBase64(Span<byte> span)
+        {
+            using var base64Block = RentedBlock<char>.Create(span.Length);
+            var base64Data = base64Block.AsSpan();
+
+            // Gets rid of unwanted zeroes
+            // 0x3D ('=' char) is the padding neutral character that has to replace zero, which is not part of base64 range
+            span.Replace((byte)0x00, (byte)0x3d);
+
+            Encoding.Latin1.TryGetChars(span, base64Data, out var actualLength);
+            // buffer should be sufficient since Base64 uses 30% more space
+            Convert.TryFromBase64Chars(base64Data.Slice(0, actualLength), span, out actualLength);
+
+            return actualLength;
+        }
+
+        public void ReadPicture(Span<byte> s, long position, ReadTagParams readParams)
+        {
+            long initPosition = position;
+            VorbisMetaDataBlockPicture block = ReadMetadataBlockPicture(s);
+
+            var picturePosition = block.picType.Equals(PictureInfo.PIC_TYPE.Unsupported)
+                ? takePicturePosition(getImplementedTagType(), (byte)block.nativePicCode)
+                : takePicturePosition(block.picType);
+
+            if (!readParams.ReadPictures) return;
+
+            PictureInfo picInfo = PictureInfo.fromBinaryData(s.Slice(block.picDataOffset), block.picDataLength, block.picType, getImplementedTagType(), block.nativePicCode, picturePosition);
+            picInfo.Description = block.description;
+            tagData.Pictures.Add(picInfo);
         }
 
         public void ReadPicture(Stream s, ReadTagParams readParams)
@@ -365,106 +402,169 @@ namespace ATL.AudioData.IO
                 readParams.ReadPictures = true;
             }
 
-            BufferedBinaryReader reader = new BufferedBinaryReader(source);
-            long endOffset = Math.Min(reader.Length, readEndOffset);
-            initialTagOffset = reader.Position;
+            //BufferedBinaryReader reader = new BufferedBinaryReader(source);
+            long endOffset = Math.Min(source.Length, readEndOffset);
+            initialTagOffset = source.Position;
 
-            const int BUFFER_LEN = 64;
-            Span<byte> buffer = stackalloc byte[BUFFER_LEN];
-
-            /*
-             * https://xiph.org/vorbis/doc/v-comment.html
-               1) [vendor_length] = read an unsigned integer of 32 bits
-               2) [vendor_string] = read a UTF-8 vector as [vendor_length] octets
-               3) [user_comment_list_length] = read an unsigned integer of 32 bits
-               4) iterate [user_comment_list_length] times {
-                    5) [length] = read an unsigned integer of 32 bits
-                    6) this iteration's user comment = read a UTF-8 vector as [length] octets
-                  }
-               7) [framing_bit] = read a single bit as boolean
-               8) if ( [framing_bit] unset or end of packet ) then ERROR
-               9) done.
-
-               NOTE: The framing_bit is Ogg only
-             */
-
-            var vendorLength = reader.ReadInt32();
-            if ((vendorLength < 0) || (vendorLength > (endOffset - reader.Position))) return IMetaDataIO.ReadStatus.KO;
-
-            var span = vendorLength <= BUFFER_LEN ? buffer[..vendorLength] : new byte[vendorLength];
-            if (reader.Read(span) != vendorLength) return IMetaDataIO.ReadStatus.KO;
-
-            var vendorString = Encoding.UTF8.GetString(span).Trim();
-            if (vendorString.Length > 0) SetMetaField(VENDOR_METADATA_ID, vendorString, readParams.ReadAllMetaFrames);
-
-            var tagIdBuilder = new StringBuilder();
-            var userCommentListLength = reader.ReadInt32();
-            for (var i = 0; i < userCommentListLength; i++)
+            var blockSize = (int)(endOffset - initialTagOffset);
+            if (blockSize > RentedBlock<byte>.LARGE_BLOCK_SIZE)
             {
-                if (reader.Position > endOffset - 4) return IMetaDataIO.ReadStatus.KO;
-
-                var size = reader.ReadInt32();
-                var position = reader.Position;
-                if (size < 0 || size > endOffset - position) return IMetaDataIO.ReadStatus.KO;
-
-                tagIdBuilder.Clear();
-                int equalsIndex = -1;
-                while ((-1 == equalsIndex) && (tagIdBuilder.Length < size))
-                {
-                    var slice = buffer[..Math.Min(BUFFER_LEN, size - tagIdBuilder.Length)];
-
-                    int nbRead = reader.Read(slice);
-                    if (0 == nbRead) return IMetaDataIO.ReadStatus.KO;
-
-                    slice = buffer[..nbRead];
-                    var idx = slice.IndexOf((byte)0x3D);
-
-                    var len = -1 == idx ? slice.Length : idx;
-                    tagIdBuilder.Append(Utils.Latin1Encoding.GetString(slice[..len]));
-
-                    if (idx != -1)
-                    {
-                        equalsIndex += tagIdBuilder.Length + 1;
-                    }
-                }
-
-                if (equalsIndex < 0) return IMetaDataIO.ReadStatus.KO;
-
-                reader.Seek(position + equalsIndex + 1, SeekOrigin.Begin);
-                string tagId = tagIdBuilder.ToString();
-
-                if (tagId.Equals(PICTURE_METADATA_ID_NEW) || tagId.Equals(PICTURE_METADATA_ID_OLD))
-                {
-                    SetPictureItem(reader, tagId, size, readParams);
-                }
-                else
-                {
-                    // allocate a heap byte array only if the length of the value is larger than the preallocated buffer on stack
-                    var valueLength = size - equalsIndex - 1;
-                    var valueSpan = valueLength <= BUFFER_LEN
-                        ? buffer[..valueLength]
-                        : new byte[valueLength];
-
-                    if (reader.Read(valueSpan) != valueLength) return IMetaDataIO.ReadStatus.KO;
-                    var strData = Encoding.UTF8.GetString(valueSpan).Trim();
-
-                    if (tagId.StartsWith(CHAPTER_ID, StringComparison.OrdinalIgnoreCase)) // Chapter description
-                    {
-                        setChapterData(tagId, strData);
-                    }
-                    else // Standard textual field
-                    {
-                        SetMetaField(tagId, strData, readParams.ReadAllMetaFrames);
-                    }
-                }
-
-                reader.Seek(position + size, SeekOrigin.Begin);
+                if (readVeryLargeComment(source, readParams) == IMetaDataIO.ReadStatus.KO)
+                    return IMetaDataIO.ReadStatus.KO;
+            }
+            else
+            {
+                if (readFramesFast(source, readParams) == IMetaDataIO.ReadStatus.KO)
+                    return IMetaDataIO.ReadStatus.KO;
             }
 
-            // copy any entries with altFrameMapping to Fields if not
-            // already existing
-            // TODO extract the below lines into a fn PromoteAdditionalFields
-            // --> CUT
+            PromoteAdditionalFields();
+
+            structureHelper.AddZone(initialTagOffset, (int)(source.Position - initialTagOffset), hasCoreSignature ? OGG_CORE_SIGNATURE : Array.Empty<byte>());
+
+            if (!readParams.PrepareForWriting) return IMetaDataIO.ReadStatus.OK;
+
+            // Skip framing bit
+            if (writeMetadataFramingBit) source.Seek(1, SeekOrigin.Current);
+
+            long streamPos = source.Position;
+
+            // Prod to see if there's padding after the last field
+            if (streamPos + 4 >= source.Length || 0 != source.ReadInt32()) return IMetaDataIO.ReadStatus.OK;
+
+            initialPaddingOffset = streamPos;
+            initialPaddingSize = StreamUtils.TraversePadding(source) - initialPaddingOffset;
+            tagData.PaddingSize = initialPaddingSize;
+
+            return IMetaDataIO.ReadStatus.OK;
+        }
+
+        private IMetaDataIO.ReadStatus readFramesFast(Stream source, ReadTagParams readParams)
+        {
+            long endOffset = Math.Min(source.Length, readEndOffset);
+
+            var blockSize = (int)(endOffset - initialTagOffset);
+            using var block = RentedBlock<byte>.Create(blockSize);
+            var span = block.AsSpan(0, blockSize);
+
+            if (source.ReadAtLeast(span, span.Length) < span.Length)
+                return IMetaDataIO.ReadStatus.KO;
+
+            var offset = 0;
+            var vendorLength = span.ReadInt32LittleEndian(ref offset);
+            if ((vendorLength < 0) || (vendorLength > (offset + span.Length)))
+                return IMetaDataIO.ReadStatus.KO;
+
+            if (vendorLength > 0)
+            {
+                var vendorString = Encoding.UTF8.GetString(span.ReadSpan(vendorLength, ref offset))
+                    .Trim();
+                if (vendorString.Length > 0)
+                    SetMetaField(VENDOR_METADATA_ID, vendorString, readParams.ReadAllMetaFrames);
+            }
+
+            var userCommentListLength = span.ReadInt32LittleEndian(ref offset);
+            for (var i = 0; i < userCommentListLength; i++)
+            {
+                var size = span.ReadInt32LittleEndian(ref offset);;
+                var position = initialTagOffset + offset;
+                if ((size < 0) || (size > (span.Length - offset)))
+                    return IMetaDataIO.ReadStatus.KO;
+
+                var slice = span.ReadSpan(size, ref offset);
+
+                if (readComment(slice, position, readParams) == IMetaDataIO.ReadStatus.KO)
+                    return IMetaDataIO.ReadStatus.KO;
+            }
+
+            source.Position = initialTagOffset + offset;
+            return IMetaDataIO.ReadStatus.OK;
+        }
+
+        private IMetaDataIO.ReadStatus readComment(Span<byte> slice, long position, ReadTagParams readParams)
+        {
+            var idx = slice.IndexOf((byte)0x3D);
+            if (idx == -1)
+                return IMetaDataIO.ReadStatus.KO;
+
+            var tagId = Utils.Latin1Encoding.GetString(slice[..idx]);
+            var valueSpan = slice[(idx+1)..];
+
+            if (tagId.Equals(PICTURE_METADATA_ID_NEW, StringComparison.OrdinalIgnoreCase)
+                || tagId.Equals(PICTURE_METADATA_ID_OLD, StringComparison.OrdinalIgnoreCase))
+            {
+                SetPictureItem(valueSpan, tagId, position, readParams);
+            }
+            else if (tagId.StartsWith(CHAPTER_ID, StringComparison.OrdinalIgnoreCase)) // Chapter description
+            {
+                var strData = Encoding.UTF8.GetString(valueSpan).Trim();
+                setChapterData(tagId, strData);
+            }
+            else // Standard textual field
+            {
+                var strData = Encoding.UTF8.GetString(valueSpan).Trim();
+                SetMetaField(tagId, strData, readParams.ReadAllMetaFrames);
+            }
+
+            return IMetaDataIO.ReadStatus.OK;
+        }
+
+        private IMetaDataIO.ReadStatus readVeryLargeComment(Stream source, ReadTagParams readParams)
+        {
+            const int MAX_STACKALLOC_SIZE = 64;
+            Span<byte> scratchSpace = stackalloc byte[MAX_STACKALLOC_SIZE];
+
+            long endOffset = Math.Min(source.Length, readEndOffset);
+
+            var vendorLength = source.ReadInt32();
+            if ((vendorLength < 0) || (vendorLength > (endOffset - source.Position)))
+                return IMetaDataIO.ReadStatus.KO;
+
+            if (vendorLength > 0)
+            {
+                using var block = RentedBlock<byte>.Create(vendorLength, scratchSpace);
+                var span = block.AsSpan(0, vendorLength);
+
+                if (source.Read(span) != vendorLength)
+                    return IMetaDataIO.ReadStatus.KO;
+
+                var vendorString = Encoding.UTF8.GetString(span).Trim();
+                if (vendorString.Length > 0)
+                    SetMetaField(VENDOR_METADATA_ID, vendorString, readParams.ReadAllMetaFrames);
+            }
+
+            var userCommentListLength = source.ReadInt32();
+            for (var i = 0; i < userCommentListLength; i++)
+            {
+                if (source.Position > (endOffset - 4))
+                    return IMetaDataIO.ReadStatus.KO;
+
+                var size = source.ReadInt32();
+                var position = source.Position;
+
+                if ((size < 0) || (size > (endOffset - position)))
+                    return IMetaDataIO.ReadStatus.KO;
+
+                using var block = RentedBlock<byte>.Create(size, scratchSpace);
+                var buffer = block.AsSpan(0, size);
+
+                if (source.ReadAtLeast(buffer, buffer.Length) != buffer.Length)
+                    return IMetaDataIO.ReadStatus.KO;
+
+                if (readComment(buffer, position, readParams) == IMetaDataIO.ReadStatus.KO)
+                    return IMetaDataIO.ReadStatus.KO;
+
+                source.Seek(position + size, SeekOrigin.Begin);
+            }
+
+            return IMetaDataIO.ReadStatus.OK;
+        }
+
+        private void PromoteAdditionalFields()
+        {
+            // all tags in the altFrameMapping start with being added to AdditionalFields
+            // in case there is no entry for these in tagData we promote them from
+            // AdditionalFields to tagData
 
             // don't want to put more than 64 bytes on the stack
             Span<int> idxToDelete = (tagData.AdditionalFields.Count > 16)
@@ -481,7 +581,8 @@ namespace ATL.AudioData.IO
                     if (liteField == null)
                     {
                         setMetaField(field, af.Value, frameName:af.NativeFieldCode);
-                        idxToDelete[count++] = i;
+                        idxToDelete[count] = i;
+                        count++;
                     }
                 }
             }
@@ -490,26 +591,6 @@ namespace ATL.AudioData.IO
             {
                 tagData.AdditionalFields.RemoveAt(idxToDelete[i]);
             }
-            // --> /CUT
-
-
-            structureHelper.AddZone(initialTagOffset, (int)(reader.Position - initialTagOffset), hasCoreSignature ? OGG_CORE_SIGNATURE : Array.Empty<byte>());
-
-            if (!readParams.PrepareForWriting) return IMetaDataIO.ReadStatus.OK;
-
-            // Skip framing bit
-            if (reader.PeekChar()) reader.Seek(1, SeekOrigin.Current);
-
-            long streamPos = reader.Position;
-
-            // Prod to see if there's padding after the last field
-            if (streamPos + 4 >= reader.Length || 0 != reader.ReadInt32()) return IMetaDataIO.ReadStatus.OK;
-
-            initialPaddingOffset = streamPos;
-            initialPaddingSize = StreamUtils.TraversePadding(reader) - initialPaddingOffset;
-            tagData.PaddingSize = initialPaddingSize;
-
-            return IMetaDataIO.ReadStatus.OK;
         }
 
         /// <summary>

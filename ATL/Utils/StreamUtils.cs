@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Buffers;
+using System.Buffers.Binary;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -12,6 +13,17 @@ namespace ATL
     /// </summary>
     internal static partial class StreamUtils
     {
+        /// <summary>
+        /// Read a single signed Little-Endian Int32 from the current position
+        /// </summary>
+        /// <returns>Signed Int32 read from the current position</returns>
+        internal static int ReadInt32(this Stream stream)
+        {
+            Span<byte> span = stackalloc byte[4];
+            _= stream.Read(span);
+            return BinaryPrimitives.ReadInt32LittleEndian(span);
+        }
+
         /// <summary>
         /// Convenient converter for the use of CopySameStream only, where this goes into Min immediately
         /// </summary>
@@ -626,7 +638,7 @@ namespace ATL
                 long remaining = from.Length - from.Position;
                 if (remaining > 0) bufferSize = (int)Math.Min(bufferSize, remaining);
             }
-            
+
             byte[] data = ArrayPool<byte>.Shared.Rent(bufferSize);
             int totalBytesRead = 0;
             try

@@ -2,6 +2,7 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.IO;
+using System.Text;
 
 namespace ATL
 {
@@ -11,6 +12,147 @@ namespace ATL
     internal static partial class SpanUtils
     {
         /// <summary>
+        /// Decode an unsigned Big-Endian 16-bit integer from the given array of bytes,
+        /// starting from the given offset
+        /// </summary>
+        /// <param name="data">ReadOnlySpan bytes to read value from</param>
+        /// <param name="offset">Offset to read value from. The offset is updated with the bytes read</param>
+        /// <returns>Decoded value</returns>
+        public static ushort ReadUInt16BigEndian(this ReadOnlySpan<byte> data, ref int offset)
+        {
+            var value = BinaryPrimitives.ReadUInt16BigEndian(data.Slice(offset, 2));
+            offset += 2;
+            return value;
+        }
+
+
+        /// <summary>
+        /// Decode an unsigned Big-Endian 32-bit integer from the given array of bytes,
+        /// starting from the given offset
+        /// </summary>
+        /// <param name="data">ReadOnlySpan bytes to read value from</param>
+        /// <param name="offset">Offset to read value from. The offset is updated with the bytes read</param>
+        /// <param name="bytes">The count of bytes</param>
+        /// <returns>Decoded value</returns>
+        public static uint ReadUInt32BigEndian(this ReadOnlySpan<byte> data, ref int offset, int bytes)
+        {
+            Span<byte> span = stackalloc byte[4];
+            data[offset..].CopyTo(span.Slice(4 - bytes, bytes));
+            var value = BinaryPrimitives.ReadUInt32BigEndian(span);
+            offset += bytes;
+
+            return value;
+        }
+
+        /// <summary>
+        /// Decode a signed Big-Endian 32-bit integer from the given array of bytes,
+        /// starting from the given offset
+        /// </summary>
+        /// <param name="data">ReadOnlySpan bytes to read value from</param>
+        /// <param name="offset">Offset to read value from. The offset is updated with the bytes read</param>
+        /// <param name="bytes">The count of bytes</param>
+        /// <returns>Decoded value</returns>
+        public static int ReadInt32BigEndian(this ReadOnlySpan<byte> data, ref int offset, int bytes)
+        {
+            Span<byte> span = stackalloc byte[4];
+            data[offset..].CopyTo(span.Slice(4 - bytes, bytes));
+            var value = BinaryPrimitives.ReadInt32BigEndian(span);
+            offset += bytes;
+
+            return value;
+        }
+
+        /// <summary>
+        /// Read a fixed length string. Any trailing '\0' are trimmed.
+        /// </summary>
+        /// <param name="data">The span from which to read.</param>
+        /// <param name="length">Length of the string read</param>
+        /// <param name="offset">The offset is incremented by length</param>
+        /// <param name="encoding">Optional encoding of the string</param>
+        /// <returns></returns>
+        public static string ReadString(this ReadOnlySpan<byte> data, int length, ref int offset, Encoding encoding = null)
+        {
+            encoding ??= Encoding.UTF8;
+
+            var span = data.Slice(offset, length);
+            span = span.TrimEnd((byte)0x0);
+
+            if (span.Length == 0)
+                return "";
+            offset += length;
+
+            return encoding.GetString(span);
+        }
+
+        /// <summary>
+        /// Decode a signed Big-Endian 64-bit integer from the given array of bytes,
+        /// starting from the given offset
+        /// </summary>
+        /// <param name="data">ReadOnlySpan bytes to read value from</param>
+        /// <param name="offset">Offset to read value from. The offset is updated with the bytes read</param>
+        /// <returns>Decoded value</returns>
+        public static long ReadInt64BigEndian(this ReadOnlySpan<byte> data, ref int offset)
+        {
+            if (offset + 8 > data.Length) throw new InvalidDataException($"Value should at least contain 8 bytes; actual size={data.Length - offset} bytes");
+            var value = BinaryPrimitives.ReadInt64BigEndian(data.Slice(offset, 8));
+            offset += 8;
+            return value;
+        }
+
+
+        /// <summary>
+        /// Read a C style zero terminated string.
+        /// </summary>
+        /// <param name="data">The span from which to read.</param>
+        /// <param name="length">Length of the string read</param>
+        /// <param name="encoding">Optional encoding of the string</param>
+        /// <returns></returns>
+        public static string ReadStringZ(this ReadOnlySpan<byte> data, out int length, Encoding? encoding = null)
+        {
+            encoding ??= Encoding.UTF8;
+
+            length = data.Length;
+            var idx = data.IndexOf((byte)0);
+            if (idx != -1)
+            {
+                length = idx;
+            }
+
+            // no point making an expensive call
+            if (length == 0) return "";
+
+            var slice = data.Slice(0, length);
+            return encoding.GetString(slice);
+        }
+
+        /// <summary>
+        /// Read a C style zero terminated string.
+        /// </summary>
+        /// <param name="data">The span from which to read.</param>
+        /// <param name="start">The starting index</param>
+        /// <param name="length">Length of the string</param>
+        /// <param name="encoding">Optional encoding of the string</param>
+        /// <returns></returns>
+        public static string ReadStringZ(this ReadOnlySpan<byte> data, int start, int length, Encoding? encoding = null)
+        {
+            encoding ??= Encoding.UTF8;
+
+            var slice = data.Slice(start, length);
+            var idx = slice.IndexOf((byte)0);
+            if (idx != -1)
+            {
+                length = idx;
+            }
+
+            // no point making an expensive call
+            if (length == 0) return "";
+
+            slice = slice.Slice(0, length);
+            return encoding.GetString(slice);
+        }
+
+
+        /// <summary>
         /// Decode an unsigned Little-Endian 32-bit integer from the given array of bytes,
         /// starting from the given offset
         /// </summary>
@@ -19,7 +161,7 @@ namespace ATL
         /// <returns>Decoded value</returns>
         public static int ReadInt32LittleEndian(this ReadOnlySpan<byte> data, ref int offset)
         {
-            if (data.Length - offset < 4) throw new InvalidDataException($"Value should at least contain 4 bytes after offset; actual size={data.Length - offset} bytes");
+            if (offset + 4 > data.Length) throw new InvalidDataException($"Value should at least contain 4 bytes; actual size={data.Length - offset} bytes");
             var value = BinaryPrimitives.ReadInt32LittleEndian(data.Slice(offset, 4));
             offset += 4;
             return value;
@@ -34,7 +176,7 @@ namespace ATL
         /// <returns>Decoded value</returns>
         public static int ReadInt32BigEndian(this ReadOnlySpan<byte> data, ref int offset)
         {
-            if (data.Length - offset < 4) throw new InvalidDataException($"Value should at least contain 4 bytes after offset; actual size={data.Length - offset} bytes");
+            if (offset + 4 > data.Length) throw new InvalidDataException($"Value should at least contain 4 bytes; actual size={data.Length - offset} bytes");
             var value = BinaryPrimitives.ReadInt32BigEndian(data.Slice(offset, 4));
             offset += 4;
             return value;
@@ -80,9 +222,9 @@ namespace ATL
             if (data.Length < 4) throw new ArgumentException($"Array length has to be at least 4 bytes; found : {data.Length} bytes");
 
             return
-                data[0] * 0x200000 +   //2^21
-                data[1] * 0x4000 +     //2^14
-                data[2] * 0x80 +       //2^7
+                data[0] * 0x200000 + //2^21
+                data[1] * 0x4000 + //2^14
+                data[2] * 0x80 + //2^7
                 data[3];
         }
 
@@ -116,8 +258,8 @@ namespace ATL
             if (bitPosition + bitCount > source.Length * 8) throw new NotSupportedException("Incompatible parameters");
             if (bitCount is < 1 or > 32) throw new NotSupportedException("Only supports 32-bit input or less");
 
-            int byteIndex = bitPosition >> 3;      // startBit / 8
-            int bitOffset = bitPosition & 7;       // startBit % 8
+            int byteIndex = bitPosition >> 3; // startBit / 8
+            int bitOffset = bitPosition & 7; // startBit % 8
             int bytesNeeded = (bitOffset + bitCount + 7) >> 3;
 
             ulong raw;
