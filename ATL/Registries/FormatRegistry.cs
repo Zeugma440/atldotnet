@@ -1,7 +1,9 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace ATL.Registries
 {
@@ -10,12 +12,13 @@ namespace ATL.Registries
     /// </summary>
     internal class FormatRegistry
     {
-        protected readonly Dictionary<int, Format> formats = new Dictionary<int, Format>();
+        protected readonly ConcurrentDictionary<int, Format> formats = new ConcurrentDictionary<int, Format>();
 
         private readonly string resourcePath;
         protected readonly HashSet<int> cachedLines = new HashSet<int>();
 
 
+        [MethodImpl(MethodImplOptions.Synchronized)]
         private Format readResource(short mainId, byte subId)
         {
             var assembly = Assembly.GetExecutingAssembly();
