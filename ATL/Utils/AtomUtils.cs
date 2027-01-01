@@ -252,7 +252,10 @@ internal static class AtomUtils
             var block = RentedBlock<byte>.Create(atomHeader.DataSize, storage);
             var span = block.AsSpan();
             if (stream.ReadAtLeast(span, span.Length) < span.Length)
+            {
+                block.Dispose();
                 return false;
+            }
 
             atom = new Atom(block, atomHeader);
 
