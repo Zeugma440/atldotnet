@@ -1,7 +1,9 @@
 #nullable enable
+using ATL.AudioData.IO;
 using ATL.Logging;
 using Commons;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -304,16 +306,12 @@ namespace ATL
         /// Construct a TagData by copying the properties of the given TagData
         /// </summary>
         /// <param name="tagData">TagData to copy properties from</param>
-        /// <param name="supportsSynchronizedLyrics">True if the current tagging system supports synchronized lyrics</param>
-        public TagData(TagData tagData, bool supportsSynchronizedLyrics = false)
+        public TagData(TagData tagData)
         {
             Fields = [];
             AdditionalFields = [];
             Pictures = [];
-            TrackDigitsForLeadingZeroes = tagData.TrackDigitsForLeadingZeroes;
-            DiscDigitsForLeadingZeroes = tagData.DiscDigitsForLeadingZeroes;
-
-            IntegrateValues(tagData, supportsSynchronizedLyrics: supportsSynchronizedLyrics);
+            deepCopy(tagData);
         }
 
         /// <summary>
@@ -398,6 +396,39 @@ namespace ATL
             mapCache.Clear();
         }
 
+        private void deepCopy(TagData data)
+        {
+            if (data.Chapters != null)
+            {
+                Chapters = new List<ChapterInfo>(data.Chapters.Count);
+                foreach(var c in data.Chapters) Chapters.Add(new ChapterInfo(c));
+            }
+            if (data.Lyrics != null)
+            {
+                Lyrics = new List<LyricsInfo>(data.Lyrics.Count);
+                foreach(var l in data.Lyrics) Lyrics.Add(new LyricsInfo(l));
+            }
+            if (data.Pictures != null)
+            {
+                Pictures = new List<PictureInfo>(data.Pictures.Count);
+                foreach(var l in data.Pictures) Pictures.Add(new PictureInfo(l, false));
+            }
+            if (data.Fields != null)
+            {
+                foreach(var f in data.Fields) Fields[f.Key] = new LiteFieldInfo(f.Value);
+            }
+            if (data.AdditionalFields != null)
+            {
+                foreach(var af in data.AdditionalFields) AdditionalFields.Add(new MetaFieldInfo(af));
+            }
+            
+            TrackDigitsForLeadingZeroes = data.TrackDigitsForLeadingZeroes;
+            DiscDigitsForLeadingZeroes = data.DiscDigitsForLeadingZeroes;
+            DataSizeDelta = data.DataSizeDelta;
+            PaddingSize = data.PaddingSize;
+            DurationMs = data.DurationMs;
+        }
+
         /// <summary>
         /// Merge given TagData object with current TagData object
         /// </summary>
@@ -405,7 +436,11 @@ namespace ATL
         /// <param name="integratePictures">Set to true to merge picture information (default : true)</param>
         /// <param name="mergeAdditionalData">Set to true to merge additional (i.e. non-TagData) fields (default : true)</param>
         /// <param name="supportsSynchronizedLyrics">Indicate if the tagging system supports synchronized lyrics (default : false)</param>
-        public void IntegrateValues(TagData targetData, bool integratePictures = true, bool mergeAdditionalData = true, bool supportsSynchronizedLyrics = false)
+        public void IntegrateValues(
+            TagData targetData,
+            bool integratePictures = true,
+            bool mergeAdditionalData = true,
+            bool supportsSynchronizedLyrics = false)
         {
             // String values
             IDictionary<Field, LiteFieldInfo> newData = targetData.ToMap(supportsSynchronizedLyrics);

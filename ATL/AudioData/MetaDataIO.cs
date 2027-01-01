@@ -581,16 +581,19 @@ namespace ATL.AudioData.IO
             return result;
         }
 
-        private TagData prepareWrite(Stream r, WriteTagParams args, TagData tag)
+        private TagData prepareWrite(Stream r, WriteTagParams args, TagData sourceTag)
         {
             structureHelper.Clear();
             tagData.Pictures.Clear();
+
+            // Work on a copy (essential as multiple tagging systems may be processed on the same file)
+            var workingTag = new TagData(sourceTag);
 
             // Constraint check on non-supported values
             if (FieldCodeFixedLength > 0)
             {
                 HashSet<MetaFieldInfo> infoToRemove = [];
-                foreach (MetaFieldInfo fieldInfo in tag.AdditionalFields)
+                foreach (MetaFieldInfo fieldInfo in workingTag.AdditionalFields)
                 {
                     if (fieldInfo.TagType.Equals(getImplementedTagType()) || MetaDataIOFactory.TagType.ANY == fieldInfo.TagType)
                     {
@@ -602,7 +605,7 @@ namespace ATL.AudioData.IO
                         }
                     }
                 }
-                foreach (MetaFieldInfo info in infoToRemove) tag.AdditionalFields.Remove(info);
+                foreach (MetaFieldInfo info in infoToRemove) workingTag.AdditionalFields.Remove(info);
             }
 
             // Read all the fields in the existing tag (including unsupported fields)
@@ -633,8 +636,8 @@ namespace ATL.AudioData.IO
             if (!Exists && 0 == Zones.Count) structureHelper.AddZone(0, 0);
 
             // Merge existing information + new tag information
-            var dataToWrite = new TagData(tagData, supportsSynchronizedLyrics);
-            dataToWrite.IntegrateValues(tag, supportsPictures, supportsAdditionalFields, supportsSynchronizedLyrics);
+            var dataToWrite = new TagData(tagData);
+            dataToWrite.IntegrateValues(workingTag, supportsPictures, supportsAdditionalFields, supportsSynchronizedLyrics);
             dataToWrite.Cleanup();
 
             preprocessWrite(dataToWrite);

@@ -126,7 +126,17 @@ namespace ATL
         /// <param name="info">Object to copy data from</param>
         public MetaFieldInfo(MetaFieldInfo info)
         {
-            TagType = info.TagType; NativeFieldCode = info.NativeFieldCode; Value = info.Value; StreamNumber = info.StreamNumber; Language = info.Language; MimeType = info.MimeType; FileName = info.FileName; Zone = info.Zone; Origin = info.Origin;
+            TagType = info.TagType; 
+            NativeFieldCode = info.NativeFieldCode;
+            Value = info.Value;
+            StreamNumber = info.StreamNumber;
+            Language = info.Language;
+            MimeType = info.MimeType;
+            FileName = info.FileName;
+            Zone = info.Zone;
+            Origin = info.Origin;
+            SpecificData = info.SpecificData;
+            MarkedForDeletion = info.MarkedForDeletion;
         }
 
         /// <summary>

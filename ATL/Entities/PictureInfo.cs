@@ -235,6 +235,7 @@ namespace ATL
             {
                 this.PictureData = picInfo.PictureData;
             }
+            this.pictureHash = picInfo.pictureHash;
             this.MarkedForDeletion = picInfo.MarkedForDeletion;
             this.TransientFlag = picInfo.TransientFlag;
         }

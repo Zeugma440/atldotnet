@@ -38,7 +38,8 @@ namespace ATL
         /// <param name="frameName">Key of the field</param>
         public LiteFieldInfo(string value, string language = "", string frameName = "")
         {
-            Value = value; Language = language;
+            Value = value;
+            Language = language;
             FrameName = frameName;
         }
 
@@ -48,7 +49,8 @@ namespace ATL
         /// <param name="info">Object to copy data from</param>
         public LiteFieldInfo(LiteFieldInfo info)
         {
-            Value = info.Value; Language = info.Language;
+            Value = info.Value;
+            Language = info.Language;
             FrameName = info.FrameName;
         }
 
