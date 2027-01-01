@@ -187,6 +187,11 @@ namespace ATL.test
             Assert.AreEqual("01/01", TrackUtils.FormatWithLeadingZeroes("1/1", true, 0, true, "1"));
             Assert.AreEqual("01/01", TrackUtils.FormatWithLeadingZeroes("1/01", true, 0, true, "1"));
             Assert.AreEqual("001", TrackUtils.FormatWithLeadingZeroes("1", true, 0, true, "100"));
+
+            // Never truncate values that have more digits than the format
+            Assert.AreEqual("100", TrackUtils.FormatWithLeadingZeroes("100", false, 2, false, ""));
+            Assert.AreEqual("01/120", TrackUtils.FormatWithLeadingZeroes("01/120", false, 2, false, "120"));
+            Assert.AreEqual("100", TrackUtils.FormatWithLeadingZeroes("100", true, 0, true, "12"));
         }
 
         [TestMethod]

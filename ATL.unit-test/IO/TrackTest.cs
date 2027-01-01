@@ -69,5 +69,38 @@ namespace ATL.test.IO
                 Assert.AreEqual(refLyrics[i].UnsynchronizedLyrics, track.Lyrics[i].UnsynchronizedLyrics);
             }
         }
+
+        [TestMethod]
+        [DataRow("MP3/empty.mp3")]
+        [DataRow("FLAC/empty.flac")]
+        [DataRow("OGG/empty.ogg")]
+        [DataRow("WMA/empty_full.wma")]
+        [DataRow("MKA/empty.mka")]
+        public void Track_LeadingZeroesOver99(string resource)
+        {
+            string testFileLocation = TestUtils.CopyAsTempTestFile(resource);
+
+            Track track = new Track(testFileLocation);
+            track.TrackNumberStr = "01";
+            track.TrackTotal = 120;
+            Assert.IsTrue(track.Save());
+
+            // Saving without any change must keep the total
+            track = new Track(testFileLocation);
+            Assert.IsTrue(track.Save());
+            track = new Track(testFileLocation);
+            Assert.AreEqual("01", track.TrackNumberStr);
+            Assert.AreEqual(120, track.TrackTotal);
+
+            // Use more digits than the existing format
+            track.TrackNumber = 100;
+            Assert.IsTrue(track.Save());
+            track = new Track(testFileLocation);
+            Assert.AreEqual(100, track.TrackNumber);
+            Assert.AreEqual(120, track.TrackTotal);
+
+            // Get rid of the working file
+            if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+        }
     }
 }
