@@ -1604,26 +1604,9 @@ namespace ATL.AudioData.IO
             // NOTE the trailing using on the line below will ensure Dispose is called
             foreach (var atom in source.EnumerateAtoms(iListSize, scratch)) using (atom)
             {
-                var key = atom.AtomType;
-
-                if (atom.AtomType == "hdlr")
-                    continue;
-
-                if ("----".Equals(atom.AtomType))
+                if (!ProcessAtom(atom, tagEntries, readParams))
                 {
-                    if (!CollectFreeFormAtomData(atom.Data, tagEntries))
-                        return null;
-                }
-                else if (atom.AtomType == "covr")
-                {
-                    if (readParams.ReadPictures)
-                    {
-                        CollectPictures(key, atom.Data.EnumerateAtoms());
-                    }
-                }
-                else
-                {
-                    CollectDataValues(key, atom.Data, tagEntries, true);
+                    return null;
                 }
             }
 
@@ -1644,33 +1627,16 @@ namespace ATL.AudioData.IO
             }
 
             var tagEntries = new Dictionary<string, List<string>>();
-            var sb = new StringBuilder();
             var spanPosition = 0;
 
-            foreach (var atom in span.EnumerateAtoms())
+            // even though the using is not required, adding it for consistency
+            foreach (var atom in span.EnumerateAtoms()) using (atom)
             {
                 spanPosition += atom.AtomSize;
 
-                var key = Utils.Latin1Encoding.GetString(atom.AtomType);
-
-                if (atom.AtomType.SequenceEqual("hdlr"u8))
-                    continue;
-
-                if (atom.AtomType.SequenceEqual("----"u8))
+                if (!ProcessAtom(atom, tagEntries, readParams))
                 {
-                    if (!CollectFreeFormAtomData(atom.Data, tagEntries))
-                        return null;
-                }
-                else if (atom.AtomType.SequenceEqual("covr"u8))
-                {
-                    if (readParams.ReadPictures)
-                    {
-                        CollectPictures(key, atom.Data.EnumerateAtoms());
-                    }
-                }
-                else
-                {
-                    CollectDataValues(key, atom.Data, tagEntries, true);
+                    return null;
                 }
             }
 
@@ -1679,13 +1645,40 @@ namespace ATL.AudioData.IO
             return tagEntries;
         }
 
+        private bool ProcessAtom(AtomUtils.Atom atom, Dictionary<string, List<string>> tagEntries, ReadTagParams readParams)
+        {
+            var key = atom.AtomType;
+
+            if (atom.AtomType.Equals("hdlr"))
+                return true;
+
+            if (atom.AtomType.Equals("----"))
+            {
+                if (!CollectFreeFormAtomData(atom.Data, tagEntries))
+                    return false;
+            }
+            else if (atom.AtomType.Equals("covr"))
+            {
+                if (readParams.ReadPictures)
+                {
+                    CollectPictures(key, atom.Data.EnumerateAtoms());
+                }
+            }
+            else
+            {
+                CollectDataValues(key, atom.Data, tagEntries, true);
+            }
+
+            return true;
+        }
+
         private void CollectPictures(string key, AtomUtils.AtomEnumerable enumerateAtoms)
         {
             PictureInfo.PIC_TYPE picType = PictureInfo.PIC_TYPE.Generic;
 
             foreach (var child in enumerateAtoms)
             {
-                if (child.AtomType.SequenceEqual("data"u8))
+                if (child.AtomType.Equals("data"))
                 {
                     var picturePosition = takePicturePosition(picType);
                     var slice = child.Data;
@@ -1795,13 +1788,13 @@ namespace ATL.AudioData.IO
         private static bool CollectFreeFormAtomData(Span<byte> slice, Dictionary<string, List<string>> tagEntries)
         {
             string key;
-            if (!slice.TryFindAtom("mean"u8, out var meanHeader))
+            if (!slice.TryFindAtom("mean", out var meanHeader))
             {
                 LogDelegator.GetLogDelegate()(Log.LV_ERROR, "mean atom could not be found; aborting read");
                 return false;
             }
 
-            if (!slice.TryFindAtom("name"u8, out var nameHeader))
+            if (!slice.TryFindAtom("name", out var nameHeader))
             {
                 LogDelegator.GetLogDelegate()(Log.LV_ERROR, "name atom could not be found; aborting read");
                 return false;
@@ -1823,7 +1816,7 @@ namespace ATL.AudioData.IO
         {
             foreach (var child in span.EnumerateAtoms())
             {
-                if (child.AtomType.SequenceEqual("data"u8))
+                if (child.AtomType.Equals("data"))
                 {
                     // if we get a range and right flag we could have a picture or a UUID here
                     // for now assuming string

@@ -26,11 +26,11 @@ internal static class AtomUtils
     /// <param name="atomType">The atom type to locate</param>
     /// <param name="outAtom">The atom if found</param>
     /// <returns>true if the atom of the type is found</returns>
-    public static bool TryFindAtom(this Span<byte> span, ReadOnlySpan<byte> atomType, out AtomEnumerable.Atom outAtom)
+    public static bool TryFindAtom(this Span<byte> span, string atomType, out Atom outAtom)
     {
         foreach (var atom in span.EnumerateAtoms())
         {
-            if (atom.AtomType.SequenceEqual(atomType))
+            if (atom.AtomType.Equals(atomType))
             {
                 outAtom = atom;
                 return true;
@@ -175,9 +175,10 @@ internal static class AtomUtils
             var headerSize = 8;
 
             var pos = _pos;
+            var atomPos = _pos;
 
             var atomSize = span.ReadInt32BigEndian(ref pos);
-            var atomType = new Range(pos, (pos + 4));
+            var atomType = Utils.Latin1Encoding.GetString(span.Slice(pos, 4));
 
             // if (!IsValidName(span[atomType]))
             //     return false;
@@ -201,37 +202,15 @@ internal static class AtomUtils
             if ((atomSize - headerSize) > (span.Length - pos))
                 return false;
 
-            atom = new Atom(span, _pos, atomSize, headerSize, atomType);
+            var atomHeader = new AtomHeader(atomPos, atomSize, headerSize, atomType);
+            var slice = span.Slice((int)(atomHeader.AtomPos + atomHeader.HeaderSize), atomHeader.DataSize);
+            var block = RentedBlock<byte>.Create(slice.Length, slice);
+            atom = new Atom(block, atomHeader);
 
             _pos += atomSize;
             return true;
         }
-
-        public readonly ref struct Atom
-        {
-            private readonly Span<byte> _span;
-            public readonly int AtomPos;
-            public readonly int AtomSize;
-            public readonly int HeaderSize;
-            private readonly Range _atomType;
-
-            public Atom(Span<byte> span, int atomPos, int atomSize, int headerSize, Range atomType)
-            {
-                _span = span;
-                AtomPos = atomPos;
-                AtomSize = atomSize;
-                HeaderSize = headerSize;
-                _atomType = atomType;
-            }
-
-            public int DataSize => AtomSize - HeaderSize;
-
-            public Span<byte> Data => _span.Slice(AtomPos + HeaderSize, DataSize);
-
-            public Span<byte> AtomType => _span[_atomType];
-        }
     }
-
 
     internal ref struct StreamAtomEnumerable
     {
@@ -241,7 +220,7 @@ internal static class AtomUtils
         private readonly Stream _stream;
         private readonly Span<byte> _storage;
         private readonly long _limit;
-        private StreamAtom _atom;
+        private Atom _atom;
 
         private StreamAtomEnumerable(Stream stream, long limit, Span<byte> storage)
         {
@@ -260,9 +239,9 @@ internal static class AtomUtils
             return TryParseAtom(_stream, _storage, out _atom);
         }
 
-        public StreamAtom Current => _atom;
+        public Atom Current => _atom;
 
-        private bool TryParseAtom(Stream stream, Span<byte> storage, out StreamAtom atom)
+        private bool TryParseAtom(Stream stream, Span<byte> storage, out Atom atom)
         {
             atom = default;
             if (!TryParseAtomHeader(stream, _limit, out var atomHeader))
@@ -275,34 +254,35 @@ internal static class AtomUtils
             if (stream.ReadAtLeast(span, span.Length) < span.Length)
                 return false;
 
-            atom = new StreamAtom(block, atomHeader);
+            atom = new Atom(block, atomHeader);
 
             return true;
         }
 
-        internal ref struct StreamAtom
+    }
+
+    internal ref struct Atom
+    {
+        private RentedBlock<byte> _block;
+        private readonly AtomHeader _atomHeader;
+
+        internal Atom(RentedBlock<byte> block, AtomHeader atomHeader)
         {
-            private RentedBlock<byte> _block;
-            private readonly AtomHeader _atomHeader;
+            _block = block;
+            _atomHeader = atomHeader;
+        }
 
-            internal StreamAtom(RentedBlock<byte> block, AtomHeader atomHeader)
-            {
-                _block = block;
-                _atomHeader = atomHeader;
-            }
+        public long AtomPos => _atomHeader.AtomPos;
+        public int AtomSize =>  _atomHeader.AtomSize;
+        public string AtomType => _atomHeader.AtomType;
+        public int HeaderSize => _atomHeader.HeaderSize;
+        public int DataSize => _atomHeader.DataSize;
 
-            public long AtomPos => _atomHeader.AtomPos;
-            public int AtomSize =>  _atomHeader.AtomSize;
-            public string AtomType => _atomHeader.AtomType;
-            public int HeaderSize => _atomHeader.HeaderSize;
-            public int DataSize => (int)(_atomHeader.DataSize);
+        public Span<byte> Data => _block.AsSpan();
 
-            public Span<byte> Data => _block.AsSpan();
-
-            public void Dispose()
-            {
-                _block.Dispose();
-            }
+        public void Dispose()
+        {
+            _block.Dispose();
         }
     }
 
