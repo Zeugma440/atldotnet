@@ -7,13 +7,14 @@ using System.Text;
 using static ATL.ChannelsArrangements;
 using static ATL.TagData;
 using ATL.Registries;
+using System.Threading.Tasks;
 
 namespace ATL.AudioData.IO
 {
     /// <summary>
     /// Class for GameBoy Sound files manipulation (extensions : .GBS)
     /// </summary>
-    class GBS : MetaDataIO, IAudioDataIO
+    partial class GBS : MetaDataIO, IAudioDataIO
     {
         private static readonly byte[] GBS_SIGNATURE = "GBS"u8.ToArray();
         
@@ -132,7 +133,7 @@ namespace ATL.AudioData.IO
 
             if (readParams.PrepareForWriting)
             {
-                structureHelper.AddZone(bufferedSource.Position, 96);
+                structureHelper.AddZone(bufferedSource.Position, 96, isDeletable:false, resizable:false);
             }
             string str = Utils.StripEndingZeroChars(Encoding.UTF8.GetString(bufferedSource.ReadBytes(32))).Trim();
             tagData.IntegrateValue(Field.TITLE, str);
@@ -150,6 +151,23 @@ namespace ATL.AudioData.IO
             StreamUtils.WriteBytes(s, Utils.BuildStrictLengthStringBytes(tag[Field.ARTIST], 32, 0, Encoding.UTF8));
             StreamUtils.WriteBytes(s, Utils.BuildStrictLengthStringBytes(tag[Field.COPYRIGHT], 32, 0, Encoding.UTF8));
             return 3;
+        }
+
+         // Specific implementation for conservation of fields that are required for playback
+        [Zomp.SyncMethodGenerator.CreateSyncVersion]
+        public override async Task<bool> RemoveAsync(Stream s, WriteTagParams args)
+        {
+            TagData tag = prepareRemove();
+            return await WriteAsync(s, tag, args);
+        }
+
+        private TagData prepareRemove()
+        {
+            TagData result = new TagData();
+            result.IntegrateValue(Field.TITLE, "");
+            result.IntegrateValue(Field.ARTIST, "");
+            result.IntegrateValue(Field.COPYRIGHT, "");
+            return result;
         }
     }
 
