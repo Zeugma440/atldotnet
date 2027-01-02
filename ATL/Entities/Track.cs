@@ -624,12 +624,12 @@ namespace ATL
 
             // Deep copy
             AdditionalFields = new Dictionary<string, string>(StringComparer.InvariantCultureIgnoreCase);
-            foreach (string key in metadata.AdditionalFields.Keys)
-            {
-                AdditionalFields[key] = processString(metadata.AdditionalFields[key]);
-            }
             initialAdditionalFields.Clear();
-            foreach (string key in metadata.AdditionalFields.Keys) initialAdditionalFields.Add(key);
+            foreach (KeyValuePair<string, string> field in metadata.AdditionalFields)
+            {
+                AdditionalFields[field.Key] = processString(field.Value);
+                initialAdditionalFields.Add(field.Key);
+            }
 
             // Physical information
             Bitrate = fileIO.IntBitRate;
