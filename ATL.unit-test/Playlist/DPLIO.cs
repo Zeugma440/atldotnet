@@ -12,6 +12,30 @@ namespace ATL.test.IO.Playlist
         }
 
         [TestMethod]
+        [DataRow("http://a.b/live", "M*A*S*H")]
+        [DataRow("http://a.b/live?q=a*b*", "Some radio")]
+        [DataRow("http://a.b/live", "*Title**")] // Leading and trailing asterisks
+        public void PLIO_R_DPL_asterisk(string expectedPath, string expectedTitle)
+        {
+            string testFileLocation = TestUtils.CreateTempTestFile("test.dpl");
+            try
+            {
+                File.WriteAllText(testFileLocation, "DAUMPLAYLIST\ntopindex=0\nsaveplaypos=0\nplaytime=0\n1*file*" + expectedPath + "\n1*title*" + expectedTitle + "\n1*played*1");
+
+                IPlaylistIO pls = PlaylistIOFactory.GetInstance().GetPlaylistIO(testFileLocation);
+
+                Assert.AreEqual(1, pls.Tracks.Count);
+                Assert.AreEqual(expectedPath, pls.FilePaths[0]);
+                Assert.AreEqual(expectedPath, pls.Tracks[0].Path);
+                Assert.AreEqual(expectedTitle, pls.Tracks[0].Title);
+            }
+            finally
+            {
+                if (Settings.DeleteAfterSuccess) File.Delete(testFileLocation);
+            }
+        }
+
+        [TestMethod]
         public void PLIO_W_DPL()
         {
             string testFileLocation = TestUtils.CreateTempTestFile("test.dpl");

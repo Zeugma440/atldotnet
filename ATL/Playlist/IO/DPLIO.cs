@@ -35,7 +35,8 @@ namespace ATL.Playlist.IO
             string? s = source.ReadLine();
             while (!string.IsNullOrEmpty(s))
             {
-                var parts = s.Split('*');
+                // Paths and titles may contain asterisks themselves
+                var parts = s.Split('*', 3);
                 if (parts.Length > 2 && Utils.IsNumeric(parts[0]))
                 {
                     var index = int.Parse(parts[0]);
