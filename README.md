@@ -61,7 +61,7 @@ As a fellow audiophile and developer, I'm proudly extending and improving their 
 
 * ATL features a __flexible logging system__ which allows you to catch and record audio file reading/writing incidents into your app
 
-* ATL supports __more audio formats than TagLib, including video game audio formats (SPC, PSF, VGM, GYM)__
+* ATL supports __more audio formats than TagLib, including video game audio formats (e.g. SPC, PSF, VGM, GYM...)__
 
 * ATL supports __[chapters](https://github.com/Zeugma440/atldotnet/wiki/Focus-on-Chapter-metadata)__ natively
 
@@ -98,7 +98,7 @@ R= Read / W= Write
 
 Audio format | Extensions | ID3v1.0-1.1 support | ID3v2.2-2.4 support (1) | APEtag 1.0-2.0 support | Format-specific tagging support
 ---|---|---|---|---|---
-Advanced Audio Coding, Apple Lossless (ALAC) | .AAC, .MP4, .M4A, .M4B | R/W | R/W | R/W | R/W
+Advanced Audio Coding, Apple Lossless (ALAC) | .AAC, .AAX, .MP4, .M4A, .M4B, .MOV, .3GPP, .3GP | R/W | R/W | R/W | R/W
 Apple Core Audio | .CAF |  |  |  | (5)
 Audible | .AAX, .AA | R/W | R/W | R/W | R/W
 Audio Interchange File Format | .AIF, .AIFF, .AIFC |  | R/W |  | R/W
@@ -107,6 +107,7 @@ Direct Stream Digital | .DSD, .DSF, .DFF |  | R/W |  |
 Dolby Digital | .AC3 |  |  | R/W | 
 Extended Module | .XM |  |  |  | R/W (2)
 Free Lossless Audio Codec | .FLAC |  | R/W |  | R/W
+GameBoy Sound | .GBS |  |  |  | R/W
 Genesis YM2612 | .GYM |  |  |  | R/W
 Impulse Tracker | .IT |  |  |  | R/W (2)
 Matroska Audio, WebM Audio | .MKA, .WEBM |  |  |  | R/W
@@ -117,7 +118,8 @@ MusePack / MPEGplus|.MPC, .MP+|R/W|R/W|R/W| |
 Noisetracker/Soundtracker/Protracker|.MOD| | | |R/W (2)|
 OGG : Vorbis, Opus, Embedded FLAC, Speex|.OGG, .OGA, .OPUS, .SPX| | | |R/W|
 OptimFROG|.OFR, .OFS|R/W|R/W|R/W| |
-Portable  Sound Format|.PSF, .PSF1, .PSF2, .MINIPSF, .MINIPSF1, .MINIPSF2, .SSF, .MINISSF, .DSF, .MINIDSF, .GSF, .MINIGSF, .QSF, .MINIQSF| | | |R/W|
+Portable Sound Format|.PSF, .PSF1, .PSF2, .MINIPSF, .MINIPSF1, .MINIPSF2, .SSF, .MINISSF, .DSF, .MINIDSF, .GSF, .MINIGSF, .QSF, .MINIQSF, .GSF, .USF, .MINIUSF, .2SF, .MINI2SF| | | |R/W|
+Quite OK Audio|.QOA| | | | |
 ScreamTracker|.S3M| | | |R/W (2)|
 SPC700 (Super Nintendo Sound files)|.SPC| | | |R/W|
 Toms' losslesss Audio Kompressor|.TAK| | |R/W| |
