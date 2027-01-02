@@ -82,7 +82,8 @@ namespace ATL.AudioData
         // The instance of this factory
         private static AudioDataIOFactory? theFactory = null;
 
-        private static readonly Lock _lockable = new();
+        private static readonly Lock singletonLockable = new();
+        private static readonly Lock fbiLockable = new();
 
         private readonly Dictionary<int, AudioFormat> formatsById = [];
 
@@ -96,7 +97,7 @@ namespace ATL.AudioData
         {
             if (!BitConverter.IsLittleEndian) throw new PlatformNotSupportedException("Big-endian based platforms are not supported by ATL");
 
-            lock (_lockable)
+            lock (singletonLockable)
             {
                 if (null != theFactory) return theFactory;
                 theFactory = new AudioDataIOFactory
@@ -544,8 +545,10 @@ namespace ATL.AudioData
         /// </summary>
         private AudioFormat? GetFromIds(byte containerId, short formatMainId, byte formatSubId)
         {
-            if (!formatsById.TryGetValue(AudioFormat.AssembleIds(containerId, formatMainId, formatSubId), out AudioFormat? value)) return null;
-            return value;
+            lock (fbiLockable) {
+                if (!formatsById.TryGetValue(AudioFormat.AssembleIds(containerId, formatMainId, formatSubId), out AudioFormat? value)) return null;
+                return value;
+            }
         }
 
         /// <summary>
@@ -553,18 +556,20 @@ namespace ATL.AudioData
         /// </summary>
         public AudioFormat GetAudioFormatInstance(AudioFormat container, Format codec)
         {
-            var audioFormat = GetFromIds(container.ContainerId, codec.MainID, codec.SubID);
-            if (null == audioFormat)
-            {
-                audioFormat = new AudioFormat(container);
-                audioFormat.SpecifyCodec(codec);
-                lock (_lockable)
+            lock (fbiLockable) {
+                var audioFormat = GetFromIds(container.ContainerId, codec.MainID, codec.SubID);
+                if (null == audioFormat)
                 {
-                    // Register the given AudioFormat instance to the cache
-                    formatsById[audioFormat.UniqueID] = audioFormat;
+                    audioFormat = new AudioFormat(container);
+                    audioFormat.SpecifyCodec(codec);
+                    lock (singletonLockable)
+                    {
+                        // Register the given AudioFormat instance to the cache
+                        formatsById[audioFormat.UniqueID] = audioFormat;
+                    }
                 }
+                return audioFormat;
             }
-            return audioFormat;
         }
     }
 }
