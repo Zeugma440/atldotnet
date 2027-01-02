@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Threading;
 
 namespace ATL.Registries
 {
@@ -12,13 +13,13 @@ namespace ATL.Registries
     /// </summary>
     internal class FormatRegistry
     {
-        protected readonly ConcurrentDictionary<int, Format> formats = new ConcurrentDictionary<int, Format>();
+        private readonly Dictionary<int, Format> formats = new Dictionary<int, Format>();
 
         private readonly string resourcePath;
-        protected readonly HashSet<int> cachedLines = new HashSet<int>();
+        private readonly HashSet<int> cachedLines = new HashSet<int>();
+        private readonly Lock _lockable = new();
 
 
-        [MethodImpl(MethodImplOptions.Synchronized)]
         private Format readResource(short mainId, byte subId)
         {
             var assembly = Assembly.GetExecutingAssembly();
@@ -56,12 +57,14 @@ namespace ATL.Registries
         internal Format GetFormat(short mainId, byte subId = 0)
         {
             int uniqueId = Format.AssembleIds(mainId, subId);
-            if (!formats.TryGetValue(uniqueId, out Format f))
-            {
-                f = readResource(mainId, subId);
-                formats[uniqueId] = f;
+            lock (_lockable) {
+                if (!formats.TryGetValue(uniqueId, out Format f))
+                {
+                    f = readResource(mainId, subId);
+                    formats[uniqueId] = f;
+                }
+                return f;
             }
-            return f;
         }
     }
 }
